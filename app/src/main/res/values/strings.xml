@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">膳时记</string>
+    <string name="notification_channel_name">明日食谱与采购提醒</string>
+    <string name="notification_channel_desc">每天提前提醒确认明日均衡食谱并查看待采购食材</string>
+</resources>

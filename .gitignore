@@ -1,0 +1,20 @@
+# macOS & IDE
+.DS_Store
+.idea/
+*.iml
+
+# Gradle & Build
+.gradle/
+.kotlin/
+build/
+app/build/
+
+# Local config & Signing
+local.properties
+*.jks
+*.keystore
+keystore.properties
+
+# Binaries / APKs (建议放到 GitHub Releases)
+*.apk
+*.aab

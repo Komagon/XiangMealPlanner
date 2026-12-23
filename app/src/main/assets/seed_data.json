@@ -1,0 +1,6276 @@
+{
+  "ingredients": [
+    {
+      "id": 1,
+      "name": "大米",
+      "category": "粮油干货",
+      "unitLabel": "克",
+      "caloriesPer100g": 346,
+      "proteinPer100g": 7.4,
+      "carbsPer100g": 77.9,
+      "fatPer100g": 0.8,
+      "fiberPer100g": 0.7,
+      "sodiumMgPer100g": 4,
+      "shelfLifeDays": 180,
+      "storageType": "常温"
+    },
+    {
+      "id": 2,
+      "name": "糙米",
+      "category": "粮油干货",
+      "unitLabel": "克",
+      "caloriesPer100g": 348,
+      "proteinPer100g": 7.7,
+      "carbsPer100g": 76.2,
+      "fatPer100g": 2.4,
+      "fiberPer100g": 3.4,
+      "sodiumMgPer100g": 5,
+      "shelfLifeDays": 150,
+      "storageType": "常温"
+    },
+    {
+      "id": 3,
+      "name": "干米粉",
+      "category": "粮油干货",
+      "unitLabel": "克",
+      "caloriesPer100g": 350,
+      "proteinPer100g": 6.8,
+      "carbsPer100g": 78.0,
+      "fatPer100g": 0.7,
+      "fiberPer100g": 0.8,
+      "sodiumMgPer100g": 12,
+      "shelfLifeDays": 120,
+      "storageType": "常温"
+    },
+    {
+      "id": 4,
+      "name": "红薯",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 86,
+      "proteinPer100g": 1.6,
+      "carbsPer100g": 20.1,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 3.0,
+      "sodiumMgPer100g": 36,
+      "shelfLifeDays": 14,
+      "storageType": "常温"
+    },
+    {
+      "id": 5,
+      "name": "燕麦片",
+      "category": "粮油干货",
+      "unitLabel": "克",
+      "caloriesPer100g": 376,
+      "proteinPer100g": 13.7,
+      "carbsPer100g": 66.9,
+      "fatPer100g": 6.7,
+      "fiberPer100g": 10.1,
+      "sodiumMgPer100g": 5,
+      "shelfLifeDays": 180,
+      "storageType": "常温"
+    },
+    {
+      "id": 6,
+      "name": "猪瘦肉",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 143,
+      "proteinPer100g": 20.3,
+      "carbsPer100g": 1.5,
+      "fatPer100g": 6.2,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 65,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 7,
+      "name": "猪五花肉",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 395,
+      "proteinPer100g": 13.2,
+      "carbsPer100g": 0.0,
+      "fatPer100g": 37.0,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 59,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 8,
+      "name": "湘西腊肉",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 450,
+      "proteinPer100g": 11.5,
+      "carbsPer100g": 1.2,
+      "fatPer100g": 44.0,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 1250,
+      "shelfLifeDays": 60,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 9,
+      "name": "鸡胸肉",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 133,
+      "proteinPer100g": 24.6,
+      "carbsPer100g": 0.5,
+      "fatPer100g": 3.0,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 52,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 10,
+      "name": "牛里脊",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 125,
+      "proteinPer100g": 21.5,
+      "carbsPer100g": 0.0,
+      "fatPer100g": 4.2,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 55,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 11,
+      "name": "鲫鱼",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 108,
+      "proteinPer100g": 17.1,
+      "carbsPer100g": 3.8,
+      "fatPer100g": 2.7,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 41,
+      "shelfLifeDays": 2,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 12,
+      "name": "胖头鱼头",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 115,
+      "proteinPer100g": 16.5,
+      "carbsPer100g": 0.5,
+      "fatPer100g": 5.2,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 58,
+      "shelfLifeDays": 2,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 13,
+      "name": "鸡蛋",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 144,
+      "proteinPer100g": 13.3,
+      "carbsPer100g": 2.8,
+      "fatPer100g": 8.8,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 131,
+      "shelfLifeDays": 21,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 14,
+      "name": "攸县香干",
+      "category": "豆制品",
+      "unitLabel": "克",
+      "caloriesPer100g": 140,
+      "proteinPer100g": 16.2,
+      "carbsPer100g": 5.1,
+      "fatPer100g": 6.0,
+      "fiberPer100g": 1.2,
+      "sodiumMgPer100g": 480,
+      "shelfLifeDays": 5,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 15,
+      "name": "嫩豆腐",
+      "category": "豆制品",
+      "unitLabel": "克",
+      "caloriesPer100g": 57,
+      "proteinPer100g": 5.0,
+      "carbsPer100g": 2.4,
+      "fatPer100g": 3.0,
+      "fiberPer100g": 0.4,
+      "sodiumMgPer100g": 7,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 16,
+      "name": "老豆腐",
+      "category": "豆制品",
+      "unitLabel": "克",
+      "caloriesPer100g": 84,
+      "proteinPer100g": 8.1,
+      "carbsPer100g": 3.8,
+      "fatPer100g": 3.7,
+      "fiberPer100g": 0.5,
+      "sodiumMgPer100g": 8,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 17,
+      "name": "纯牛奶",
+      "category": "奶蛋果蔬",
+      "unitLabel": "毫升",
+      "caloriesPer100g": 64,
+      "proteinPer100g": 3.2,
+      "carbsPer100g": 4.8,
+      "fatPer100g": 3.6,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 42,
+      "shelfLifeDays": 14,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 18,
+      "name": "螺丝椒",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 22,
+      "proteinPer100g": 1.0,
+      "carbsPer100g": 4.6,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 1.6,
+      "sodiumMgPer100g": 3,
+      "shelfLifeDays": 5,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 19,
+      "name": "红菜薹",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 21,
+      "proteinPer100g": 1.9,
+      "carbsPer100g": 3.5,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 1.8,
+      "sodiumMgPer100g": 26,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 20,
+      "name": "空心菜",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 20,
+      "proteinPer100g": 2.2,
+      "carbsPer100g": 3.6,
+      "fatPer100g": 0.3,
+      "fiberPer100g": 1.4,
+      "sodiumMgPer100g": 94,
+      "shelfLifeDays": 2,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 21,
+      "name": "白萝卜",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 16,
+      "proteinPer100g": 0.7,
+      "carbsPer100g": 3.4,
+      "fatPer100g": 0.1,
+      "fiberPer100g": 1.0,
+      "sodiumMgPer100g": 61,
+      "shelfLifeDays": 14,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 22,
+      "name": "冬瓜",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 12,
+      "proteinPer100g": 0.4,
+      "carbsPer100g": 2.6,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 0.7,
+      "sodiumMgPer100g": 2,
+      "shelfLifeDays": 10,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 23,
+      "name": "芹菜",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 17,
+      "proteinPer100g": 0.8,
+      "carbsPer100g": 3.4,
+      "fatPer100g": 0.1,
+      "fiberPer100g": 1.4,
+      "sodiumMgPer100g": 159,
+      "shelfLifeDays": 5,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 24,
+      "name": "番茄",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 19,
+      "proteinPer100g": 0.9,
+      "carbsPer100g": 4.0,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 1.2,
+      "sodiumMgPer100g": 5,
+      "shelfLifeDays": 5,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 25,
+      "name": "西兰花",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 34,
+      "proteinPer100g": 2.8,
+      "carbsPer100g": 6.6,
+      "fatPer100g": 0.4,
+      "fiberPer100g": 2.6,
+      "sodiumMgPer100g": 33,
+      "shelfLifeDays": 4,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 26,
+      "name": "紫茄子",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 23,
+      "proteinPer100g": 1.1,
+      "carbsPer100g": 4.9,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 1.3,
+      "sodiumMgPer100g": 5,
+      "shelfLifeDays": 5,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 27,
+      "name": "蒜苗",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 37,
+      "proteinPer100g": 2.1,
+      "carbsPer100g": 7.6,
+      "fatPer100g": 0.4,
+      "fiberPer100g": 1.8,
+      "sodiumMgPer100g": 13,
+      "shelfLifeDays": 4,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 28,
+      "name": "上海青",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 15,
+      "proteinPer100g": 1.5,
+      "carbsPer100g": 2.6,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 1.1,
+      "sodiumMgPer100g": 50,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 29,
+      "name": "香菇",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 26,
+      "proteinPer100g": 2.2,
+      "carbsPer100g": 5.2,
+      "fatPer100g": 0.3,
+      "fiberPer100g": 3.3,
+      "sodiumMgPer100g": 3,
+      "shelfLifeDays": 5,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 30,
+      "name": "剁辣椒",
+      "category": "调味配料",
+      "unitLabel": "克",
+      "caloriesPer100g": 45,
+      "proteinPer100g": 1.5,
+      "carbsPer100g": 7.0,
+      "fatPer100g": 1.0,
+      "fiberPer100g": 2.5,
+      "sodiumMgPer100g": 1850,
+      "shelfLifeDays": 90,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 31,
+      "name": "生姜大蒜",
+      "category": "调味配料",
+      "unitLabel": "克",
+      "caloriesPer100g": 80,
+      "proteinPer100g": 2.5,
+      "carbsPer100g": 18.0,
+      "fatPer100g": 0.4,
+      "fiberPer100g": 1.5,
+      "sodiumMgPer100g": 15,
+      "shelfLifeDays": 20,
+      "storageType": "常温"
+    },
+    {
+      "id": 32,
+      "name": "菜籽油",
+      "category": "调味配料",
+      "unitLabel": "克",
+      "caloriesPer100g": 899,
+      "proteinPer100g": 0.0,
+      "carbsPer100g": 0.0,
+      "fatPer100g": 99.9,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 0,
+      "shelfLifeDays": 180,
+      "storageType": "常温"
+    },
+    {
+      "id": 33,
+      "name": "苹果",
+      "category": "奶蛋果蔬",
+      "unitLabel": "克",
+      "caloriesPer100g": 53,
+      "proteinPer100g": 0.2,
+      "carbsPer100g": 13.7,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 2.4,
+      "sodiumMgPer100g": 2,
+      "shelfLifeDays": 14,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 34,
+      "name": "莲藕",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 70,
+      "proteinPer100g": 1.9,
+      "carbsPer100g": 16.4,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 1.2,
+      "sodiumMgPer100g": 44,
+      "shelfLifeDays": 7,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 35,
+      "name": "猪排骨",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 278,
+      "proteinPer100g": 18.3,
+      "carbsPer100g": 0.0,
+      "fatPer100g": 22.8,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 65,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 36,
+      "name": "酸豆角",
+      "category": "调味配料",
+      "unitLabel": "克",
+      "caloriesPer100g": 28,
+      "proteinPer100g": 1.8,
+      "carbsPer100g": 5.2,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 2.2,
+      "sodiumMgPer100g": 1350,
+      "shelfLifeDays": 45,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 37,
+      "name": "鲜虾仁",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 87,
+      "proteinPer100g": 18.6,
+      "carbsPer100g": 1.0,
+      "fatPer100g": 0.8,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 165,
+      "shelfLifeDays": 2,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 38,
+      "name": "海鲈鱼",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 105,
+      "proteinPer100g": 18.6,
+      "carbsPer100g": 0.0,
+      "fatPer100g": 3.4,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 69,
+      "shelfLifeDays": 2,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 39,
+      "name": "去骨鸡腿肉",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 181,
+      "proteinPer100g": 17.8,
+      "carbsPer100g": 0.0,
+      "fatPer100g": 12.1,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 63,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 40,
+      "name": "铁棍山药",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 57,
+      "proteinPer100g": 1.9,
+      "carbsPer100g": 12.4,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 0.8,
+      "sodiumMgPer100g": 18,
+      "shelfLifeDays": 14,
+      "storageType": "常温"
+    },
+    {
+      "id": 41,
+      "name": "胡萝卜",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 39,
+      "proteinPer100g": 1.0,
+      "carbsPer100g": 8.8,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 2.8,
+      "sodiumMgPer100g": 71,
+      "shelfLifeDays": 14,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 42,
+      "name": "菠菜",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 28,
+      "proteinPer100g": 2.6,
+      "carbsPer100g": 4.5,
+      "fatPer100g": 0.3,
+      "fiberPer100g": 1.7,
+      "sodiumMgPer100g": 85,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 43,
+      "name": "泡发木耳",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 27,
+      "proteinPer100g": 1.5,
+      "carbsPer100g": 6.0,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 2.6,
+      "sodiumMgPer100g": 10,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 44,
+      "name": "甜玉米粒",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 106,
+      "proteinPer100g": 4.0,
+      "carbsPer100g": 22.8,
+      "fatPer100g": 1.2,
+      "fiberPer100g": 2.9,
+      "sodiumMgPer100g": 2,
+      "shelfLifeDays": 7,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 45,
+      "name": "娃娃菜",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 14,
+      "proteinPer100g": 1.2,
+      "carbsPer100g": 2.4,
+      "fatPer100g": 0.1,
+      "fiberPer100g": 1.0,
+      "sodiumMgPer100g": 45,
+      "shelfLifeDays": 7,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 46,
+      "name": "冬笋/春笋",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 25,
+      "proteinPer100g": 2.6,
+      "carbsPer100g": 4.4,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 2.8,
+      "sodiumMgPer100g": 4,
+      "shelfLifeDays": 5,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 47,
+      "name": "土豆",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 77,
+      "proteinPer100g": 2.0,
+      "carbsPer100g": 17.5,
+      "fatPer100g": 0.1,
+      "fiberPer100g": 2.2,
+      "sodiumMgPer100g": 6,
+      "shelfLifeDays": 21,
+      "storageType": "常温"
+    },
+    {
+      "id": 48,
+      "name": "彩椒",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 31,
+      "proteinPer100g": 1.0,
+      "carbsPer100g": 6.0,
+      "fatPer100g": 0.3,
+      "fiberPer100g": 2.1,
+      "sodiumMgPer100g": 4,
+      "shelfLifeDays": 7,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 49,
+      "name": "黄瓜",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 16,
+      "proteinPer100g": 0.8,
+      "carbsPer100g": 2.9,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 0.5,
+      "sodiumMgPer100g": 5,
+      "shelfLifeDays": 6,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 50,
+      "name": "贝贝南瓜",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 45,
+      "proteinPer100g": 1.2,
+      "carbsPer100g": 10.5,
+      "fatPer100g": 0.1,
+      "fiberPer100g": 1.5,
+      "sodiumMgPer100g": 3,
+      "shelfLifeDays": 20,
+      "storageType": "常温"
+    },
+    {
+      "id": 51,
+      "name": "小米",
+      "category": "粮油干货",
+      "unitLabel": "克",
+      "caloriesPer100g": 361,
+      "proteinPer100g": 9.0,
+      "carbsPer100g": 75.1,
+      "fatPer100g": 3.1,
+      "fiberPer100g": 1.6,
+      "sodiumMgPer100g": 4,
+      "shelfLifeDays": 180,
+      "storageType": "常温"
+    },
+    {
+      "id": 52,
+      "name": "荞麦面",
+      "category": "粮油干货",
+      "unitLabel": "克",
+      "caloriesPer100g": 340,
+      "proteinPer100g": 12.6,
+      "carbsPer100g": 71.5,
+      "fatPer100g": 2.3,
+      "fiberPer100g": 6.5,
+      "sodiumMgPer100g": 8,
+      "shelfLifeDays": 180,
+      "storageType": "常温"
+    },
+    {
+      "id": 53,
+      "name": "羊瘦肉",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 118,
+      "proteinPer100g": 20.5,
+      "carbsPer100g": 0.0,
+      "fatPer100g": 3.9,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 68,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 54,
+      "name": "鸭腿肉",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 165,
+      "proteinPer100g": 18.0,
+      "carbsPer100g": 0.0,
+      "fatPer100g": 10.2,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 65,
+      "shelfLifeDays": 3,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 55,
+      "name": "三文鱼",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 208,
+      "proteinPer100g": 20.4,
+      "carbsPer100g": 0.0,
+      "fatPer100g": 13.4,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 59,
+      "shelfLifeDays": 2,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 56,
+      "name": "口蘑",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 24,
+      "proteinPer100g": 3.6,
+      "carbsPer100g": 3.2,
+      "fatPer100g": 0.3,
+      "fiberPer100g": 1.2,
+      "sodiumMgPer100g": 6,
+      "shelfLifeDays": 5,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 57,
+      "name": "芦笋",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 22,
+      "proteinPer100g": 2.2,
+      "carbsPer100g": 3.9,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 2.1,
+      "sodiumMgPer100g": 3,
+      "shelfLifeDays": 4,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 58,
+      "name": "牛油果",
+      "category": "奶蛋果蔬",
+      "unitLabel": "克",
+      "caloriesPer100g": 160,
+      "proteinPer100g": 2.0,
+      "carbsPer100g": 8.5,
+      "fatPer100g": 14.7,
+      "fiberPer100g": 6.7,
+      "sodiumMgPer100g": 7,
+      "shelfLifeDays": 5,
+      "storageType": "常温"
+    },
+    {
+      "id": 59,
+      "name": "无糖酸奶",
+      "category": "奶蛋果蔬",
+      "unitLabel": "克",
+      "caloriesPer100g": 59,
+      "proteinPer100g": 3.8,
+      "carbsPer100g": 4.7,
+      "fatPer100g": 2.8,
+      "fiberPer100g": 0.0,
+      "sodiumMgPer100g": 46,
+      "shelfLifeDays": 10,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 60,
+      "name": "香蕉",
+      "category": "奶蛋果蔬",
+      "unitLabel": "克",
+      "caloriesPer100g": 89,
+      "proteinPer100g": 1.1,
+      "carbsPer100g": 22.8,
+      "fatPer100g": 0.3,
+      "fiberPer100g": 2.6,
+      "sodiumMgPer100g": 1,
+      "shelfLifeDays": 5,
+      "storageType": "常温"
+    },
+    {
+      "id": 61,
+      "name": "紫菜",
+      "category": "粮油干货",
+      "unitLabel": "克",
+      "caloriesPer100g": 207,
+      "proteinPer100g": 26.7,
+      "carbsPer100g": 44.1,
+      "fatPer100g": 1.1,
+      "fiberPer100g": 21.6,
+      "sodiumMgPer100g": 710,
+      "shelfLifeDays": 180,
+      "storageType": "常温"
+    },
+    {
+      "id": 62,
+      "name": "腐竹",
+      "category": "豆制品",
+      "unitLabel": "克",
+      "caloriesPer100g": 459,
+      "proteinPer100g": 44.6,
+      "carbsPer100g": 22.3,
+      "fatPer100g": 21.7,
+      "fiberPer100g": 1.0,
+      "sodiumMgPer100g": 26,
+      "shelfLifeDays": 120,
+      "storageType": "常温"
+    },
+    {
+      "id": 63,
+      "name": "杏鲍菇",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 31,
+      "proteinPer100g": 2.6,
+      "carbsPer100g": 6.0,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 2.4,
+      "sodiumMgPer100g": 5,
+      "shelfLifeDays": 7,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 64,
+      "name": "东北酸菜",
+      "category": "调味配料",
+      "unitLabel": "克",
+      "caloriesPer100g": 19,
+      "proteinPer100g": 1.1,
+      "carbsPer100g": 3.2,
+      "fatPer100g": 0.2,
+      "fiberPer100g": 1.8,
+      "sodiumMgPer100g": 680,
+      "shelfLifeDays": 30,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 65,
+      "name": "郫县豆瓣酱",
+      "category": "调味配料",
+      "unitLabel": "克",
+      "caloriesPer100g": 178,
+      "proteinPer100g": 13.6,
+      "carbsPer100g": 17.1,
+      "fatPer100g": 6.8,
+      "fiberPer100g": 1.5,
+      "sodiumMgPer100g": 6012,
+      "shelfLifeDays": 180,
+      "storageType": "常温"
+    },
+    {
+      "id": 66,
+      "name": "浏阳豆豉",
+      "category": "调味配料",
+      "unitLabel": "克",
+      "caloriesPer100g": 254,
+      "proteinPer100g": 24.1,
+      "carbsPer100g": 38.5,
+      "fatPer100g": 3.4,
+      "fiberPer100g": 5.2,
+      "sodiumMgPer100g": 8610,
+      "shelfLifeDays": 365,
+      "storageType": "常温"
+    },
+    {
+      "id": 67,
+      "name": "红腐乳",
+      "category": "调味配料",
+      "unitLabel": "克",
+      "caloriesPer100g": 151,
+      "proteinPer100g": 12.0,
+      "carbsPer100g": 7.6,
+      "fatPer100g": 8.1,
+      "fiberPer100g": 0.6,
+      "sodiumMgPer100g": 3091,
+      "shelfLifeDays": 180,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 68,
+      "name": "花生米",
+      "category": "粮油干货",
+      "unitLabel": "克",
+      "caloriesPer100g": 574,
+      "proteinPer100g": 24.8,
+      "carbsPer100g": 21.7,
+      "fatPer100g": 44.3,
+      "fiberPer100g": 5.5,
+      "sodiumMgPer100g": 3.6,
+      "shelfLifeDays": 180,
+      "storageType": "常温"
+    },
+    {
+      "id": 69,
+      "name": "大葱",
+      "category": "蔬菜菌菇",
+      "unitLabel": "克",
+      "caloriesPer100g": 33,
+      "proteinPer100g": 1.7,
+      "carbsPer100g": 6.5,
+      "fatPer100g": 0.3,
+      "fiberPer100g": 1.3,
+      "sodiumMgPer100g": 4.8,
+      "shelfLifeDays": 7,
+      "storageType": "冷藏"
+    },
+    {
+      "id": 70,
+      "name": "干辣椒",
+      "category": "调味配料",
+      "unitLabel": "克",
+      "caloriesPer100g": 324,
+      "proteinPer100g": 12.0,
+      "carbsPer100g": 50.0,
+      "fatPer100g": 8.5,
+      "fiberPer100g": 28.0,
+      "sodiumMgPer100g": 20.4,
+      "shelfLifeDays": 365,
+      "storageType": "常温"
+    },
+    {
+      "id": 71,
+      "name": "金华火腿",
+      "category": "肉禽蛋水产",
+      "unitLabel": "克",
+      "caloriesPer100g": 318,
+      "proteinPer100g": 16.0,
+      "carbsPer100g": 0.5,
+      "fatPer100g": 28.0,
+      "fiberPer100g": 0,
+      "sodiumMgPer100g": 1086.7,
+      "shelfLifeDays": 180,
+      "storageType": "冷藏"
+    }
+  ],
+  "recipes": [
+    {
+      "id": 1,
+      "cuisine": "湘菜",
+      "solarTermTags": "四季",
+      "name": "青菜瘦肉米粉（少油）",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清鲜家常",
+      "cookMinutes": 10,
+      "tip": "湘式早餐经典米粉改良版，多放上海青和瘦肉，少喝高盐汤底。",
+      "ingredients": [
+        {
+          "ingredientId": 3,
+          "grams": 70
+        },
+        {
+          "ingredientId": 6,
+          "grams": 60
+        },
+        {
+          "ingredientId": 28,
+          "grams": 100
+        },
+        {
+          "ingredientId": 13,
+          "grams": 50
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 瘦肉切片加少许生抽淀粉抓匀；上海青洗净。\n2. 锅中放少油煎荷包蛋，加水烧开后下干米粉煮软。\n3. 放入瘦肉和上海青煮2分钟至熟，少盐调味出锅。"
+    },
+    {
+      "id": 2,
+      "cuisine": "湘菜",
+      "solarTermTags": "四季",
+      "name": "燕麦牛奶水煮蛋",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "高纤轻食",
+      "cookMinutes": 6,
+      "tip": "低钠高纤维，平衡午晚餐偏咸偏油的饮食结构。",
+      "ingredients": [
+        {
+          "ingredientId": 5,
+          "grams": 45
+        },
+        {
+          "ingredientId": 17,
+          "grams": 220
+        },
+        {
+          "ingredientId": 13,
+          "grams": 55
+        },
+        {
+          "ingredientId": 33,
+          "grams": 150
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 鸡蛋冷水下锅煮8分钟捞出剥壳。\n2. 燕麦片倒入纯牛奶微波或小火煮3分钟至浓稠。\n3. 搭配洗净切块的苹果一起食用。"
+    },
+    {
+      "id": 3,
+      "cuisine": "湘菜",
+      "solarTermTags": "秋,冬,霜降,立冬,冬至",
+      "name": "蒸红薯配鸡蛋青菜汤",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "暖胃杂粮",
+      "cookMinutes": 15,
+      "tip": "用红薯替代部分精白米面，补充膳食纤维和钾元素。",
+      "ingredients": [
+        {
+          "ingredientId": 4,
+          "grams": 180
+        },
+        {
+          "ingredientId": 13,
+          "grams": 55
+        },
+        {
+          "ingredientId": 28,
+          "grams": 120
+        },
+        {
+          "ingredientId": 32,
+          "grams": 4
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 红薯切块上锅蒸15分钟至筷子轻松穿透。\n2. 另起锅烧开水，下上海青煮软后淋入鸡蛋液成蛋花汤。\n3. 滴几滴菜籽油与少许盐即可。"
+    },
+    {
+      "id": 4,
+      "cuisine": "湘菜",
+      "solarTermTags": "夏,立夏,夏至",
+      "name": "家常酸豆角肉末拌粉",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "酸辣开胃",
+      "cookMinutes": 12,
+      "tip": "酸豆角提前用清水泡洗 10 分钟可显著降低钠含量。",
+      "ingredients": [
+        {
+          "ingredientId": 3,
+          "grams": 70
+        },
+        {
+          "ingredientId": 6,
+          "grams": 65
+        },
+        {
+          "ingredientId": 36,
+          "grams": 25
+        },
+        {
+          "ingredientId": 28,
+          "grams": 80
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 酸豆角切碎用清水浸泡10分钟去咸。\n2. 少油炒香肉末和酸豆角备用；米粉煮熟捞出控水。\n3. 烫熟青菜，与肉末酸豆角拌匀即可。"
+    },
+    {
+      "id": 5,
+      "cuisine": "湘菜",
+      "solarTermTags": "四季",
+      "name": "低油版农家辣椒炒肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "经典湘味",
+      "cookMinutes": 12,
+      "tip": "用瘦肉为主搭配少量五花提香，螺丝椒干煸不放太多油。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 110
+        },
+        {
+          "ingredientId": 7,
+          "grams": 20
+        },
+        {
+          "ingredientId": 18,
+          "grams": 130
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 瘦肉和五花切片，螺丝椒斜切拍扁。\n2. 干锅不放油小火煸炒螺丝椒至虎皮微焦盛出。\n3. 少油煸五花出油，下蒜片瘦肉快炒变色，倒回辣椒生抽翻匀。"
+    },
+    {
+      "id": 6,
+      "cuisine": "湘菜",
+      "solarTermTags": "春,秋,立春,春分",
+      "name": "攸县香干炒芹菜牛肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "豆香鲜辣",
+      "cookMinutes": 12,
+      "tip": "优质动植物双蛋白搭配，控油快炒锁住芹菜脆爽。",
+      "ingredients": [
+        {
+          "ingredientId": 10,
+          "grams": 100
+        },
+        {
+          "ingredientId": 14,
+          "grams": 80
+        },
+        {
+          "ingredientId": 23,
+          "grams": 120
+        },
+        {
+          "ingredientId": 18,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 牛里脊切片上浆，香干切条，芹菜切段。\n2. 少油滑炒牛肉变色盛出。\n3. 爆香姜蒜辣椒，下香干和芹菜大火炒断生，回锅牛肉翻匀。"
+    },
+    {
+      "id": 7,
+      "cuisine": "湘菜",
+      "solarTermTags": "冬,大雪,冬至,小寒,大寒",
+      "name": "蒜苗炒湘西腊肉（控频）",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "烟熏腊味",
+      "cookMinutes": 15,
+      "tip": "腊肉先焯水煮 10 分钟去盐去油，建议每周不超过 1-2 次。",
+      "ingredients": [
+        {
+          "ingredientId": 8,
+          "grams": 60
+        },
+        {
+          "ingredientId": 27,
+          "grams": 130
+        },
+        {
+          "ingredientId": 14,
+          "grams": 60
+        },
+        {
+          "ingredientId": 18,
+          "grams": 30
+        },
+        {
+          "ingredientId": 32,
+          "grams": 4
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 湘西腊肉冷水下锅煮10分钟去盐去油，切片。\n2. 蒜苗拍梗切段，香干切片。\n3. 腊肉煸至透明，下香干、蒜苗和少许辣椒大火快炒出香。"
+    },
+    {
+      "id": 8,
+      "cuisine": "湘菜",
+      "solarTermTags": "四季",
+      "name": "剁椒蒸鸡胸肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "蒸菜湘味",
+      "cookMinutes": 18,
+      "tip": "蒸制免炒油，用适量剁椒提味后无需再额外加盐。",
+      "ingredients": [
+        {
+          "ingredientId": 9,
+          "grams": 140
+        },
+        {
+          "ingredientId": 30,
+          "grams": 20
+        },
+        {
+          "ingredientId": 25,
+          "grams": 120
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡胸肉切片铺盘，表面均匀铺上剁椒和姜蒜末。\n2. 西兰花掰小朵焯水摆边。\n3. 水开后上锅大火蒸10-12分钟，淋少许热油即可（免额外放盐）。"
+    },
+    {
+      "id": 9,
+      "cuisine": "湘菜",
+      "solarTermTags": "春,冬,立春,冬至",
+      "name": "香菇滑炒鸡胸配菜薹",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清香鲜嫩",
+      "cookMinutes": 14,
+      "tip": "高蛋白低脂，红菜薹富含维 C 与叶酸，适合日常常吃。",
+      "ingredients": [
+        {
+          "ingredientId": 9,
+          "grams": 130
+        },
+        {
+          "ingredientId": 29,
+          "grams": 100
+        },
+        {
+          "ingredientId": 19,
+          "grams": 140
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 7
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡胸肉切片抓匀，香菇切片，红菜薹择段。\n2. 少油将鸡片滑熟盛出，炒香姜蒜与香菇。\n3. 加入菜薹和鸡片大火快炒2分钟，少盐出锅。"
+    },
+    {
+      "id": 10,
+      "cuisine": "湘菜",
+      "solarTermTags": "冬,大雪,冬至",
+      "name": "剁椒蒸鱼头（少油版）",
+      "mealType": "DINNER",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "经典湘味",
+      "cookMinutes": 22,
+      "tip": "蒸菜健康度远高于油炸，搭配豆腐吸汤增加优质植物蛋白。",
+      "ingredients": [
+        {
+          "ingredientId": 12,
+          "grams": 220
+        },
+        {
+          "ingredientId": 15,
+          "grams": 120
+        },
+        {
+          "ingredientId": 30,
+          "grams": 20
+        },
+        {
+          "ingredientId": 31,
+          "grams": 20
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鱼头洗净抹少许料酒去腥，盘底垫嫩豆腐片。\n2. 姜蒜末与剁椒铺满鱼头表面。\n3. 水开后大火蒸12-15分钟，出锅淋少量热油激发香味。"
+    },
+    {
+      "id": 11,
+      "cuisine": "湘菜",
+      "solarTermTags": "春,冬,惊蛰,冬至,小寒",
+      "name": "鲫鱼嫩豆腐清汤配菜薹",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清鲜暖胃",
+      "cookMinutes": 25,
+      "tip": "晚间清淡少辣，保护肠胃并补充钙与优质蛋白。",
+      "ingredients": [
+        {
+          "ingredientId": 11,
+          "grams": 180
+        },
+        {
+          "ingredientId": 15,
+          "grams": 140
+        },
+        {
+          "ingredientId": 19,
+          "grams": 130
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 鲫鱼两面控干，少油小火煎至微黄，加姜片。\n2. 倒入滚开水大火煮8-10分钟至汤色奶白。\n3. 下嫩豆腐煮3分钟，另起小锅烫熟红菜薹搭配。"
+    },
+    {
+      "id": 12,
+      "cuisine": "湘菜",
+      "solarTermTags": "夏,夏至,小暑,大暑",
+      "name": "辣椒擂茄子配水蒸蛋",
+      "mealType": "DINNER",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "湘式擂菜",
+      "cookMinutes": 18,
+      "tip": "茄子与螺丝椒蒸熟后捣拌，几乎不用煎炸油，开胃又低卡。",
+      "ingredients": [
+        {
+          "ingredientId": 26,
+          "grams": 180
+        },
+        {
+          "ingredientId": 18,
+          "grams": 70
+        },
+        {
+          "ingredientId": 13,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 紫茄子切条与螺丝椒一同上锅蒸12分钟至软。\n2. 鸡蛋加温水蒸8分钟成嫩滑水蒸蛋。\n3. 蒸熟的茄子辣椒加蒜末和少许生抽捣拌成擂菜即可。"
+    },
+    {
+      "id": 13,
+      "cuisine": "湘菜",
+      "solarTermTags": "夏,秋,立夏,立秋",
+      "name": "番茄老豆腐焖瘦肉",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸甜家常",
+      "cookMinutes": 16,
+      "tip": "番茄自然酸味替代部分食盐，老豆腐提供钙和豆类蛋白。",
+      "ingredients": [
+        {
+          "ingredientId": 24,
+          "grams": 160
+        },
+        {
+          "ingredientId": 16,
+          "grams": 130
+        },
+        {
+          "ingredientId": 6,
+          "grams": 80
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 番茄去皮切丁，老豆腐切块，瘦肉切片。\n2. 少油炒软番茄出汁，加水烧开后下豆腐焖5分钟。\n3. 下瘦肉片煮至断生，少盐调味收汁。"
+    },
+    {
+      "id": 14,
+      "cuisine": "湘菜",
+      "solarTermTags": "秋,冬,处暑,寒露,冬至",
+      "name": "蒜蓉空心菜配莲藕排骨汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "两湖汤菜",
+      "cookMinutes": 35,
+      "tip": "经典滋润排骨藕汤，撇去浮油后清爽润燥。",
+      "ingredients": [
+        {
+          "ingredientId": 35,
+          "grams": 130
+        },
+        {
+          "ingredientId": 34,
+          "grams": 140
+        },
+        {
+          "ingredientId": 20,
+          "grams": 150
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 排骨冷水焯水撇去浮沫，莲藕切块。\n2. 砂锅加足量水与姜片，小火炖煮30分钟至藕软，撇去浮油。\n3. 另起锅蒜蓉快炒空心菜，搭配清汤食用。"
+    },
+    {
+      "id": 15,
+      "cuisine": "湘菜",
+      "solarTermTags": "夏,小满,夏至,大暑",
+      "name": "冬瓜瘦肉清汤配白灼西兰花",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清爽控脂",
+      "cookMinutes": 15,
+      "tip": "夏季湿热或午餐吃辣后，晚餐用冬瓜清汤解腻利水。",
+      "ingredients": [
+        {
+          "ingredientId": 22,
+          "grams": 200
+        },
+        {
+          "ingredientId": 6,
+          "grams": 85
+        },
+        {
+          "ingredientId": 25,
+          "grams": 140
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        },
+        {
+          "ingredientId": 4,
+          "grams": 140
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 冬瓜去皮切片，瘦肉切薄片抓少许淀粉。\n2. 水开下冬瓜和姜丝煮5分钟，滑入瘦肉片煮2分钟调味。\n3. 西兰花焯水1分钟摆盘，红薯蒸熟作主食。"
+    },
+    {
+      "id": 16,
+      "cuisine": "湘菜",
+      "solarTermTags": "冬,立冬,小雪,大雪,冬至,小寒,大寒",
+      "name": "白萝卜丝炖牛肉清汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "暖冬家常",
+      "cookMinutes": 30,
+      "tip": "冬季湿冷喝一碗牛肉萝卜热汤暖身，助消化又低脂。",
+      "ingredients": [
+        {
+          "ingredientId": 10,
+          "grams": 120
+        },
+        {
+          "ingredientId": 21,
+          "grams": 200
+        },
+        {
+          "ingredientId": 27,
+          "grams": 25
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 牛里脊切块焯水，白萝卜切滚刀块。\n2. 加姜片清水炖煮25分钟至牛肉软烂、萝卜透明。\n3. 撒入蒜苗碎与少许盐即可暖身食用。"
+    },
+    {
+      "id": 17,
+      "cuisine": "川菜",
+      "solarTermTags": "冬,立冬,冬至,小寒",
+      "name": "川式清汤抄手感鸡肉米粉",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "微麻暖胃",
+      "cookMinutes": 12,
+      "tip": "少许花椒提香暖胃，配上海青与鸡蛋均衡早餐营养。",
+      "ingredients": [
+        {
+          "ingredientId": 3,
+          "grams": 65
+        },
+        {
+          "ingredientId": 9,
+          "grams": 65
+        },
+        {
+          "ingredientId": 28,
+          "grams": 100
+        },
+        {
+          "ingredientId": 13,
+          "grams": 50
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 鸡肉切丝，上海青洗净，鸡蛋备好。\n2. 锅中烧水加姜片和少量花椒提香，煮熟米粉。\n3. 放入鸡丝、鸡蛋和青菜煮熟，少盐调味。"
+    },
+    {
+      "id": 18,
+      "cuisine": "川菜",
+      "solarTermTags": "四季",
+      "name": "轻油鱼香鸡丝",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸甜微辣",
+      "cookMinutes": 15,
+      "tip": "用胡萝卜、木耳与鸡胸肉快炒，减少糖和豆瓣酱用量更健康。",
+      "ingredients": [
+        {
+          "ingredientId": 9,
+          "grams": 130
+        },
+        {
+          "ingredientId": 41,
+          "grams": 70
+        },
+        {
+          "ingredientId": 43,
+          "grams": 60
+        },
+        {
+          "ingredientId": 18,
+          "grams": 40
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 32,
+          "grams": 7
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡胸、胡萝卜、木耳均切细丝，调低糖少盐鱼香汁。\n2. 少油滑炒鸡丝盛出，再炒香姜蒜与辣椒。\n3. 下配菜炒软，倒回鸡丝和料汁大火收匀。"
+    },
+    {
+      "id": 19,
+      "cuisine": "川菜",
+      "solarTermTags": "冬,大雪,冬至",
+      "name": "低脂麻婆嫩豆腐配菠菜",
+      "mealType": "LUNCH",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "麻辣鲜香",
+      "cookMinutes": 12,
+      "tip": "瘦肉末替代五花肉，少油烧豆腐并配焯水菠菜平衡钾钠。",
+      "ingredients": [
+        {
+          "ingredientId": 15,
+          "grams": 180
+        },
+        {
+          "ingredientId": 6,
+          "grams": 65
+        },
+        {
+          "ingredientId": 42,
+          "grams": 130
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 嫩豆腐切块用温盐水轻泡防碎，瘦肉剁末。\n2. 少油炒香姜蒜肉末和少许豆瓣，加水烧开轻推豆腐炖5分钟。\n3. 勾薄芡出锅，搭配焯水菠菜食用。"
+    },
+    {
+      "id": 20,
+      "cuisine": "川菜",
+      "solarTermTags": "冬,秋,霜降,冬至,小寒",
+      "name": "青椒仔姜炒鸡腿肉",
+      "mealType": "DINNER",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鲜辣驱寒",
+      "cookMinutes": 16,
+      "tip": "仔姜驱寒散湿，去皮鸡腿肉嫩滑不柴。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 140
+        },
+        {
+          "ingredientId": 18,
+          "grams": 90
+        },
+        {
+          "ingredientId": 31,
+          "grams": 25
+        },
+        {
+          "ingredientId": 32,
+          "grams": 7
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡腿肉去皮切丁，仔姜与螺丝椒切丝/段。\n2. 少油将鸡丁煸至表面微焦、水分收干。\n3. 下仔姜和青椒大火快炒2分钟，淋少许生抽翻匀。"
+    },
+    {
+      "id": 21,
+      "cuisine": "粤菜",
+      "solarTermTags": "春,秋,冬,雨水,冬至",
+      "name": "广式瘦肉鸡蛋山药粥",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "绵滑养胃",
+      "cookMinutes": 20,
+      "tip": "健脾养胃，老人、儿童和胃肠偏弱者都非常适合。",
+      "ingredients": [
+        {
+          "ingredientId": 1,
+          "grams": 50
+        },
+        {
+          "ingredientId": 40,
+          "grams": 100
+        },
+        {
+          "ingredientId": 6,
+          "grams": 55
+        },
+        {
+          "ingredientId": 13,
+          "grams": 50
+        },
+        {
+          "ingredientId": 28,
+          "grams": 60
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 大米淘净加清水大火煮开转小火熬15分钟。\n2. 山药去皮切丁下锅再煮5分钟至绵软。\n3. 加入腌好的瘦肉丝与鸡蛋液搅匀煮熟，撒青菜碎。"
+    },
+    {
+      "id": 22,
+      "cuisine": "粤菜",
+      "solarTermTags": "四季",
+      "name": "白灼鲜虾配西兰花",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "原汁清鲜",
+      "cookMinutes": 10,
+      "tip": "高蛋白极低脂，蘸少量姜葱生抽即可提鲜。",
+      "ingredients": [
+        {
+          "ingredientId": 37,
+          "grams": 150
+        },
+        {
+          "ingredientId": 25,
+          "grams": 160
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鲜虾仁挑去虾线，西兰花切小朵洗净。\n2. 沸水加姜片分别焯烫西兰花（1分钟）和虾仁（1.5分钟）。\n3. 控水摆盘，蘸少量姜葱低钠生抽即可。"
+    },
+    {
+      "id": 23,
+      "cuisine": "粤菜",
+      "solarTermTags": "夏,秋,立夏,小暑,立秋",
+      "name": "清蒸海鲈鱼配蒜蓉娃娃菜",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鲜嫩清淡",
+      "cookMinutes": 15,
+      "tip": "DHA 与优质蛋白丰富，蒸制锁水不油腻，适合全家人。",
+      "ingredients": [
+        {
+          "ingredientId": 38,
+          "grams": 180
+        },
+        {
+          "ingredientId": 45,
+          "grams": 160
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 海鲈鱼两面划花刀，放姜片上锅蒸8-10分钟至熟。\n2. 倒掉盘中腥水，淋少许蒸鱼豉油与葱姜热油。\n3. 蒜蓉少油快炒娃娃菜配食。"
+    },
+    {
+      "id": 24,
+      "cuisine": "粤菜",
+      "solarTermTags": "秋,冬,霜降,立冬,冬至,大寒",
+      "name": "胡萝卜玉米山药排骨汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清甜滋润",
+      "cookMinutes": 40,
+      "tip": "经典老火靓汤改良版，缩短炖煮时间并撇净浮油更控脂。",
+      "ingredients": [
+        {
+          "ingredientId": 35,
+          "grams": 130
+        },
+        {
+          "ingredientId": 40,
+          "grams": 110
+        },
+        {
+          "ingredientId": 41,
+          "grams": 90
+        },
+        {
+          "ingredientId": 44,
+          "grams": 80
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 排骨冷水焯水洗净；山药、胡萝卜切滚刀块。\n2. 全部食材入锅加水与姜片，小火炖煮35分钟。\n3. 撇去浮油后加少许盐，汤色清甜滋润。"
+    },
+    {
+      "id": 25,
+      "cuisine": "鲁菜",
+      "solarTermTags": "四季",
+      "name": "番茄鸡蛋清汤米粉",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "家常鲜爽",
+      "cookMinutes": 10,
+      "tip": "快手暖心早餐，富含番茄红素与优质蛋蛋白。",
+      "ingredients": [
+        {
+          "ingredientId": 3,
+          "grams": 65
+        },
+        {
+          "ingredientId": 24,
+          "grams": 120
+        },
+        {
+          "ingredientId": 13,
+          "grams": 100
+        },
+        {
+          "ingredientId": 28,
+          "grams": 80
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 番茄切丁炒出红汤，加适量清水烧开。\n2. 下干米粉煮软，卧入鸡蛋煮熟。\n3. 最后放入上海青烫30秒，少盐出锅。"
+    },
+    {
+      "id": 26,
+      "cuisine": "鲁菜",
+      "solarTermTags": "春,秋,春分,秋分",
+      "name": "木耳胡萝卜滑炒肉片",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "咸鲜脆嫩",
+      "cookMinutes": 12,
+      "tip": "借鉴鲁菜滑炒技巧，肉片上浆嫩滑、膳食纤维充足。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 120
+        },
+        {
+          "ingredientId": 43,
+          "grams": 80
+        },
+        {
+          "ingredientId": 41,
+          "grams": 80
+        },
+        {
+          "ingredientId": 45,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 32,
+          "grams": 7
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 瘦肉切片上浆，胡萝卜、娃娃菜切斜片，木耳撕小朵。\n2. 少油滑炒肉片变色盛出。\n3. 爆香姜蒜炒熟配菜，倒回肉片大火翻匀调味。"
+    },
+    {
+      "id": 27,
+      "cuisine": "鲁菜",
+      "solarTermTags": "冬,小雪,大雪,冬至",
+      "name": "葱烧嫩豆腐配清炒菠菜",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "葱香浓郁",
+      "cookMinutes": 15,
+      "tip": "鲁菜代表家常味，少油葱烧豆腐搭配菠菜补铁补钙。",
+      "ingredients": [
+        {
+          "ingredientId": 16,
+          "grams": 170
+        },
+        {
+          "ingredientId": 42,
+          "grams": 150
+        },
+        {
+          "ingredientId": 27,
+          "grams": 40
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 7
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 老豆腐切厚片微煎定型，蒜苗/葱切段。\n2. 少油爆香葱段，下豆腐和少量生抽清水小火烧5分钟。\n3. 菠菜焯水控干配盘同食。"
+    },
+    {
+      "id": 28,
+      "cuisine": "鲁菜",
+      "solarTermTags": "秋,冬,寒露,立冬,冬至",
+      "name": "萝卜炖牛里脊配蒸红薯",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "醇厚暖身",
+      "cookMinutes": 30,
+      "tip": "红薯替代部分主食米饭，低 GI 更适合控糖人群。",
+      "ingredients": [
+        {
+          "ingredientId": 10,
+          "grams": 130
+        },
+        {
+          "ingredientId": 21,
+          "grams": 180
+        },
+        {
+          "ingredientId": 4,
+          "grams": 140
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 牛里脊切块焯水，白萝卜切块。\n2. 加姜片清水炖25分钟至肉烂萝卜透，少盐调味。\n3. 红薯切块蒸15分钟替代部分米饭。"
+    },
+    {
+      "id": 29,
+      "cuisine": "苏菜",
+      "solarTermTags": "春,秋,雨水,秋分",
+      "name": "山药玉米鸡丁杂粮粥",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清润甘甜",
+      "cookMinutes": 20,
+      "tip": "淮扬清淡风味，温润脾胃不加重肠胃负担。",
+      "ingredients": [
+        {
+          "ingredientId": 1,
+          "grams": 45
+        },
+        {
+          "ingredientId": 40,
+          "grams": 90
+        },
+        {
+          "ingredientId": 44,
+          "grams": 60
+        },
+        {
+          "ingredientId": 9,
+          "grams": 60
+        },
+        {
+          "ingredientId": 28,
+          "grams": 60
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 大米加足量水熬开，放入山药丁和甜玉米粒。\n2. 小火熬煮15分钟至粥体绵滑。\n3. 加入腌好的鸡丁煮3分钟，撒上海青碎收尾。"
+    },
+    {
+      "id": 30,
+      "cuisine": "苏菜",
+      "solarTermTags": "春,夏,清明,立夏",
+      "name": "虾仁滑蛋配清炒上海青",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鲜滑柔嫩",
+      "cookMinutes": 10,
+      "tip": "淮扬清鲜代表，高蛋白易消化，儿童与老人尤爱。",
+      "ingredients": [
+        {
+          "ingredientId": 37,
+          "grams": 110
+        },
+        {
+          "ingredientId": 13,
+          "grams": 100
+        },
+        {
+          "ingredientId": 28,
+          "grams": 150
+        },
+        {
+          "ingredientId": 32,
+          "grams": 7
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鲜虾仁去虾线焯至变色；鸡蛋打散加少许温水。\n2. 少油炒香虾仁倒入蛋液，小火推炒至嫩滑凝固。\n3. 另起锅少油清炒上海青搭配。"
+    },
+    {
+      "id": 31,
+      "cuisine": "苏菜",
+      "solarTermTags": "春,冬,立春,冬至",
+      "name": "香菇冬笋焖豆腐",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "素鲜清雅",
+      "cookMinutes": 18,
+      "tip": "冬笋与香菇自带鲜味物质，少放盐也能鲜美下饭。",
+      "ingredients": [
+        {
+          "ingredientId": 46,
+          "grams": 120
+        },
+        {
+          "ingredientId": 29,
+          "grams": 100
+        },
+        {
+          "ingredientId": 16,
+          "grams": 140
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 冬笋切片焯水去涩，香菇切片，老豆腐切块。\n2. 少油炒香姜片和香菇，加入冬笋和豆腐。\n3. 加热水没过半身焖煮8分钟，少盐提鲜。"
+    },
+    {
+      "id": 32,
+      "cuisine": "苏菜",
+      "solarTermTags": "秋,立秋,处暑,白露",
+      "name": "清炖狮子头感嫩肉丸娃娃菜",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "汤清味鲜",
+      "cookMinutes": 25,
+      "tip": "纯瘦肉加少量山药泥拌丸，清炖免油炸、软烂好嚼。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 120
+        },
+        {
+          "ingredientId": 40,
+          "grams": 60
+        },
+        {
+          "ingredientId": 45,
+          "grams": 170
+        },
+        {
+          "ingredientId": 29,
+          "grams": 60
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 瘦肉剁末与压成泥的山药、姜末拌匀摔打上劲，搓成丸子。\n2. 清水微沸时轻下丸子，加香菇小火炖15分钟。\n3. 放入娃娃菜煮3分钟，撇沫少盐出锅。"
+    },
+    {
+      "id": 33,
+      "cuisine": "浙菜",
+      "solarTermTags": "四季",
+      "name": "牛奶燕麦配苹果水煮蛋",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清新轻食",
+      "cookMinutes": 6,
+      "tip": "江南清爽风格，低钠高纤维，稳控餐后血糖。",
+      "ingredients": [
+        {
+          "ingredientId": 5,
+          "grams": 45
+        },
+        {
+          "ingredientId": 17,
+          "grams": 220
+        },
+        {
+          "ingredientId": 13,
+          "grams": 55
+        },
+        {
+          "ingredientId": 33,
+          "grams": 140
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 鸡蛋水煮8分钟去壳。\n2. 燕麦片用纯牛奶小火煮3分钟。\n3. 搭配洗净切块的苹果即食。"
+    },
+    {
+      "id": 34,
+      "cuisine": "浙菜",
+      "solarTermTags": "春,清明,谷雨,春分",
+      "name": "油焖春笋瘦肉丝（少油版）",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鲜嫩回甘",
+      "cookMinutes": 15,
+      "tip": "焯水去除竹笋涩味，少量菜籽油焖煮鲜爽解腻。",
+      "ingredients": [
+        {
+          "ingredientId": 46,
+          "grams": 160
+        },
+        {
+          "ingredientId": 6,
+          "grams": 110
+        },
+        {
+          "ingredientId": 28,
+          "grams": 100
+        },
+        {
+          "ingredientId": 32,
+          "grams": 7
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 春笋切片焯水3分钟去涩，瘦肉切丝。\n2. 少油滑熟肉丝，再下笋片大火翻炒。\n3. 加少量生抽和半碗水焖煮4分钟收汁，配上海青。"
+    },
+    {
+      "id": 35,
+      "cuisine": "浙菜",
+      "solarTermTags": "夏,立夏,小满,夏至",
+      "name": "西湖风格番茄嫩牛肉汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "滑嫩清爽",
+      "cookMinutes": 16,
+      "tip": "番茄微酸开胃，加入嫩豆腐和木耳层次丰富。",
+      "ingredients": [
+        {
+          "ingredientId": 10,
+          "grams": 110
+        },
+        {
+          "ingredientId": 24,
+          "grams": 160
+        },
+        {
+          "ingredientId": 15,
+          "grams": 110
+        },
+        {
+          "ingredientId": 43,
+          "grams": 50
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 番茄去皮切丁炒出汁，加水烧开。\n2. 放入嫩豆腐块和木耳丝煮3分钟。\n3. 关小火滑入浆好的薄牛肉片，煮1分钟变色即成。"
+    },
+    {
+      "id": 36,
+      "cuisine": "浙菜",
+      "solarTermTags": "夏,秋,白露,秋分",
+      "name": "清炒芹菜鲜虾",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "脆爽鲜甜",
+      "cookMinutes": 10,
+      "tip": "高蛋白高纤维组合，低热量适合控脂减重人群。",
+      "ingredients": [
+        {
+          "ingredientId": 37,
+          "grams": 140
+        },
+        {
+          "ingredientId": 23,
+          "grams": 150
+        },
+        {
+          "ingredientId": 41,
+          "grams": 50
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鲜虾仁去虾线，芹菜切斜段，胡萝卜切片。\n2. 少油快炒虾仁至卷曲盛出。\n3. 爆香姜蒜炒熟芹菜和胡萝卜，倒回虾仁翻匀。"
+    },
+    {
+      "id": 37,
+      "cuisine": "闽菜",
+      "solarTermTags": "春,夏,冬,冬至",
+      "name": "闽式香菇青菜肉丝米粉",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清汤鲜美",
+      "cookMinutes": 12,
+      "tip": "香菇提鲜不靠重盐，早晨来一碗暖身又补水。",
+      "ingredients": [
+        {
+          "ingredientId": 3,
+          "grams": 65
+        },
+        {
+          "ingredientId": 29,
+          "grams": 70
+        },
+        {
+          "ingredientId": 6,
+          "grams": 60
+        },
+        {
+          "ingredientId": 28,
+          "grams": 100
+        },
+        {
+          "ingredientId": 32,
+          "grams": 4
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 香菇切片，瘦肉切丝，上海青洗净。\n2. 少油炒香香菇和肉丝，加水烧开下干米粉。\n3. 煮熟后放入青菜烫软，少盐调味。"
+    },
+    {
+      "id": 38,
+      "cuisine": "闽菜",
+      "solarTermTags": "秋,冬,立冬,冬至,小寒",
+      "name": "山药香菇清炖鸡腿汤",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "滋补清香",
+      "cookMinutes": 35,
+      "tip": "闽菜以汤见长，鸡腿去皮炖汤温补不上火。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 140
+        },
+        {
+          "ingredientId": 40,
+          "grams": 120
+        },
+        {
+          "ingredientId": 29,
+          "grams": 80
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 鸡腿肉去皮切块焯水，山药与香菇备好。\n2. 全部放入砂锅加姜片清水，小火慢炖30分钟。\n3. 撇去浮油后少盐调味，汤清味鲜。"
+    },
+    {
+      "id": 39,
+      "cuisine": "闽菜",
+      "solarTermTags": "夏,小暑,大暑,芒种",
+      "name": "冬瓜虾仁清汤配蒜蓉空心菜",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鲜爽解暑",
+      "cookMinutes": 14,
+      "tip": "夏季清热利湿，热量低但蛋白质充足。",
+      "ingredients": [
+        {
+          "ingredientId": 22,
+          "grams": 200
+        },
+        {
+          "ingredientId": 37,
+          "grams": 110
+        },
+        {
+          "ingredientId": 20,
+          "grams": 140
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 4
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 冬瓜去皮切片，虾仁去虾线。\n2. 沸水下姜丝和冬瓜煮5分钟，下虾仁煮2分钟。\n3. 蒜蓉少油快炒空心菜一同食用。"
+    },
+    {
+      "id": 40,
+      "cuisine": "闽菜",
+      "solarTermTags": "春,秋,春分,寒露",
+      "name": "清蒸海鲈鱼配莲藕汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清淡润燥",
+      "cookMinutes": 22,
+      "tip": "海鲜搭配莲藕清汤，营养均衡且低钠护心。",
+      "ingredients": [
+        {
+          "ingredientId": 38,
+          "grams": 170
+        },
+        {
+          "ingredientId": 34,
+          "grams": 130
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 海鲈鱼加姜片蒸8-10分钟至熟，淋少量豉油。\n2. 莲藕切片加水小火煮15分钟成清润莲藕汤。\n3. 两者搭配清淡护心。"
+    },
+    {
+      "id": 41,
+      "cuisine": "徽菜",
+      "solarTermTags": "冬,秋,霜降,立冬,冬至",
+      "name": "红薯杂粮粥配香菇蒸蛋",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "淳朴暖胃",
+      "cookMinutes": 18,
+      "tip": "山野风味清淡版，膳食纤维与优质蛋白双达标。",
+      "ingredients": [
+        {
+          "ingredientId": 4,
+          "grams": 140
+        },
+        {
+          "ingredientId": 2,
+          "grams": 30
+        },
+        {
+          "ingredientId": 13,
+          "grams": 55
+        },
+        {
+          "ingredientId": 29,
+          "grams": 60
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 糙米提前浸泡，与红薯块同煮成杂粮粥。\n2. 鸡蛋加1.5倍温水搅匀，铺上香菇碎。\n3. 水开上锅蒸8分钟成嫩滑蒸蛋。"
+    },
+    {
+      "id": 42,
+      "cuisine": "徽菜",
+      "solarTermTags": "春,冬,立春,冬至,小寒",
+      "name": "问政山笋感冬笋焖瘦肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "山野鲜香",
+      "cookMinutes": 22,
+      "tip": "还原徽菜重本味特点，控油少盐焖出竹笋清甜。",
+      "ingredients": [
+        {
+          "ingredientId": 46,
+          "grams": 150
+        },
+        {
+          "ingredientId": 6,
+          "grams": 120
+        },
+        {
+          "ingredientId": 29,
+          "grams": 80
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 32,
+          "grams": 7
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 冬笋切片焯水，瘦肉切块，香菇切片。\n2. 少油炒香姜蒜与瘦肉，加入冬笋和香菇。\n3. 加少许生抽和热水焖煮12分钟至入味。"
+    },
+    {
+      "id": 43,
+      "cuisine": "徽菜",
+      "solarTermTags": "冬,大雪,冬至,大寒",
+      "name": "徽州家常一品炖豆腐排骨",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "醇厚暖锅",
+      "cookMinutes": 35,
+      "tip": "一锅兼顾排骨、老豆腐、香菇与娃娃菜，冬天全家围吃。",
+      "ingredients": [
+        {
+          "ingredientId": 35,
+          "grams": 120
+        },
+        {
+          "ingredientId": 16,
+          "grams": 140
+        },
+        {
+          "ingredientId": 29,
+          "grams": 70
+        },
+        {
+          "ingredientId": 45,
+          "grams": 130
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 排骨焯水，老豆腐切厚块，香菇娃娃菜洗净。\n2. 锅底先铺排骨与姜片炖20分钟。\n3. 再放入豆腐、香菇和娃娃菜同炖10分钟，少盐出锅。"
+    },
+    {
+      "id": 44,
+      "cuisine": "徽菜",
+      "solarTermTags": "秋,冬,立冬,霜降,冬至",
+      "name": "蒜苗木耳炒香干（少油）",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "咸香下饭",
+      "cookMinutes": 12,
+      "tip": "植物蛋白与菌菇纤维丰富，配杂粮米饭很顶饱。",
+      "ingredients": [
+        {
+          "ingredientId": 14,
+          "grams": 120
+        },
+        {
+          "ingredientId": 43,
+          "grams": 90
+        },
+        {
+          "ingredientId": 27,
+          "grams": 100
+        },
+        {
+          "ingredientId": 6,
+          "grams": 60
+        },
+        {
+          "ingredientId": 32,
+          "grams": 7
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 香干切片，木耳泡发撕小朵，蒜苗切段，瘦肉切薄片。\n2. 少油滑炒瘦肉变色。\n3. 下木耳、香干和蒜苗大火快炒2分钟，少盐调味。"
+    },
+    {
+      "id": 45,
+      "name": "少油版地三鲜",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "素食鲜香",
+      "cookMinutes": 18,
+      "cuisine": "东北菜",
+      "solarTermTags": "立秋 处暑 四季",
+      "dishRole": "VEG",
+      "tip": "茄子土豆提前少油煎至微焦，避免深油炸更健康。",
+      "steps": "1. 土豆、茄子、彩椒切滚刀块，茄子少盐拌匀挤水；2. 少油将土豆和茄子煎至微黄盛出；3. 蒜末爆香后合炒，加生抽和水淀粉勾薄芡出锅。",
+      "ingredients": [
+        {
+          "ingredientId": 47,
+          "grams": 120
+        },
+        {
+          "ingredientId": 26,
+          "grams": 120
+        },
+        {
+          "ingredientId": 48,
+          "grams": 80
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "name": "酸菜瘦肉炖粉",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "酸爽开胃",
+      "cookMinutes": 25,
+      "cuisine": "东北菜",
+      "solarTermTags": "立冬 大雪 小寒 大寒",
+      "dishRole": "MEAT",
+      "tip": "酸菜先用清水抓洗两遍可明显降低钠含量，冬日暖身。",
+      "steps": "1. 酸菜洗净切丝，五花/瘦肉切片焯水；2. 姜蒜爆香炒香酸菜与肉片；3. 加热水炖15分钟，最后少盐胡椒粉调味。",
+      "ingredients": [
+        {
+          "ingredientId": 64,
+          "grams": 100
+        },
+        {
+          "ingredientId": 6,
+          "grams": 110
+        },
+        {
+          "ingredientId": 3,
+          "grams": 50
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "name": "东北小鸡炖香菇",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "醇厚暖身",
+      "cookMinutes": 35,
+      "cuisine": "东北菜",
+      "solarTermTags": "霜降 立冬 小雪 大雪",
+      "dishRole": "MEAT",
+      "tip": "选用去骨鸡腿肉更软嫩，老人小孩也易嚼。",
+      "steps": "1. 鸡腿肉切块焯水，香菇泡发；2. 少油姜蒜炒香鸡块，加生抽上色；3. 放入香菇和泡菇水炖25分钟收汁。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 150
+        },
+        {
+          "ingredientId": 29,
+          "grams": 60
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "name": "腐竹炖白菜",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清润素食",
+      "cookMinutes": 15,
+      "cuisine": "东北菜",
+      "solarTermTags": "立冬 冬至 四季",
+      "dishRole": "VEG",
+      "tip": "高蛋白植物素菜，清淡养胃。",
+      "steps": "1. 腐竹提前泡发切段，娃娃菜切块；2. 蒜片爆香下娃娃菜炒软；3. 倒入腐竹与少许清水焖煮6分钟调味。",
+      "ingredients": [
+        {
+          "ingredientId": 62,
+          "grams": 45
+        },
+        {
+          "ingredientId": 45,
+          "grams": 160
+        },
+        {
+          "ingredientId": 43,
+          "grams": 25
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "name": "番茄土豆炖牛肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸甜浓香",
+      "cookMinutes": 40,
+      "cuisine": "西北菜",
+      "solarTermTags": "秋分 寒露 立冬 四季",
+      "dishRole": "MEAT",
+      "tip": "富含铁与优质蛋白，适合儿童成长与增肌人群。",
+      "steps": "1. 牛里脊切块焯水，番茄去皮切丁；2. 少油炒出番茄沙，下牛肉翻炒；3. 加土豆块和热水炖30分钟至软烂。",
+      "ingredients": [
+        {
+          "ingredientId": 10,
+          "grams": 140
+        },
+        {
+          "ingredientId": 24,
+          "grams": 130
+        },
+        {
+          "ingredientId": 47,
+          "grams": 110
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "name": "清炖白萝卜羊肉汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "温补暖胃",
+      "cookMinutes": 45,
+      "cuisine": "西北菜",
+      "solarTermTags": "立冬 小雪 大雪 冬至 小寒",
+      "dishRole": "SOUP",
+      "tip": "少盐清炖不膻不腻，冬季手脚冰凉人群佳选。",
+      "steps": "1. 羊瘦肉冷水焯水撇沫；2. 姜片与羊肉同炖30分钟；3. 下白萝卜块再炖15分钟，出锅撒少许盐和蒜苗末。",
+      "ingredients": [
+        {
+          "ingredientId": 53,
+          "grams": 130
+        },
+        {
+          "ingredientId": 21,
+          "grams": 160
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 27,
+          "grams": 15
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "name": "凉拌黄瓜腐竹木耳",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清爽低卡",
+      "cookMinutes": 10,
+      "cuisine": "西北菜",
+      "solarTermTags": "立夏 小满 芒种 夏至 小暑 大暑",
+      "dishRole": "VEG",
+      "tip": "高纤维植物蛋白凉菜，控糖减脂与素食友好。",
+      "steps": "1. 腐竹与木耳泡发焯水过凉；2. 黄瓜拍碎切段；3. 加蒜末、香醋、少量生抽拌匀即可。",
+      "ingredients": [
+        {
+          "ingredientId": 49,
+          "grams": 120
+        },
+        {
+          "ingredientId": 62,
+          "grams": 40
+        },
+        {
+          "ingredientId": 43,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "name": "养胃小米山药牛肉粥",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "温润暖胃",
+      "cookMinutes": 25,
+      "cuisine": "西北菜",
+      "solarTermTags": "立秋 白露 立冬 小寒 四季",
+      "dishRole": "MAIN",
+      "tip": "细腻易消化，胃肠偏弱和长辈早餐首选。",
+      "steps": "1. 小米淘净加水熬煮15分钟；2. 山药去皮切小丁同煮至软糯；3. 牛肉剁碎滑入粥中煮熟，少盐姜丝提鲜。",
+      "ingredients": [
+        {
+          "ingredientId": 51,
+          "grams": 55
+        },
+        {
+          "ingredientId": 40,
+          "grams": 80
+        },
+        {
+          "ingredientId": 10,
+          "grams": 50
+        },
+        {
+          "ingredientId": 31,
+          "grams": 5
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "name": "清淡京酱肉丝",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "咸甜下饭",
+      "cookMinutes": 15,
+      "cuisine": "京津菜",
+      "solarTermTags": "四季",
+      "dishRole": "MEAT",
+      "tip": "减少甜面酱用量并用黄瓜丝解腻，儿童特别喜欢。",
+      "steps": "1. 猪瘦肉切丝用淀粉抓匀；2. 少油滑炒肉丝，倒入稀释甜面酱与生抽翻匀；3. 搭配黄瓜丝和胡萝卜丝装盘。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 120
+        },
+        {
+          "ingredientId": 49,
+          "grams": 80
+        },
+        {
+          "ingredientId": 41,
+          "grams": 60
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "name": "醋溜娃娃菜",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸脆爽口",
+      "cookMinutes": 10,
+      "cuisine": "京津菜",
+      "solarTermTags": "惊蛰 春分 立冬 四季",
+      "dishRole": "VEG",
+      "tip": "少盐多醋，清爽解腻又控钠。",
+      "steps": "1. 娃娃菜斜切宽片，帮叶分开；2. 蒜末爆香先炒菜帮再炒菜叶；3. 沿锅边淋入米醋，快速翻匀出锅。",
+      "ingredients": [
+        {
+          "ingredientId": 45,
+          "grams": 200
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 55,
+      "name": "番茄鸡蛋荞麦打卤面",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "低升糖",
+      "cookMinutes": 15,
+      "cuisine": "京津菜",
+      "solarTermTags": "四季",
+      "dishRole": "MAIN",
+      "tip": "以荞麦面替代白面条，控糖饱腹两不误。",
+      "steps": "1. 荞麦面煮熟过温水控干；2. 炒熟鸡蛋盛出，番茄炒出汁加香菇木耳煮成卤；3. 倒回鸡蛋勾薄芡浇在面上。",
+      "ingredients": [
+        {
+          "ingredientId": 52,
+          "grams": 70
+        },
+        {
+          "ingredientId": 24,
+          "grams": 100
+        },
+        {
+          "ingredientId": 13,
+          "grams": 60
+        },
+        {
+          "ingredientId": 29,
+          "grams": 40
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "name": "番茄酸汤牛肉片",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸辣开胃",
+      "cookMinutes": 18,
+      "cuisine": "云贵菜",
+      "solarTermTags": "芒种 夏至 小暑 大暑 四季",
+      "dishRole": "MEAT",
+      "tip": "番茄自然酸汤替代重盐底料，夏天没胃口首选。",
+      "steps": "1. 番茄炒烂加水煮出酸汤，加少许剁椒提香；2. 放入豆芽或娃娃菜煮熟；3. 牛肉片薄滑入烫30秒即出锅。",
+      "ingredients": [
+        {
+          "ingredientId": 10,
+          "grams": 120
+        },
+        {
+          "ingredientId": 24,
+          "grams": 140
+        },
+        {
+          "ingredientId": 45,
+          "grams": 100
+        },
+        {
+          "ingredientId": 30,
+          "grams": 10
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "name": "手撕鸡丝拌黄瓜",
+      "mealType": "DINNER",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸香轻食",
+      "cookMinutes": 15,
+      "cuisine": "云贵菜",
+      "solarTermTags": "立夏 小满 夏至 小暑 大暑 处暑",
+      "dishRole": "MEAT",
+      "tip": "低脂高蛋白，适合减脂晚餐。",
+      "steps": "1. 鸡胸肉冷水加姜片煮10分钟撕成细丝；2. 黄瓜拍碎切段，芹菜焯水切末；3. 少许生抽、醋、蒜末拌匀。",
+      "ingredients": [
+        {
+          "ingredientId": 9,
+          "grams": 130
+        },
+        {
+          "ingredientId": 49,
+          "grams": 120
+        },
+        {
+          "ingredientId": 23,
+          "grams": 50
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "name": "双菇土鸡清汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鲜美滋补",
+      "cookMinutes": 35,
+      "cuisine": "云贵菜",
+      "solarTermTags": "立秋 白露 寒露 霜降 四季",
+      "dishRole": "SOUP",
+      "tip": "菌菇天然鲜味足够提鲜，无需重盐或味精。",
+      "steps": "1. 鸡腿肉焯水去血沫；2. 加姜片、香菇、口蘑慢炖30分钟；3. 出锅前仅加微量盐调味即可。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 120
+        },
+        {
+          "ingredientId": 29,
+          "grams": 50
+        },
+        {
+          "ingredientId": 56,
+          "grams": 60
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "name": "牛油果煎蛋燕麦碗",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "控糖轻食",
+      "cookMinutes": 10,
+      "cuisine": "轻食健康",
+      "solarTermTags": "四季",
+      "dishRole": "MAIN",
+      "tip": "优质脂肪与复合碳水搭配，上午精力平稳不犯困。",
+      "steps": "1. 燕麦片加牛奶或热水煮熟；2. 少油煎一颗荷包蛋；3. 牛油果切片摆盘，撒黑胡椒即可。",
+      "ingredients": [
+        {
+          "ingredientId": 5,
+          "grams": 50
+        },
+        {
+          "ingredientId": 58,
+          "grams": 60
+        },
+        {
+          "ingredientId": 13,
+          "grams": 60
+        },
+        {
+          "ingredientId": 17,
+          "grams": 150
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "name": "香煎三文鱼配芦笋",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "高蛋白Omega-3",
+      "cookMinutes": 15,
+      "cuisine": "轻食健康",
+      "solarTermTags": "四季",
+      "dishRole": "MEAT",
+      "tip": "富含不饱和脂肪酸，对心血管和孕妇胎儿有益。",
+      "steps": "1. 三文鱼吸干水分，芦笋切段焯水；2. 平底锅微热煎鱼皮面3分钟后翻面煎2分钟；3. 同锅煎熟芦笋和口蘑摆盘。",
+      "ingredients": [
+        {
+          "ingredientId": 55,
+          "grams": 130
+        },
+        {
+          "ingredientId": 57,
+          "grams": 110
+        },
+        {
+          "ingredientId": 56,
+          "grams": 60
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "name": "荞麦凉面配鸡胸西兰花",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "增肌减脂",
+      "cookMinutes": 15,
+      "cuisine": "轻食健康",
+      "solarTermTags": "立夏 小满 夏至 小暑 大暑",
+      "dishRole": "MAIN",
+      "tip": "高蛋白低脂肪，健身人群与上班族快手餐。",
+      "steps": "1. 荞麦面与西兰花煮熟沥干；2. 鸡胸肉煮熟手撕；3. 加少许生抽、醋、蒜泥拌匀。",
+      "ingredients": [
+        {
+          "ingredientId": 52,
+          "grams": 65
+        },
+        {
+          "ingredientId": 9,
+          "grams": 100
+        },
+        {
+          "ingredientId": 25,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "name": "口蘑西兰花炒虾仁",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "低脂高蛋白",
+      "cookMinutes": 12,
+      "cuisine": "轻食健康",
+      "solarTermTags": "四季",
+      "dishRole": "MEAT",
+      "tip": "低热量高饱腹感，老少皆宜。",
+      "steps": "1. 西兰花焯水30秒，口蘑切片；2. 少油蒜片爆香滑炒虾仁变色；3. 倒入西兰花和口蘑翻炒，少盐出锅。",
+      "ingredients": [
+        {
+          "ingredientId": 37,
+          "grams": 120
+        },
+        {
+          "ingredientId": 25,
+          "grams": 110
+        },
+        {
+          "ingredientId": 56,
+          "grams": 90
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "name": "无糖酸奶香蕉燕麦杯",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "免开火快手",
+      "cookMinutes": 5,
+      "cuisine": "轻食健康",
+      "solarTermTags": "立夏 小满 芒种 夏至 四季",
+      "dishRole": "MAIN",
+      "tip": "5分钟搞定，补钙促肠道蠕动。",
+      "steps": "1. 杯底铺即食燕麦片；2. 倒入无糖酸奶盖过燕麦；3. 顶层铺上香蕉片与苹果丁即可享用。",
+      "ingredients": [
+        {
+          "ingredientId": 59,
+          "grams": 180
+        },
+        {
+          "ingredientId": 5,
+          "grams": 40
+        },
+        {
+          "ingredientId": 60,
+          "grams": 80
+        },
+        {
+          "ingredientId": 33,
+          "grams": 60
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "name": "清炒芦笋口蘑",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清香鲜嫩",
+      "cookMinutes": 10,
+      "cuisine": "素食家常",
+      "solarTermTags": "春分 清明 谷雨 立夏 四季",
+      "dishRole": "VEG",
+      "tip": "脆嫩爽口，自带鲜味少放盐。",
+      "steps": "1. 芦笋削去老皮斜切段，口蘑切片；2. 少油蒜片煸出口蘑汁水；3. 下芦笋大火快炒1分钟调味。",
+      "ingredients": [
+        {
+          "ingredientId": 57,
+          "grams": 130
+        },
+        {
+          "ingredientId": 56,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 65,
+      "name": "蒜蓉快炒空心菜",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "脆嫩家常",
+      "cookMinutes": 6,
+      "cuisine": "素食家常",
+      "solarTermTags": "立夏 小满 芒种 夏至 小暑 大暑",
+      "dishRole": "VEG",
+      "tip": "旺火快炒防变黑，补充叶酸与膳食纤维。",
+      "steps": "1. 空心菜摘段沥干水分；2. 蒜末爆香后大火下菜快速翻炒；3. 变软即放少许盐出锅。",
+      "ingredients": [
+        {
+          "ingredientId": 20,
+          "grams": 220
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 66,
+      "name": "干煸杏鲍菇丝",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "似肉口感",
+      "cookMinutes": 14,
+      "cuisine": "素食家常",
+      "solarTermTags": "秋分 寒露 霜降 四季",
+      "dishRole": "VEG",
+      "tip": "撕条干煎逼出水汽，素食也能吃出肉香。",
+      "steps": "1. 杏鲍菇手撕成细条，彩椒切丝；2. 少油中小火把杏鲍菇煎至微焦；3. 加彩椒丝、蒜末与少量生抽翻匀。",
+      "ingredients": [
+        {
+          "ingredientId": 63,
+          "grams": 160
+        },
+        {
+          "ingredientId": 48,
+          "grams": 70
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 67,
+      "name": "菠菜腐竹拌木耳",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "补铁高钙",
+      "cookMinutes": 10,
+      "cuisine": "素食家常",
+      "solarTermTags": "雨水 惊蛰 春分 四季",
+      "dishRole": "VEG",
+      "tip": "菠菜先焯水去草酸，更利于钙铁吸收。",
+      "steps": "1. 菠菜、泡发腐竹与木耳分别焯水；2. 挤干水分切段放碗中；3. 加蒜末、少量香醋与生抽拌匀。",
+      "ingredients": [
+        {
+          "ingredientId": 42,
+          "grams": 130
+        },
+        {
+          "ingredientId": 62,
+          "grams": 40
+        },
+        {
+          "ingredientId": 43,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 68,
+      "name": "芹菜炒攸县香干",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "家常下饭",
+      "cookMinutes": 10,
+      "cuisine": "素食家常",
+      "solarTermTags": "四季",
+      "dishRole": "VEG",
+      "tip": "优质豆制品蛋白配膳食纤维，控血压友好。",
+      "steps": "1. 芹菜去叶切段焯水，香干切丝；2. 少油蒜片爆香炒香香干；3. 下芹菜快速翻炒，少盐出锅。",
+      "ingredients": [
+        {
+          "ingredientId": 23,
+          "grams": 130
+        },
+        {
+          "ingredientId": 14,
+          "grams": 100
+        },
+        {
+          "ingredientId": 41,
+          "grams": 40
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 69,
+      "name": "紫菜嫩豆腐蛋花汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "快手鲜汤",
+      "cookMinutes": 8,
+      "cuisine": "素食家常",
+      "solarTermTags": "四季",
+      "dishRole": "SOUP",
+      "tip": "紫菜本身含碘与钠，放盐务必减半。",
+      "steps": "1. 锅中烧水放入嫩豆腐丁和紫菜；2. 水沸后转小火缓缓淋入打散蛋液；3. 关火滴几滴香油或菜籽油提香。",
+      "ingredients": [
+        {
+          "ingredientId": 61,
+          "grams": 10
+        },
+        {
+          "ingredientId": 15,
+          "grams": 100
+        },
+        {
+          "ingredientId": 13,
+          "grams": 60
+        }
+      ]
+    },
+    {
+      "id": 70,
+      "name": "贝贝南瓜小米粥",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "香甜软糯",
+      "cookMinutes": 25,
+      "cuisine": "营养家常",
+      "solarTermTags": "立秋 处暑 白露 秋分 四季",
+      "dishRole": "MAIN",
+      "tip": "无需加糖也很清甜，老人小孩和胃肠弱人群首选。",
+      "steps": "1. 南瓜去皮切小块，小米淘净；2. 水开后下小米与南瓜中火慢熬20分钟；3. 用勺轻轻压碎南瓜搅拌成金黄米油粥。",
+      "ingredients": [
+        {
+          "ingredientId": 50,
+          "grams": 120
+        },
+        {
+          "ingredientId": 51,
+          "grams": 60
+        }
+      ]
+    },
+    {
+      "id": 71,
+      "name": "山药鸡肉养胃粥",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清淡好消化",
+      "cookMinutes": 25,
+      "cuisine": "营养家常",
+      "solarTermTags": "寒露 霜降 立冬 四季",
+      "dishRole": "MAIN",
+      "tip": "优质蛋白软烂好吸收，适合病后恢复和长辈。",
+      "steps": "1. 大米浸泡后煮开，加入山药丁同煮；2. 鸡胸肉切碎末抓淀粉；3. 粥稠时滑入鸡肉碎煮熟，少盐姜丝调味。",
+      "ingredients": [
+        {
+          "ingredientId": 1,
+          "grams": 50
+        },
+        {
+          "ingredientId": 40,
+          "grams": 80
+        },
+        {
+          "ingredientId": 9,
+          "grams": 60
+        },
+        {
+          "ingredientId": 31,
+          "grams": 5
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "name": "番茄滑蛋虾仁",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸甜鲜嫩",
+      "cookMinutes": 12,
+      "cuisine": "营养家常",
+      "solarTermTags": "四季",
+      "dishRole": "MEAT",
+      "tip": "高蛋白高钙且无刺，深受小朋友喜爱。",
+      "steps": "1. 虾仁焯水1分钟，蛋液加少量温水打散；2. 番茄炒出汁；3. 倒入虾仁和蛋液中小火推炒至嫩滑凝固。",
+      "ingredients": [
+        {
+          "ingredientId": 37,
+          "grams": 100
+        },
+        {
+          "ingredientId": 13,
+          "grams": 100
+        },
+        {
+          "ingredientId": 24,
+          "grams": 110
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ]
+    },
+    {
+      "id": 73,
+      "name": "虾仁芙蓉蒸蛋",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "嫩滑易嚼",
+      "cookMinutes": 15,
+      "cuisine": "营养家常",
+      "solarTermTags": "四季",
+      "dishRole": "MEAT",
+      "tip": "蛋液按1:1.5加温水并过筛，蒸出如布丁般光滑。",
+      "steps": "1. 蛋液加温水打匀撇去浮沫，加盖上锅蒸8分钟；2. 放上虾仁再蒸3分钟；3. 出锅淋几滴薄盐生抽。",
+      "ingredients": [
+        {
+          "ingredientId": 13,
+          "grams": 120
+        },
+        {
+          "ingredientId": 37,
+          "grams": 70
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "name": "玉米胡萝卜排骨汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清甜补钙",
+      "cookMinutes": 45,
+      "cuisine": "营养家常",
+      "solarTermTags": "春分 谷雨 立秋 白露 四季",
+      "dishRole": "SOUP",
+      "tip": "自然清甜少盐，全家老少都爱喝的经典靓汤。",
+      "steps": "1. 排骨冷水焯水洗净；2. 与姜片一同炖煮30分钟；3. 加入玉米与胡萝卜块再炖15分钟，少盐出锅。",
+      "ingredients": [
+        {
+          "ingredientId": 35,
+          "grams": 140
+        },
+        {
+          "ingredientId": 44,
+          "grams": 80
+        },
+        {
+          "ingredientId": 41,
+          "grams": 80
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ]
+    },
+    {
+      "id": 75,
+      "cuisine": "鲁菜",
+      "solarTermTags": "秋,冬,立冬,小雪,冬至",
+      "name": "葱爆羊肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "葱香浓郁",
+      "cookMinutes": 15,
+      "tip": "全程大火快炒，羊肉不过老。",
+      "ingredients": [
+        {
+          "ingredientId": 53,
+          "grams": 120
+        },
+        {
+          "ingredientId": 69,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 羊肉切薄片，加少许生抽、料酒和淀粉抓匀腌10分钟；大葱斜切成段。\n2. 热锅下油大火爆香姜蒜，下羊肉快速滑炒至变色。\n3. 下葱段翻炒至断生，沿锅边淋少许香醋和生抽，翻匀出锅。"
+    },
+    {
+      "id": 76,
+      "cuisine": "鲁菜",
+      "solarTermTags": "四季",
+      "name": "糖醋里脊",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸甜可口",
+      "cookMinutes": 25,
+      "tip": "过敏原：蛋。糖醋汁按糖、醋、生抽2:2:1调。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 150
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 瘦肉切粗条，加盐、料酒和蛋液腌10分钟，裹薄薄一层淀粉。\n2. 油温六成热下肉条炸至金黄捞出，复炸30秒更酥。\n3. 锅留底油，放糖、香醋、少许生抽和水淀粉熬至冒泡，倒入肉条翻匀。"
+    },
+    {
+      "id": 77,
+      "cuisine": "鲁菜",
+      "solarTermTags": "四季",
+      "name": "木须肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "荤素均衡",
+      "cookMinutes": 15,
+      "tip": "过敏原：蛋。黄瓜最后下锅保持脆嫩。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 80
+        },
+        {
+          "ingredientId": 13,
+          "grams": 60
+        },
+        {
+          "ingredientId": 43,
+          "grams": 50
+        },
+        {
+          "ingredientId": 49,
+          "grams": 80
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 瘦肉切丝加少许生抽淀粉腌5分钟，鸡蛋打散炒成蛋花盛出。\n2. 余油滑炒肉丝变色，下木耳翻炒1分钟。\n3. 加入黄瓜片和蛋花，少盐和少许生抽翻匀出锅。"
+    },
+    {
+      "id": 78,
+      "cuisine": "鲁菜",
+      "solarTermTags": "四季",
+      "name": "油焖大虾",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "咸甜鲜美",
+      "cookMinutes": 15,
+      "tip": "过敏原：虾。焖汁用糖、醋、生抽调成。",
+      "ingredients": [
+        {
+          "ingredientId": 37,
+          "grams": 180
+        },
+        {
+          "ingredientId": 31,
+          "grams": 12
+        },
+        {
+          "ingredientId": 69,
+          "grams": 20
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 虾仁挑线沥干，姜蒜葱切末。\n2. 油热下姜蒜末葱末爆香，下虾仁煎至两面变红。\n3. 加少许糖、香醋、生抽和两勺水，小火焖2分钟收汁。"
+    },
+    {
+      "id": 79,
+      "cuisine": "鲁菜",
+      "solarTermTags": "秋,冬,立冬,冬至",
+      "name": "四喜丸子",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "软嫩鲜香",
+      "cookMinutes": 35,
+      "tip": "过敏原：蛋。丸子摔打上劲不易散。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 160
+        },
+        {
+          "ingredientId": 7,
+          "grams": 60
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 45,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 猪肉剁成肉糜，加入香菇末、蛋液、姜蒜末、少许生抽和淀粉，顺一个方向搅打上劲。\n2. 搓成四个大丸子，油温六成热炸至表面金黄定型。\n3. 加热水、少许生抽和糖小火炖20分钟，放入娃娃菜煮软，勾芡浇汁。"
+    },
+    {
+      "id": 80,
+      "cuisine": "鲁菜",
+      "solarTermTags": "四季",
+      "name": "锅塌豆腐",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "咸鲜软嫩",
+      "cookMinutes": 20,
+      "tip": "过敏原：蛋、大豆。小火塌制让蛋汁渗入。",
+      "ingredients": [
+        {
+          "ingredientId": 16,
+          "grams": 250
+        },
+        {
+          "ingredientId": 13,
+          "grams": 50
+        },
+        {
+          "ingredientId": 69,
+          "grams": 15
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 豆腐切厚片撒盐腌10分钟，拍薄淀粉后裹蛋液。\n2. 平底锅少油将豆腐两面煎至金黄。\n3. 下葱姜蒜爆香，加少许生抽和半碗水，小火塌5分钟收汁。"
+    },
+    {
+      "id": 81,
+      "cuisine": "鲁菜",
+      "solarTermTags": "秋,冬,立冬,冬至",
+      "name": "济南坛子肉",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "酱香浓郁",
+      "cookMinutes": 90,
+      "tip": "过敏原：大豆。腐乳够咸，无需再加盐。",
+      "ingredients": [
+        {
+          "ingredientId": 7,
+          "grams": 200
+        },
+        {
+          "ingredientId": 67,
+          "grams": 10
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 五花肉切大块焯水，腐乳压成泥加少许生抽、糖和料酒调成酱汁。\n2. 肉块与姜蒜、酱汁放入小坛或砂锅，加水没过肉。\n3. 小火加盖慢炖约1小时至酥烂，大火收汁。"
+    },
+    {
+      "id": 82,
+      "cuisine": "鲁菜",
+      "solarTermTags": "四季",
+      "name": "清汆丸子",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清淡鲜嫩",
+      "cookMinutes": 25,
+      "tip": "过敏原：蛋。丸子下锅保持水微沸不滚。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 150
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 21,
+          "grams": 150
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 瘦肉剁糜，加蛋液、姜末、少许盐和淀粉顺一个方向搅打上劲。\n2. 白萝卜切丝，清水煮软。\n3. 转小火，虎口挤出丸子逐个下锅，煮至浮起撇沫，加少许盐和葱花调味。"
+    },
+    {
+      "id": 83,
+      "cuisine": "鲁菜",
+      "solarTermTags": "四季",
+      "name": "孔府一品豆腐",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "咸鲜醇厚",
+      "cookMinutes": 25,
+      "tip": "过敏原：蛋、大豆。",
+      "ingredients": [
+        {
+          "ingredientId": 16,
+          "grams": 250
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 46,
+          "grams": 30
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 豆腐切块裹蛋液，煎至两面金黄。\n2. 香菇、冬笋切片，与姜蒜一起少油炒香。\n3. 放入豆腐，加少许生抽、糖和高汤，小火烧8分钟收汁。"
+    },
+    {
+      "id": 84,
+      "cuisine": "鲁菜",
+      "solarTermTags": "四季",
+      "name": "酱爆鸡丁",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酱香浓郁",
+      "cookMinutes": 15,
+      "tip": "甜面酱先用油小火炒香再下料。",
+      "ingredients": [
+        {
+          "ingredientId": 9,
+          "grams": 150
+        },
+        {
+          "ingredientId": 49,
+          "grams": 80
+        },
+        {
+          "ingredientId": 69,
+          "grams": 30
+        },
+        {
+          "ingredientId": 48,
+          "grams": 50
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡胸肉切丁，加少许料酒和淀粉抓匀；黄瓜、彩椒切丁。\n2. 热油滑炒鸡丁至变色盛出。\n3. 底油炒香姜蒜和甜面酱，倒回鸡丁，下黄瓜彩椒大火翻炒裹匀酱汁。"
+    },
+    {
+      "id": 85,
+      "cuisine": "川菜",
+      "solarTermTags": "四季",
+      "name": "回锅肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酱香微辣",
+      "cookMinutes": 25,
+      "tip": "过敏原：大豆。肉片先煮后炒，卷成灯盏窝最香。",
+      "ingredients": [
+        {
+          "ingredientId": 7,
+          "grams": 180
+        },
+        {
+          "ingredientId": 27,
+          "grams": 100
+        },
+        {
+          "ingredientId": 65,
+          "grams": 15
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 五花肉冷水下锅加姜片煮15分钟，放凉切薄片。\n2. 锅中少油下肉片煸至卷曲出油，倒出多余油。\n3. 下姜蒜和豆瓣酱炒出红油，倒回肉片，加蒜苗段和少许甜面酱翻炒断生。"
+    },
+    {
+      "id": 86,
+      "cuisine": "川菜",
+      "solarTermTags": "四季",
+      "name": "宫保鸡丁",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "糊辣荔枝味",
+      "cookMinutes": 20,
+      "tip": "过敏原：花生、大豆。糖醋汁先调好，一气呵成。",
+      "ingredients": [
+        {
+          "ingredientId": 9,
+          "grams": 150
+        },
+        {
+          "ingredientId": 68,
+          "grams": 30
+        },
+        {
+          "ingredientId": 49,
+          "grams": 60
+        },
+        {
+          "ingredientId": 69,
+          "grams": 30
+        },
+        {
+          "ingredientId": 70,
+          "grams": 3
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡胸肉切丁，加少许生抽淀粉腌10分钟；糖、香醋、生抽和淀粉调成芡汁。\n2. 花生米小火炸脆捞出，余油下干辣椒和姜蒜爆香。\n3. 下鸡丁炒至变色，加葱段黄瓜丁，倒芡汁翻匀，撒花生米。"
+    },
+    {
+      "id": 87,
+      "cuisine": "川菜",
+      "solarTermTags": "四季",
+      "name": "鱼香肉丝",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鱼香酸甜",
+      "cookMinutes": 20,
+      "tip": "过敏原：大豆。无鱼却有鱼香，靠糖醋与泡椒。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 150
+        },
+        {
+          "ingredientId": 43,
+          "grams": 50
+        },
+        {
+          "ingredientId": 41,
+          "grams": 60
+        },
+        {
+          "ingredientId": 46,
+          "grams": 40
+        },
+        {
+          "ingredientId": 65,
+          "grams": 15
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 瘦肉切丝，加少许生抽淀粉腌10分钟；木耳、胡萝卜、冬笋切丝。\n2. 热油滑散肉丝盛出，底油炒香姜蒜末和豆瓣酱。\n3. 下三丝翻炒，倒回肉丝，加糖、香醋、少许生抽和水淀粉翻匀。"
+    },
+    {
+      "id": 88,
+      "cuisine": "川菜",
+      "solarTermTags": "四季",
+      "name": "水煮肉片",
+      "mealType": "DINNER",
+      "spiceLevel": 3,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "麻辣鲜香",
+      "cookMinutes": 25,
+      "tip": "过敏原：蛋、大豆。重辣菜，辣度上限低者不选。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 180
+        },
+        {
+          "ingredientId": 45,
+          "grams": 150
+        },
+        {
+          "ingredientId": 23,
+          "grams": 60
+        },
+        {
+          "ingredientId": 65,
+          "grams": 20
+        },
+        {
+          "ingredientId": 70,
+          "grams": 5
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 瘦肉切薄片，加蛋液、少许生抽和淀粉抓匀腌10分钟。\n2. 蔬菜焯水垫碗底；底油炒香豆瓣酱和姜蒜，加水烧开，逐片下肉片煮至变色倒入碗中。\n3. 撒上干辣椒段和花椒，淋上热油激香。"
+    },
+    {
+      "id": 89,
+      "cuisine": "川菜",
+      "solarTermTags": "夏,立夏,夏至,小暑",
+      "name": "口水鸡",
+      "mealType": "LUNCH",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "麻辣鲜嫩",
+      "cookMinutes": 30,
+      "tip": "过敏原：花生、大豆。鸡腿肉蒸15分钟最嫩。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 200
+        },
+        {
+          "ingredientId": 49,
+          "grams": 100
+        },
+        {
+          "ingredientId": 65,
+          "grams": 10
+        },
+        {
+          "ingredientId": 68,
+          "grams": 15
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡腿肉加姜片蒸15分钟，取出放凉撕成条，黄瓜切片垫底。\n2. 调汁：姜蒜末、豆瓣酱、糖、香醋、生抽、辣椒油和少许花椒粉拌匀。\n3. 淋在鸡丝上，撒花生碎和葱花。"
+    },
+    {
+      "id": 90,
+      "cuisine": "川菜",
+      "solarTermTags": "四季",
+      "name": "辣子鸡",
+      "mealType": "DINNER",
+      "spiceLevel": 3,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "干香麻辣",
+      "cookMinutes": 30,
+      "tip": "过敏原：花生。干辣椒只炒香不炒糊。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 250
+        },
+        {
+          "ingredientId": 70,
+          "grams": 15
+        },
+        {
+          "ingredientId": 68,
+          "grams": 20
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 69,
+          "grams": 20
+        },
+        {
+          "ingredientId": 32,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡腿肉切小块，加少许生抽、料酒和淀粉腌15分钟。\n2. 油温七成热下鸡块炸至金黄干香，捞出沥油。\n3. 锅留底油小火煸香干辣椒、姜蒜，倒回鸡块，加葱段、少许糖和花椒翻匀。"
+    },
+    {
+      "id": 91,
+      "cuisine": "川菜",
+      "solarTermTags": "四季",
+      "name": "豆瓣鲫鱼",
+      "mealType": "DINNER",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酱香麻辣",
+      "cookMinutes": 30,
+      "tip": "过敏原：大豆。鱼身划刀更易入味。",
+      "ingredients": [
+        {
+          "ingredientId": 11,
+          "grams": 350
+        },
+        {
+          "ingredientId": 65,
+          "grams": 20
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 69,
+          "grams": 20
+        },
+        {
+          "ingredientId": 32,
+          "grams": 12
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鲫鱼洗净两面划刀，用姜片和料酒腌10分钟。\n2. 热锅热油将鱼两面煎至金黄盛出。\n3. 底油炒香豆瓣酱、姜蒜末和葱末，加水烧开，放鱼小火烧8分钟，勾芡淋汁。"
+    },
+    {
+      "id": 92,
+      "cuisine": "川菜",
+      "solarTermTags": "夏,立夏,夏至",
+      "name": "鱼香茄子",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鱼香软糯",
+      "cookMinutes": 20,
+      "tip": "过敏原：大豆。茄子先煎后烧更省油。",
+      "ingredients": [
+        {
+          "ingredientId": 26,
+          "grams": 300
+        },
+        {
+          "ingredientId": 6,
+          "grams": 60
+        },
+        {
+          "ingredientId": 65,
+          "grams": 15
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 12
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 茄子切长条，少油煎至软塌盛出；瘦肉剁末。\n2. 底油炒香肉末、姜蒜末和豆瓣酱。\n3. 倒回茄子，加糖、香醋、少许生抽和水烧3分钟，勾芡收汁。"
+    },
+    {
+      "id": 93,
+      "cuisine": "川菜",
+      "solarTermTags": "秋,冬,立冬,冬至",
+      "name": "川味粉蒸肉",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "软糯咸香",
+      "cookMinutes": 90,
+      "tip": "过敏原：大豆。米粒小火炒至微黄再打碎成米粉。",
+      "ingredients": [
+        {
+          "ingredientId": 7,
+          "grams": 200
+        },
+        {
+          "ingredientId": 4,
+          "grams": 150
+        },
+        {
+          "ingredientId": 1,
+          "grams": 40
+        },
+        {
+          "ingredientId": 67,
+          "grams": 8
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 大米干锅小火炒至微黄，用料理机打成粗米粉。\n2. 五花肉切厚片，加腐乳汁、少许生抽、糖、姜蒜末和米粉拌匀。\n3. 红薯切块垫底，肉片铺上，上锅大火蒸1小时至软糯。"
+    },
+    {
+      "id": 94,
+      "cuisine": "川菜",
+      "solarTermTags": "四季",
+      "name": "盐煎肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "咸香微辣",
+      "cookMinutes": 20,
+      "tip": "过敏原：大豆。肉片直接生煎，不先煮。",
+      "ingredients": [
+        {
+          "ingredientId": 7,
+          "grams": 150
+        },
+        {
+          "ingredientId": 6,
+          "grams": 60
+        },
+        {
+          "ingredientId": 18,
+          "grams": 80
+        },
+        {
+          "ingredientId": 65,
+          "grams": 15
+        },
+        {
+          "ingredientId": 66,
+          "grams": 5
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 6
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 五花肉和瘦肉切薄片，螺丝椒切滚刀块。\n2. 锅中少油下肉片煎至出油微卷。\n3. 下豆瓣酱、豆豉和姜蒜炒出红油，加螺丝椒大火翻炒断生，加少许糖提味。"
+    },
+    {
+      "id": 95,
+      "cuisine": "粤菜",
+      "solarTermTags": "四季",
+      "name": "白切鸡",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清淡原味",
+      "cookMinutes": 35,
+      "tip": "三提三放后浸熟，冰水激皮更弹。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 300
+        },
+        {
+          "ingredientId": 31,
+          "grams": 25
+        },
+        {
+          "ingredientId": 28,
+          "grams": 120
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 锅中水加姜片和葱段烧开，手持鸡腿三提三放，再关小火浸煮18分钟。\n2. 捞出立即放冰水中冷却，斩件摆盘，上海青焯水围边。\n3. 蘸料：姜葱末加盐，淋一勺热油，加少许生抽调匀。"
+    },
+    {
+      "id": 96,
+      "cuisine": "粤菜",
+      "solarTermTags": "四季",
+      "name": "豉汁蒸排骨",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "豉香鲜嫩",
+      "cookMinutes": 30,
+      "tip": "过敏原：大豆。豆豉剁碎更出味，排骨腌足时间。",
+      "ingredients": [
+        {
+          "ingredientId": 35,
+          "grams": 300
+        },
+        {
+          "ingredientId": 66,
+          "grams": 10
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 排骨斩小块洗净沥干，加豆豉末、姜蒜末、少许生抽、糖、淀粉和油拌匀腌20分钟。\n2. 平铺盘中，水开后大火蒸15分钟。\n3. 出锅撒葱花即可。"
+    },
+    {
+      "id": 97,
+      "cuisine": "粤菜",
+      "solarTermTags": "四季",
+      "name": "蜜汁叉烧",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "甜咸焦香",
+      "cookMinutes": 60,
+      "tip": "腌4小时以上更入味，中途翻面刷蜜汁。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 350
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 猪瘦肉切长条，用叉烧酱或生抽、蚝油、糖、料酒和姜蒜调成腌汁，腌4小时以上。\n2. 烤箱200℃烤20分钟，翻面刷蜂蜜再烤15分钟至焦香。\n3. 取出稍凉切片，淋上烤盘里的蜜汁。"
+    },
+    {
+      "id": 98,
+      "cuisine": "粤菜",
+      "solarTermTags": "四季",
+      "name": "客家酿豆腐",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鲜香软嫩",
+      "cookMinutes": 30,
+      "tip": "过敏原：大豆。豆腐煎金黄再焖，不易碎。",
+      "ingredients": [
+        {
+          "ingredientId": 16,
+          "grams": 300
+        },
+        {
+          "ingredientId": 6,
+          "grams": 120
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 猪瘦肉剁糜，加香菇末、姜蒜末、少许盐和生抽搅打上劲。\n2. 老豆腐切厚块，中间挖小洞填入肉馅。\n3. 平底锅少油将豆腐两面煎至金黄，加少许生抽和高汤小火焖8分钟收汁。"
+    },
+    {
+      "id": 99,
+      "cuisine": "粤菜",
+      "solarTermTags": "夏,秋,立夏,立秋",
+      "name": "荷塘小炒",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清爽脆嫩",
+      "cookMinutes": 15,
+      "tip": "食材分别焯水，大火快炒保持脆嫩。",
+      "ingredients": [
+        {
+          "ingredientId": 34,
+          "grams": 150
+        },
+        {
+          "ingredientId": 43,
+          "grams": 60
+        },
+        {
+          "ingredientId": 41,
+          "grams": 60
+        },
+        {
+          "ingredientId": 25,
+          "grams": 60
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 莲藕、胡萝卜切薄片，木耳撕小朵，西兰花切小朵，分别焯水。\n2. 热锅下油爆香姜蒜，倒入所有食材大火快炒1分钟。\n3. 加少许盐和糖调味，勾薄芡出锅。"
+    },
+    {
+      "id": 100,
+      "cuisine": "粤菜",
+      "solarTermTags": "四季",
+      "name": "广式红萝卜猪骨汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清甜滋润",
+      "cookMinutes": 90,
+      "tip": "广式老火汤，撇净浮沫小火慢煲。",
+      "ingredients": [
+        {
+          "ingredientId": 35,
+          "grams": 250
+        },
+        {
+          "ingredientId": 41,
+          "grams": 150
+        },
+        {
+          "ingredientId": 21,
+          "grams": 150
+        },
+        {
+          "ingredientId": 44,
+          "grams": 50
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 排骨冷水下锅焯水去血沫，胡萝卜、白萝卜切滚刀块。\n2. 所有食材加足量清水大火烧开，撇沫后转小火煲1小时。\n3. 加少许盐调味，撇去表面浮油再喝。"
+    },
+    {
+      "id": 101,
+      "cuisine": "粤菜",
+      "solarTermTags": "秋,冬,立冬,冬至",
+      "name": "虾仁砂锅粥",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鲜甜绵滑",
+      "cookMinutes": 40,
+      "tip": "过敏原：虾。米粒提前泡水更绵滑。",
+      "ingredients": [
+        {
+          "ingredientId": 1,
+          "grams": 100
+        },
+        {
+          "ingredientId": 37,
+          "grams": 120
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 5
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 大米提前泡30分钟，加少许油和盐拌匀；香菇泡软切片。\n2. 砂锅水烧开下米，小火煮25分钟至开花，中途搅拌防粘。\n3. 下姜丝、香菇和虾仁再煮5分钟，加盐和白胡椒粉调味。"
+    },
+    {
+      "id": 102,
+      "cuisine": "粤菜",
+      "solarTermTags": "四季",
+      "name": "广式双皮奶",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "奶香嫩滑",
+      "cookMinutes": 25,
+      "tip": "过敏原：乳、蛋。要结奶皮需用全脂牛奶。",
+      "ingredients": [
+        {
+          "ingredientId": 17,
+          "grams": 400
+        },
+        {
+          "ingredientId": 13,
+          "grams": 60
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 牛奶小火加热至微沸，倒入碗中放凉结出奶皮。\n2. 蛋清打散，挑开奶皮倒出牛奶，与蛋清和少许糖混匀。\n3. 沿碗边缓缓倒回，奶皮浮起，盖保鲜膜蒸12分钟，再焖5分钟。"
+    },
+    {
+      "id": 103,
+      "cuisine": "粤菜",
+      "solarTermTags": "四季",
+      "name": "客家盐焗鸡",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "咸香干爽",
+      "cookMinutes": 45,
+      "tip": "家庭简化盐焗法，皮爽肉滑。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 300
+        },
+        {
+          "ingredientId": 31,
+          "grams": 20
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡腿肉用盐焗粉或盐、姜黄粉和少许油抹匀，腌30分钟。\n2. 用锡纸包紧，埋入炒热的粗盐中，小火焗25分钟。\n3. 取出稍凉斩件，撒芝麻和葱段。"
+    },
+    {
+      "id": 104,
+      "cuisine": "粤菜",
+      "solarTermTags": "四季",
+      "name": "姜葱炒牛肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "镬气十足",
+      "cookMinutes": 15,
+      "tip": "牛肉逆纹切片，大火快炒不过熟。",
+      "ingredients": [
+        {
+          "ingredientId": 10,
+          "grams": 200
+        },
+        {
+          "ingredientId": 69,
+          "grams": 80
+        },
+        {
+          "ingredientId": 18,
+          "grams": 40
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 牛里脊逆纹切薄片，加少许生抽、糖、淀粉和油腌15分钟。\n2. 热锅热油大火下牛肉快速滑炒至变色盛出。\n3. 底油爆香姜、葱段和螺丝椒，倒回牛肉，淋少许蚝油和料酒翻匀。"
+    },
+    {
+      "id": 105,
+      "cuisine": "苏菜",
+      "solarTermTags": "秋,白露,秋分,寒露",
+      "name": "南京盐水鸭",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "咸鲜清爽",
+      "cookMinutes": 60,
+      "tip": "椒盐炒好趁热抹匀，腌4小时以上更入味。",
+      "ingredients": [
+        {
+          "ingredientId": 54,
+          "grams": 300
+        },
+        {
+          "ingredientId": 31,
+          "grams": 20
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 盐与花椒小火炒成椒盐，趁热抹遍鸭腿，腌4小时以上。\n2. 清水冲去浮盐，锅中水加姜葱和八角烧开，放鸭腿小火浸煮25分钟。\n3. 捞出放凉斩件，淋少许原汤和香油。"
+    },
+    {
+      "id": 106,
+      "cuisine": "苏菜",
+      "solarTermTags": "四季",
+      "name": "无锡排骨",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "甜咸酥烂",
+      "cookMinutes": 70,
+      "tip": "无锡口味偏甜，糖可稍多。",
+      "ingredients": [
+        {
+          "ingredientId": 35,
+          "grams": 350
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 排骨斩段焯水，沥干后用少许生抽和料酒腌15分钟。\n2. 热油将排骨煎至两面金黄，加葱段姜片、糖、生抽、醋和清水没过。\n3. 小火焖50分钟至酥烂，大火收汁至浓稠。"
+    },
+    {
+      "id": 107,
+      "cuisine": "苏菜",
+      "solarTermTags": "四季",
+      "name": "清炒虾仁",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清鲜爽口",
+      "cookMinutes": 15,
+      "tip": "过敏原：虾、蛋。虾仁上浆后滑油，清爽洁白。",
+      "ingredients": [
+        {
+          "ingredientId": 37,
+          "grams": 250
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 虾仁挑线洗净吸干水分，加蛋清、少许盐和淀粉上浆。\n2. 温油下虾仁滑散至变红捞出。\n3. 锅留底油爆香姜末，倒回虾仁，加少许料酒和盐翻匀，勾薄芡。"
+    },
+    {
+      "id": 108,
+      "cuisine": "苏菜",
+      "solarTermTags": "春,雨水,春分",
+      "name": "大煮干丝",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清鲜绵软",
+      "cookMinutes": 30,
+      "tip": "过敏原：大豆。干丝切得越细越入味。",
+      "ingredients": [
+        {
+          "ingredientId": 14,
+          "grams": 200
+        },
+        {
+          "ingredientId": 9,
+          "grams": 80
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 46,
+          "grams": 30
+        },
+        {
+          "ingredientId": 45,
+          "grams": 80
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 香干片成薄片再切成细丝，放入沸水中焯烫两次去豆腥。\n2. 鸡胸肉煮熟撕成丝，香菇、冬笋切丝。\n3. 锅中加鸡汤或清水烧开，下干丝、鸡丝、香菇丝和笋丝，小火煮10分钟，加娃娃菜和少盐调味。"
+    },
+    {
+      "id": 109,
+      "cuisine": "苏菜",
+      "solarTermTags": "春,惊蛰,春分,清明",
+      "name": "文思豆腐",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "汤清味鲜",
+      "cookMinutes": 40,
+      "tip": "过敏原：大豆。刀工菜，豆腐丝入清水轻轻散开。",
+      "ingredients": [
+        {
+          "ingredientId": 15,
+          "grams": 250
+        },
+        {
+          "ingredientId": 29,
+          "grams": 20
+        },
+        {
+          "ingredientId": 46,
+          "grams": 20
+        },
+        {
+          "ingredientId": 41,
+          "grams": 20
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 嫩豆腐先切片再切细丝，放入清水中轻轻散开。\n2. 香菇、冬笋、胡萝卜切细丝，焯水备用。\n3. 清汤烧开，下三丝和豆腐丝，小火煮3分钟，勾薄芡，加少许盐和香油。"
+    },
+    {
+      "id": 110,
+      "cuisine": "苏菜",
+      "solarTermTags": "四季",
+      "name": "扬州炒饭",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "粒粒分明",
+      "cookMinutes": 20,
+      "tip": "过敏原：虾、蛋。隔夜饭炒前先捏散。",
+      "ingredients": [
+        {
+          "ingredientId": 1,
+          "grams": 120
+        },
+        {
+          "ingredientId": 13,
+          "grams": 60
+        },
+        {
+          "ingredientId": 37,
+          "grams": 50
+        },
+        {
+          "ingredientId": 41,
+          "grams": 30
+        },
+        {
+          "ingredientId": 44,
+          "grams": 40
+        },
+        {
+          "ingredientId": 49,
+          "grams": 30
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 大米提前煮成饭放凉；鸡蛋打散，胡萝卜、黄瓜切小丁。\n2. 热油炒散鸡蛋，加虾仁、胡萝卜丁、玉米粒翻炒。\n3. 下米饭大火翻炒至粒粒分明，加盐和少许葱花，最后放黄瓜丁。"
+    },
+    {
+      "id": 111,
+      "cuisine": "苏菜",
+      "solarTermTags": "秋,冬,立冬,冬至",
+      "name": "蜜汁火方",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "甜咸酥糯",
+      "cookMinutes": 90,
+      "tip": "苏帮甜菜，高钠菜，浅尝即止。",
+      "ingredients": [
+        {
+          "ingredientId": 71,
+          "grams": 200
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 火腿切厚方块，温水浸泡2小时去部分咸味，皮朝上放入碗中。\n2. 加冰糖和少许料酒，上锅蒸1小时，滗出汤汁后再复蒸一次。\n3. 倒扣入盘，汤汁加冰糖熬成蜜汁浇在上面。"
+    },
+    {
+      "id": 112,
+      "cuisine": "苏菜",
+      "solarTermTags": "冬,小雪,大雪,冬至",
+      "name": "拆烩鲢鱼头",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "汤汁浓鲜",
+      "cookMinutes": 50,
+      "tip": "过敏原：大豆。鱼头烩透后拆骨，小心鱼刺。",
+      "ingredients": [
+        {
+          "ingredientId": 12,
+          "grams": 400
+        },
+        {
+          "ingredientId": 15,
+          "grams": 150
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 46,
+          "grams": 30
+        },
+        {
+          "ingredientId": 45,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 12
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 鱼头洗净剖开，热油两面略煎，加姜葱和足量开水大火煮至汤白。\n2. 捞出鱼头稍凉，拆去大骨，鱼肉回锅。\n3. 加豆腐块、香菇、冬笋小火烩10分钟，放娃娃菜，少盐调味。"
+    },
+    {
+      "id": 113,
+      "cuisine": "苏菜",
+      "solarTermTags": "冬,小雪,大雪,冬至",
+      "name": "南京炖菜核",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清汤鲜嫩",
+      "cookMinutes": 30,
+      "tip": "青菜心焯水后清汤炖，软嫩不烂。",
+      "ingredients": [
+        {
+          "ingredientId": 28,
+          "grams": 250
+        },
+        {
+          "ingredientId": 6,
+          "grams": 60
+        },
+        {
+          "ingredientId": 71,
+          "grams": 20
+        },
+        {
+          "ingredientId": 46,
+          "grams": 30
+        },
+        {
+          "ingredientId": 29,
+          "grams": 20
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 上海青取菜心洗净，根部划十字刀，焯水后整齐排入砂锅。\n2. 猪瘦肉、火腿、冬笋切片，香菇泡软，一起铺在菜心上。\n3. 加鸡汤或清水没过食材，小火炖15分钟，少盐调味。"
+    },
+    {
+      "id": 114,
+      "cuisine": "苏菜",
+      "solarTermTags": "四季",
+      "name": "无锡镜箱豆腐",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸甜鲜嫩",
+      "cookMinutes": 35,
+      "tip": "过敏原：虾、蛋、大豆。豆腐挖洞填馅，形似镜箱。",
+      "ingredients": [
+        {
+          "ingredientId": 16,
+          "grams": 300
+        },
+        {
+          "ingredientId": 37,
+          "grams": 80
+        },
+        {
+          "ingredientId": 6,
+          "grams": 60
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 12
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 虾仁和猪瘦肉剁成茸，加蛋液、姜蒜末、少许盐和生抽搅打上劲。\n2. 老豆腐切方块炸至金黄，从顶部挖洞填入馅料。\n3. 锅中加少许生抽、糖、醋和清水，放入豆腐小火烧8分钟收汁。"
+    },
+    {
+      "id": 115,
+      "cuisine": "闽菜",
+      "solarTermTags": "秋,冬,霜降,立冬,冬至",
+      "name": "闽南姜母鸭",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "姜香浓郁",
+      "cookMinutes": 70,
+      "tip": "麻油小火煸香姜片是关键，少盐。",
+      "ingredients": [
+        {
+          "ingredientId": 54,
+          "grams": 350
+        },
+        {
+          "ingredientId": 31,
+          "grams": 60
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸭腿肉切块焯水，老姜切厚片。\n2. 麻油（或菜籽油）小火煸香姜片，下鸭肉煎至微黄。\n3. 加少许生抽、糖、料酒和半碗水，小火焖40分钟至收汁。"
+    },
+    {
+      "id": 116,
+      "cuisine": "闽菜",
+      "solarTermTags": "四季",
+      "name": "荔枝肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸甜酥嫩",
+      "cookMinutes": 30,
+      "tip": "过敏原：蛋。肉块剞十字花刀，炸后卷成荔枝形。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 200
+        },
+        {
+          "ingredientId": 47,
+          "grams": 150
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 32,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 瘦肉切厚片，表面剞十字花刀再切块，用蛋液和淀粉抓匀。\n2. 土豆切滚刀块，与肉块分别炸至金黄。\n3. 锅中放糖、香醋、少许生抽和水淀粉熬成汁，倒入肉块和土豆翻匀。"
+    },
+    {
+      "id": 117,
+      "cuisine": "闽菜",
+      "solarTermTags": "四季",
+      "name": "醉排骨",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酒香酸甜",
+      "cookMinutes": 30,
+      "tip": "过敏原：蛋。炸好趁热浇醉汁，凉了不香。",
+      "ingredients": [
+        {
+          "ingredientId": 35,
+          "grams": 300
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 32,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 排骨斩小块，加蛋液、少许盐、料酒和淀粉腌20分钟。\n2. 油温六成热下排骨炸至金黄，复炸30秒捞出。\n3. 趁热淋上用糖、香醋、少许生抽和料酒调成的醉汁，翻匀。"
+    },
+    {
+      "id": 118,
+      "cuisine": "闽菜",
+      "solarTermTags": "秋,冬,立冬,冬至",
+      "name": "同安封肉",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "软烂浓香",
+      "cookMinutes": 90,
+      "tip": "整块焖制，出锅时用盘盖住翻转上桌。",
+      "ingredients": [
+        {
+          "ingredientId": 7,
+          "grams": 300
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 46,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 五花肉整块焯水，皮朝下放入碗中，加香菇、笋片和姜蒜。\n2. 加少许生抽、糖、料酒和高汤，盖上盘子。\n3. 上锅蒸2小时至软烂，倒扣入盘。"
+    },
+    {
+      "id": 119,
+      "cuisine": "闽菜",
+      "solarTermTags": "四季",
+      "name": "闽南咸饭",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "咸香饱满",
+      "cookMinutes": 40,
+      "tip": "五花肉煸油拌米，饭粒油润不粘。",
+      "ingredients": [
+        {
+          "ingredientId": 1,
+          "grams": 150
+        },
+        {
+          "ingredientId": 7,
+          "grams": 80
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 41,
+          "grams": 40
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 大米洗净；五花肉、香菇、胡萝卜切丁。\n2. 热油煸香五花肉丁，加香菇丁、胡萝卜丁、少许生抽和盐炒香。\n3. 铺在米饭上，按平时煮饭的水量，电饭煲煮熟后翻匀。"
+    },
+    {
+      "id": 120,
+      "cuisine": "闽菜",
+      "solarTermTags": "四季",
+      "name": "闽式花生汤",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "甜糯绵滑",
+      "cookMinutes": 90,
+      "tip": "过敏原：花生、乳。花生去膜炖至一抿即化。",
+      "ingredients": [
+        {
+          "ingredientId": 68,
+          "grams": 150
+        },
+        {
+          "ingredientId": 17,
+          "grams": 100
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 花生米用开水泡半小时，搓去红膜。\n2. 加足量水小火炖1小时至花生酥烂。\n3. 加糖和牛奶，搅匀后再煮2分钟即可。"
+    },
+    {
+      "id": 121,
+      "cuisine": "闽菜",
+      "solarTermTags": "四季",
+      "name": "长汀白斩河田鸡",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "皮爽肉嫩",
+      "cookMinutes": 35,
+      "tip": "客家名菜，蘸姜酒汁食用。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 300
+        },
+        {
+          "ingredientId": 31,
+          "grams": 20
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡腿肉加姜片和料酒，水开后小火浸煮15分钟，捞出放冰水中激凉。\n2. 斩件摆盘。\n3. 蘸料：姜葱末、盐、少许黄酒和香油调匀。"
+    },
+    {
+      "id": 122,
+      "cuisine": "闽菜",
+      "solarTermTags": "四季",
+      "name": "福鼎肉片",
+      "mealType": "DINNER",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸辣嫩滑",
+      "cookMinutes": 30,
+      "tip": "过敏原：蛋。肉泥加淀粉摔打上劲，才嫩滑。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 200
+        },
+        {
+          "ingredientId": 45,
+          "grams": 80
+        },
+        {
+          "ingredientId": 23,
+          "grams": 30
+        },
+        {
+          "ingredientId": 13,
+          "grams": 20
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 猪瘦肉剁成泥，加蛋液、少许盐和淀粉，反复摔打至起胶。\n2. 锅中水烧开，将肉泥用勺一片片刮入水中，煮至浮起。\n3. 加娃娃菜、芹菜段，用香醋、辣椒和少许盐调成酸辣汤底。"
+    },
+    {
+      "id": 123,
+      "cuisine": "闽菜",
+      "solarTermTags": "四季",
+      "name": "福州鱼丸（鲈鱼版）",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "鲜弹清甜",
+      "cookMinutes": 50,
+      "tip": "鱼茸加冰水搅打上劲，丸子才弹。",
+      "ingredients": [
+        {
+          "ingredientId": 38,
+          "grams": 300
+        },
+        {
+          "ingredientId": 6,
+          "grams": 80
+        },
+        {
+          "ingredientId": 45,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 鲈鱼去骨取肉刮成鱼茸，加少许盐和冰水搅打上劲。\n2. 猪瘦肉调好味做馅，用鱼茸包住馅料挤成丸子，冷水下锅。\n3. 小火煮至丸子浮起，加娃娃菜和少许盐、白胡椒粉调味。"
+    },
+    {
+      "id": 124,
+      "cuisine": "闽菜",
+      "solarTermTags": "四季",
+      "name": "龙身凤尾虾",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "造型鲜嫩",
+      "cookMinutes": 25,
+      "tip": "过敏原：虾、蛋。虾身留尾，嵌火腿香菇丝成凤尾。",
+      "ingredients": [
+        {
+          "ingredientId": 37,
+          "grams": 200
+        },
+        {
+          "ingredientId": 71,
+          "grams": 15
+        },
+        {
+          "ingredientId": 29,
+          "grams": 20
+        },
+        {
+          "ingredientId": 46,
+          "grams": 20
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 虾仁留尾壳，背部剖开但不切断，用少许盐和料酒腌10分钟。\n2. 火腿、香菇、冬笋切细丝，分别嵌入虾身。\n3. 裹上蛋液和淀粉，中火煎或炸至金黄。"
+    },
+    {
+      "id": 125,
+      "cuisine": "浙菜",
+      "solarTermTags": "冬,立冬,小雪,冬至",
+      "name": "东坡肉",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酥而不烂",
+      "cookMinutes": 120,
+      "tip": "黄酒代水慢炖，少盐多酒。",
+      "ingredients": [
+        {
+          "ingredientId": 7,
+          "grams": 350
+        },
+        {
+          "ingredientId": 31,
+          "grams": 25
+        },
+        {
+          "ingredientId": 69,
+          "grams": 50
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 五花肉切大方块焯水，砂锅底铺姜葱。\n2. 皮朝下码入肉块，加黄酒、少许生抽和冰糖，没过肉。\n3. 小火焖1小时，翻面再焖半小时，取出装入小盅蒸30分钟。"
+    },
+    {
+      "id": 126,
+      "cuisine": "浙菜",
+      "solarTermTags": "四季",
+      "name": "西湖醋鱼（鲈鱼版）",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸甜鲜嫩",
+      "cookMinutes": 25,
+      "tip": "糖醋汁勾芡浇鱼，不额外放油。",
+      "ingredients": [
+        {
+          "ingredientId": 38,
+          "grams": 350
+        },
+        {
+          "ingredientId": 31,
+          "grams": 20
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鲈鱼剖成两片，锅内水烧开，鱼下锅汆3分钟至熟捞出装盘。\n2. 锅中留半碗水，加糖、香醋、少许酱油和姜末烧开。\n3. 水淀粉勾芡，浇在鱼身上，撒姜丝。"
+    },
+    {
+      "id": 127,
+      "cuisine": "浙菜",
+      "solarTermTags": "春,清明,谷雨",
+      "name": "龙井虾仁",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清鲜茶香",
+      "cookMinutes": 20,
+      "tip": "过敏原：虾、蛋。龙井茶泡开，茶汤与茶叶同炒。",
+      "ingredients": [
+        {
+          "ingredientId": 37,
+          "grams": 250
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 虾仁用蛋清、盐和淀粉上浆；龙井茶用热水泡开。\n2. 温油滑散虾仁至变色捞出。\n3. 锅留底油，下虾仁、茶叶和两勺茶汤，加少许料酒和盐翻匀。"
+    },
+    {
+      "id": 128,
+      "cuisine": "浙菜",
+      "solarTermTags": "四季",
+      "name": "宋嫂鱼羹",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸辣鲜滑",
+      "cookMinutes": 35,
+      "tip": "过敏原：蛋。鱼肉蒸熟拆骨，羹汁酸辣。",
+      "ingredients": [
+        {
+          "ingredientId": 38,
+          "grams": 250
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 46,
+          "grams": 30
+        },
+        {
+          "ingredientId": 13,
+          "grams": 50
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 鲈鱼加姜片蒸熟，拆骨取肉。\n2. 清汤烧开，加香菇丝、笋丝和鱼肉，煮5分钟。\n3. 加香醋、少许生抽和胡椒粉，淋入蛋液，勾芡。"
+    },
+    {
+      "id": 129,
+      "cuisine": "浙菜",
+      "solarTermTags": "秋,冬,处暑,白露",
+      "name": "西湖牛肉羹",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "嫩滑鲜香",
+      "cookMinutes": 25,
+      "tip": "过敏原：蛋、大豆。牛肉末先焯熟再入羹。",
+      "ingredients": [
+        {
+          "ingredientId": 10,
+          "grams": 120
+        },
+        {
+          "ingredientId": 13,
+          "grams": 40
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 15,
+          "grams": 80
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 牛里脊剁末，加少许盐和淀粉拌匀，入沸水焯熟。\n2. 清汤烧开，加香菇末、豆腐丁和牛肉末。\n3. 淋入蛋清，勾芡，加盐和胡椒粉。"
+    },
+    {
+      "id": 130,
+      "cuisine": "浙菜",
+      "solarTermTags": "夏,立夏,夏至",
+      "name": "绍兴醉鸡",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酒香清爽",
+      "cookMinutes": 50,
+      "tip": "花雕汁浸4小时以上，风味最佳。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 300
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡腿肉加姜片蒸15分钟，放凉。\n2. 花雕酒、少许盐、糖和枸杞调成醉汁，放入鸡腿肉。\n3. 冷藏浸泡4小时以上，取出斩件，浇少许醉汁。"
+    },
+    {
+      "id": 131,
+      "cuisine": "浙菜",
+      "solarTermTags": "四季",
+      "name": "油爆虾（虾仁版）",
+      "mealType": "DINNER",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "咸甜脆嫩",
+      "cookMinutes": 15,
+      "tip": "过敏原：虾。虾仁擦干再爆，汁水才挂得住。",
+      "ingredients": [
+        {
+          "ingredientId": 37,
+          "grams": 250
+        },
+        {
+          "ingredientId": 69,
+          "grams": 20
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 12
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 虾仁擦干水分，油温八成热下锅爆至表皮微脆捞出。\n2. 锅留底油爆香姜葱，加糖、生抽、少许醋和水烧开。\n3. 倒入虾仁翻匀收汁，撒葱花。"
+    },
+    {
+      "id": 132,
+      "cuisine": "浙菜",
+      "solarTermTags": "春,冬,立春,冬至",
+      "name": "火腿腌笃鲜",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "汤白鲜香",
+      "cookMinutes": 90,
+      "tip": "高钠菜，火腿先泡去部分咸味，不再加盐。",
+      "ingredients": [
+        {
+          "ingredientId": 7,
+          "grams": 150
+        },
+        {
+          "ingredientId": 71,
+          "grams": 80
+        },
+        {
+          "ingredientId": 46,
+          "grams": 150
+        },
+        {
+          "ingredientId": 45,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 五花肉切块焯水，火腿切块用温水泡半小时，笋切滚刀块焯水。\n2. 所有食材加足量开水，大火烧开撇沫。\n3. 转小火笃1小时，加娃娃菜煮5分钟，尝味后决定是否补盐。"
+    },
+    {
+      "id": 133,
+      "cuisine": "浙菜",
+      "solarTermTags": "四季",
+      "name": "清汤鱼圆",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "洁白弹嫩",
+      "cookMinutes": 45,
+      "tip": "过敏原：蛋。鱼茸低温搅打，水保持微沸。",
+      "ingredients": [
+        {
+          "ingredientId": 38,
+          "grams": 300
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 45,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 鲈鱼取肉刮茸，加蛋清、盐和少量清水顺一个方向搅打上劲。\n2. 锅中水保持微沸，挤出鱼圆下锅，煮至浮起。\n3. 加娃娃菜，汤中放少许盐和葱花。"
+    },
+    {
+      "id": 134,
+      "cuisine": "浙菜",
+      "solarTermTags": "冬,立冬,小雪,冬至",
+      "name": "杭州鱼头豆腐",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "汤浓味鲜",
+      "cookMinutes": 40,
+      "tip": "过敏原：大豆。鱼头煎透再冲开水，汤色奶白。",
+      "ingredients": [
+        {
+          "ingredientId": 12,
+          "grams": 400
+        },
+        {
+          "ingredientId": 15,
+          "grams": 200
+        },
+        {
+          "ingredientId": 46,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 鱼头洗净斩块，热油两面煎至微黄。\n2. 加姜葱和开水，大火煮至汤色奶白。\n3. 放豆腐块和笋片，小火炖10分钟，少盐调味。"
+    },
+    {
+      "id": 135,
+      "cuisine": "湘菜",
+      "solarTermTags": "秋,冬,立冬,冬至",
+      "name": "毛氏红烧肉",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "甜咸微辣",
+      "cookMinutes": 80,
+      "tip": "不放酱油，糖色炒到位是关键。",
+      "ingredients": [
+        {
+          "ingredientId": 7,
+          "grams": 350
+        },
+        {
+          "ingredientId": 70,
+          "grams": 3
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 五花肉切块焯水，锅中少油炒糖至焦糖色。\n2. 下肉块翻炒上色，加姜蒜、干辣椒、料酒和热水。\n3. 小火焖50分钟，大火收汁。"
+    },
+    {
+      "id": 136,
+      "cuisine": "湘菜",
+      "solarTermTags": "四季",
+      "name": "东安子鸡",
+      "mealType": "LUNCH",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸辣鲜嫩",
+      "cookMinutes": 25,
+      "tip": "姜丝要多，醋分两次放。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 300
+        },
+        {
+          "ingredientId": 18,
+          "grams": 60
+        },
+        {
+          "ingredientId": 31,
+          "grams": 25
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡腿肉煮熟切条，姜切丝，螺丝椒切段。\n2. 热油爆香姜丝和辣椒，下鸡条翻炒。\n3. 加少许醋、生抽和高汤焖2分钟，起锅前再淋醋。"
+    },
+    {
+      "id": 137,
+      "cuisine": "湘菜",
+      "solarTermTags": "冬,大雪,冬至,小寒",
+      "name": "腊味合蒸",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "腊香浓郁",
+      "cookMinutes": 40,
+      "tip": "腊肉先煮去盐，蒸出的汤汁拌饭。",
+      "ingredients": [
+        {
+          "ingredientId": 8,
+          "grams": 150
+        },
+        {
+          "ingredientId": 7,
+          "grams": 100
+        },
+        {
+          "ingredientId": 70,
+          "grams": 3
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 腊肉煮10分钟切片，五花肉切片。\n2. 两种肉片交替码入碗中，加姜蒜和干辣椒。\n3. 上锅大火蒸30分钟，倒扣入盘。"
+    },
+    {
+      "id": 138,
+      "cuisine": "湘菜",
+      "solarTermTags": "四季",
+      "name": "小炒黄牛肉",
+      "mealType": "LUNCH",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "香辣脆嫩",
+      "cookMinutes": 15,
+      "tip": "牛肉逆纹切薄片，全程大火。",
+      "ingredients": [
+        {
+          "ingredientId": 10,
+          "grams": 250
+        },
+        {
+          "ingredientId": 18,
+          "grams": 100
+        },
+        {
+          "ingredientId": 23,
+          "grams": 60
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 12
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 牛里脊逆纹切薄片，加生抽、淀粉和油腌10分钟；螺丝椒、芹菜切段。\n2. 热锅热油下牛肉大火炒至变色盛出。\n3. 底油爆香姜蒜和螺丝椒，倒回牛肉，加芹菜、少许生抽和剁辣椒翻炒。"
+    },
+    {
+      "id": 139,
+      "cuisine": "湘菜",
+      "solarTermTags": "冬,立冬,小雪,冬至",
+      "name": "常德牛肉粉",
+      "mealType": "BREAKFAST",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "香辣浓郁",
+      "cookMinutes": 60,
+      "tip": "牛肉汤底小火熬足1小时，粉烫热即可。",
+      "ingredients": [
+        {
+          "ingredientId": 3,
+          "grams": 100
+        },
+        {
+          "ingredientId": 10,
+          "grams": 150
+        },
+        {
+          "ingredientId": 36,
+          "grams": 30
+        },
+        {
+          "ingredientId": 30,
+          "grams": 15
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 牛肉切小块，加姜蒜、八角、干辣椒和盐，小火炖1小时成汤。\n2. 米粉用温水泡软，入沸水烫热捞出装碗。\n3. 浇上牛肉和汤，加酸豆角、剁辣椒和葱花。"
+    },
+    {
+      "id": 140,
+      "cuisine": "湘菜",
+      "solarTermTags": "四季",
+      "name": "浏阳豆豉蒸排骨",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "豉香咸鲜",
+      "cookMinutes": 30,
+      "tip": "过敏原：大豆。浏阳豆豉是湘菜蒸菜的灵魂。",
+      "ingredients": [
+        {
+          "ingredientId": 35,
+          "grams": 300
+        },
+        {
+          "ingredientId": 66,
+          "grams": 12
+        },
+        {
+          "ingredientId": 30,
+          "grams": 15
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 排骨斩小块，加豆豉、剁辣椒、姜蒜末、少许生抽和油拌匀腌20分钟。\n2. 平铺盘中，水开后大火蒸25分钟。\n3. 出锅撒葱花。"
+    },
+    {
+      "id": 141,
+      "cuisine": "湘菜",
+      "solarTermTags": "四季",
+      "name": "组庵豆腐",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "软嫩鲜香",
+      "cookMinutes": 30,
+      "tip": "过敏原：大豆。湘菜官府菜，豆腐先焯水。",
+      "ingredients": [
+        {
+          "ingredientId": 15,
+          "grams": 250
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 46,
+          "grams": 30
+        },
+        {
+          "ingredientId": 6,
+          "grams": 50
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 豆腐切小块焯水，香菇、冬笋、瘦肉切片。\n2. 热油炒香肉片、香菇、冬笋和姜蒜。\n3. 加高汤和豆腐，小火烧5分钟，勾薄芡。"
+    },
+    {
+      "id": 142,
+      "cuisine": "湘菜",
+      "solarTermTags": "四季",
+      "name": "麻辣子鸡",
+      "mealType": "LUNCH",
+      "spiceLevel": 2,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "麻辣焦香",
+      "cookMinutes": 25,
+      "tip": "鸡块炸两遍更酥，花椒最后放。",
+      "ingredients": [
+        {
+          "ingredientId": 39,
+          "grams": 300
+        },
+        {
+          "ingredientId": 18,
+          "grams": 80
+        },
+        {
+          "ingredientId": 70,
+          "grams": 5
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡腿肉切小块，加料酒、盐和淀粉腌15分钟。\n2. 油温七成热炸至金黄，复炸30秒。\n3. 底油煸香干辣椒和姜蒜，下鸡块和螺丝椒，撒花椒粉翻匀。"
+    },
+    {
+      "id": 143,
+      "cuisine": "湘菜",
+      "solarTermTags": "冬,立冬,小雪,冬至",
+      "name": "湘式全家福",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "食材丰富",
+      "cookMinutes": 40,
+      "tip": "过敏原：蛋。蛋饺和肉丸是全家福的灵魂。",
+      "ingredients": [
+        {
+          "ingredientId": 6,
+          "grams": 120
+        },
+        {
+          "ingredientId": 13,
+          "grams": 60
+        },
+        {
+          "ingredientId": 43,
+          "grams": 50
+        },
+        {
+          "ingredientId": 29,
+          "grams": 40
+        },
+        {
+          "ingredientId": 46,
+          "grams": 40
+        },
+        {
+          "ingredientId": 45,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡蛋摊成蛋皮，包入调好味的肉馅做成蛋饺；剩余肉馅搓成小丸子。\n2. 锅中加高汤烧开，下肉丸、香菇、木耳、冬笋煮5分钟。\n3. 放入蛋饺和娃娃菜煮3分钟，少盐调味。"
+    },
+    {
+      "id": 144,
+      "cuisine": "湘菜",
+      "solarTermTags": "四季",
+      "name": "红椒酿肉",
+      "mealType": "DINNER",
+      "spiceLevel": 1,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "椒香肉嫩",
+      "cookMinutes": 25,
+      "tip": "过敏原：蛋。辣椒划口去籽，肉馅塞满。",
+      "ingredients": [
+        {
+          "ingredientId": 18,
+          "grams": 200
+        },
+        {
+          "ingredientId": 6,
+          "grams": 150
+        },
+        {
+          "ingredientId": 29,
+          "grams": 20
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 猪肉剁糜，加香菇末、蛋液、姜蒜末和少许盐搅打上劲。\n2. 螺丝椒纵向划开去籽，塞入肉馅。\n3. 热锅少油将辣椒两面煎至虎皮状，加少许生抽和水焖5分钟。"
+    },
+    {
+      "id": 145,
+      "cuisine": "徽菜",
+      "solarTermTags": "冬,立冬,小雪,冬至",
+      "name": "徽州一品锅",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "层层叠香",
+      "cookMinutes": 90,
+      "tip": "过敏原：大豆。层层码放，边吃边炖。",
+      "ingredients": [
+        {
+          "ingredientId": 7,
+          "grams": 150
+        },
+        {
+          "ingredientId": 35,
+          "grams": 150
+        },
+        {
+          "ingredientId": 39,
+          "grams": 150
+        },
+        {
+          "ingredientId": 14,
+          "grams": 80
+        },
+        {
+          "ingredientId": 46,
+          "grams": 60
+        },
+        {
+          "ingredientId": 45,
+          "grams": 120
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 五花肉、排骨、鸡肉分别焯水，香干切三角块。\n2. 砂锅底铺娃娃菜，依次码上香干、笋片、排骨、肉块和鸡块，加姜蒜、少许生抽、糖和高汤。\n3. 小火炖1小时，出锅前尝味补盐。"
+    },
+    {
+      "id": 146,
+      "cuisine": "徽菜",
+      "solarTermTags": "四季",
+      "name": "中和汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "清汤鲜美",
+      "cookMinutes": 30,
+      "tip": "过敏原：虾、大豆。祁门名菜，火腿丁提鲜。",
+      "ingredients": [
+        {
+          "ingredientId": 15,
+          "grams": 200
+        },
+        {
+          "ingredientId": 37,
+          "grams": 60
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 46,
+          "grams": 30
+        },
+        {
+          "ingredientId": 71,
+          "grams": 15
+        },
+        {
+          "ingredientId": 31,
+          "grams": 8
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 豆腐切小丁焯水，虾仁切丁，香菇、冬笋、火腿切丁。\n2. 清汤烧开，下火腿、香菇、冬笋丁煮5分钟。\n3. 加豆腐丁和虾仁丁，小火煮3分钟，勾薄芡，少盐调味。"
+    },
+    {
+      "id": 147,
+      "cuisine": "徽菜",
+      "solarTermTags": "冬,立冬,小雪,冬至",
+      "name": "李鸿章大杂烩",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "食材丰富",
+      "cookMinutes": 45,
+      "tip": "过敏原：虾、蛋、大豆。家常版少放海鲜，做法相同。",
+      "ingredients": [
+        {
+          "ingredientId": 9,
+          "grams": 100
+        },
+        {
+          "ingredientId": 37,
+          "grams": 60
+        },
+        {
+          "ingredientId": 29,
+          "grams": 40
+        },
+        {
+          "ingredientId": 46,
+          "grams": 40
+        },
+        {
+          "ingredientId": 62,
+          "grams": 40
+        },
+        {
+          "ingredientId": 13,
+          "grams": 50
+        },
+        {
+          "ingredientId": 45,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鸡胸肉煮熟撕丝，鸡蛋摊成蛋皮切丝，腐竹泡软切段。\n2. 锅中加高汤烧开，下香菇、冬笋、腐竹、鸡丝煮5分钟。\n3. 加虾仁、蛋皮丝和娃娃菜煮3分钟，少盐调味，勾薄芡。"
+    },
+    {
+      "id": 148,
+      "cuisine": "徽菜",
+      "solarTermTags": "四季",
+      "name": "八公山豆腐",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "嫩滑鲜香",
+      "cookMinutes": 20,
+      "tip": "过敏原：蛋、大豆。豆腐裹蛋清炸，外脆里嫩。",
+      "ingredients": [
+        {
+          "ingredientId": 15,
+          "grams": 300
+        },
+        {
+          "ingredientId": 46,
+          "grams": 30
+        },
+        {
+          "ingredientId": 29,
+          "grams": 30
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 10
+        }
+      ],
+      "dishRole": "VEG",
+      "steps": "1. 豆腐切块，裹蛋清和淀粉，油温五成热炸至金黄。\n2. 笋片、香菇片焯水。\n3. 底油爆香姜蒜，加高汤、豆腐和配料，小火烧3分钟，勾芡。"
+    },
+    {
+      "id": 149,
+      "cuisine": "徽菜",
+      "solarTermTags": "四季",
+      "name": "徽州香菇盒",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "菇香肉嫩",
+      "cookMinutes": 30,
+      "tip": "过敏原：蛋。选肉厚的大香菇，两片夹一层肉馅。",
+      "ingredients": [
+        {
+          "ingredientId": 29,
+          "grams": 200
+        },
+        {
+          "ingredientId": 6,
+          "grams": 150
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 8
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 香菇泡软去蒂，猪肉剁糜，加蛋液、姜蒜末和少许盐搅打上劲。\n2. 两片香菇中间夹一层肉馅，轻压粘合。\n3. 上锅蒸15分钟，浇上用高汤、少许生抽和淀粉调成的薄芡。"
+    },
+    {
+      "id": 150,
+      "cuisine": "徽菜",
+      "solarTermTags": "四季",
+      "name": "方腊鱼（鲈鱼版）",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酸甜酥香",
+      "cookMinutes": 45,
+      "tip": "过敏原：蛋。一半炸、一半蒸，两种口感。",
+      "ingredients": [
+        {
+          "ingredientId": 38,
+          "grams": 400
+        },
+        {
+          "ingredientId": 13,
+          "grams": 30
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        },
+        {
+          "ingredientId": 32,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鲈鱼取肉分成两份，一份切块裹蛋液和淀粉，炸至金黄装盘。\n2. 另一份加姜葱上锅蒸8分钟，摆在旁边。\n3. 番茄酱、糖、醋和少许生抽熬成汁，浇在炸鱼上。"
+    },
+    {
+      "id": 151,
+      "cuisine": "徽菜",
+      "solarTermTags": "秋,冬,霜降,立冬,冬至",
+      "name": "蜜汁红芋",
+      "mealType": "LUNCH",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "甜糯香甜",
+      "cookMinutes": 60,
+      "tip": "徽州甜菜，冰糖小火慢熬成蜜汁。",
+      "ingredients": [
+        {
+          "ingredientId": 4,
+          "grams": 300
+        }
+      ],
+      "dishRole": "MAIN",
+      "steps": "1. 红薯去皮切菱形块。\n2. 锅中放冰糖和少量水，小火熬化后放入薯块。\n3. 慢煮至糖汁浓稠裹住薯块，淋少许蜂蜜。"
+    },
+    {
+      "id": 152,
+      "cuisine": "徽菜",
+      "solarTermTags": "冬,立冬,小雪,冬至",
+      "name": "火腿炖笋",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": true,
+      "flavorTag": "汤鲜笋脆",
+      "cookMinutes": 50,
+      "tip": "高钠菜，火腿先泡去咸味，不再加盐。",
+      "ingredients": [
+        {
+          "ingredientId": 71,
+          "grams": 100
+        },
+        {
+          "ingredientId": 46,
+          "grams": 250
+        },
+        {
+          "ingredientId": 45,
+          "grams": 100
+        },
+        {
+          "ingredientId": 31,
+          "grams": 10
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 火腿切片用温水泡半小时，冬笋切滚刀块焯水去涩。\n2. 火腿加清水小火炖20分钟出味。\n3. 下笋块炖15分钟，加娃娃菜煮5分钟。"
+    },
+    {
+      "id": 153,
+      "cuisine": "徽菜",
+      "solarTermTags": "冬,立冬,小雪,小寒,冬至",
+      "name": "萧县羊肉汤",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "汤白鲜香",
+      "cookMinutes": 90,
+      "tip": "羊肉先焯水，大火滚煮汤才白。",
+      "ingredients": [
+        {
+          "ingredientId": 53,
+          "grams": 250
+        },
+        {
+          "ingredientId": 21,
+          "grams": 150
+        },
+        {
+          "ingredientId": 31,
+          "grams": 20
+        }
+      ],
+      "dishRole": "SOUP",
+      "steps": "1. 羊肉切块冷水下锅焯水，撇净浮沫。\n2. 加姜葱和足量开水，大火滚煮30分钟后转小火炖40分钟。\n3. 加白萝卜块煮15分钟，加盐和白胡椒粉调味。"
+    },
+    {
+      "id": 154,
+      "cuisine": "徽菜",
+      "solarTermTags": "四季",
+      "name": "包公鱼（鲫鱼版）",
+      "mealType": "DINNER",
+      "spiceLevel": 0,
+      "isCuredOrHighSodium": false,
+      "flavorTag": "酥香酸甜",
+      "cookMinutes": 50,
+      "tip": "小鲫鱼先煎后小火焖，骨酥入味。",
+      "ingredients": [
+        {
+          "ingredientId": 11,
+          "grams": 400
+        },
+        {
+          "ingredientId": 69,
+          "grams": 50
+        },
+        {
+          "ingredientId": 31,
+          "grams": 15
+        },
+        {
+          "ingredientId": 32,
+          "grams": 15
+        }
+      ],
+      "dishRole": "MEAT",
+      "steps": "1. 鲫鱼洗净沥干，热油两面煎至金黄。\n2. 加葱、姜、糖、醋、少许生抽和料酒，加水没过鱼。\n3. 小火焖40分钟至汤汁浓稠，收干出锅。"
+    }
+  ]
+}
