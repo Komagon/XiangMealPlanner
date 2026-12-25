@@ -60,6 +60,8 @@ android {
     }
 
     testOptions { unitTests.isReturnDefaultValues = true }
+    // MigrationTestHelper 需要把导出的 schema JSON 作为 androidTest 资产打包
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 
     buildTypes {
         debug { enableUnitTestCoverage = true }
