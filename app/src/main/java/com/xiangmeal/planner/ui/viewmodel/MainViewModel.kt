@@ -500,7 +500,8 @@ class MainViewModel(
             val result = container.mealPlanGenerator.adjustPlanForPantry(
                 dateEpochDay = epochDay,
                 fallbackProfile = userProfile.first(),
-                pantryIngredientIds = pantryIds
+                pantryIngredientIds = pantryIds,
+                pantryItems = currentPantry
             )
             if (result.blockedByLock) {
                 _statusMessage.value = "${tab.label}已锁定，请先解锁后再按库存调整"

@@ -2,9 +2,11 @@ package com.xiangmeal.planner.domain
 
 import com.xiangmeal.planner.data.local.dao.FamilyMemberDao
 import com.xiangmeal.planner.data.local.dao.MealPlanDao
+import com.xiangmeal.planner.data.local.dao.PantryDao
 import com.xiangmeal.planner.data.local.dao.RecipeDao
 import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.local.entity.MealPlanItemEntity
+import com.xiangmeal.planner.data.local.entity.PantryItemEntity
 import com.xiangmeal.planner.data.preferences.MealComboPreset
 import com.xiangmeal.planner.data.preferences.UserProfile
 import java.time.LocalDate
@@ -21,13 +23,15 @@ class MealPlanGenerator(
     private val recipeDao: RecipeDao,
     private val mealPlanDao: MealPlanDao,
     private val familyMemberDao: FamilyMemberDao,
+    private val pantryDao: PantryDao? = null,
     private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() }
 ) {
     /**
      * 自动生成指定日期的三餐均衡食谱：
      * 1) 若当日已锁定且非强制，拒绝覆盖；若已有计划记录且非强制，不重复覆盖（避免因某餐无候选导致切 Tab 重排）
      * 2) 忌口与辣度上限作为硬约束：过滤后为空时留空而不静默回退到含过敏原/过辣菜品
-     * 3) 使用 ensurePlanExists + deleteItemsByDate + 事务写入，避免 REPLACE 级联删除并保护锁定状态
+     * 3) 有未过期库存时优先消耗临期食材；节气权重高于随机扰动权重
+     * 4) 使用 ensurePlanExists + deleteItemsByDate + 事务写入，避免 REPLACE 级联删除并保护锁定状态
      */
     suspend fun generateForDate(
         dateEpochDay: Long,
@@ -48,9 +52,8 @@ class MealPlanGenerator(
         val perPersonCalories = household.totalTarget.caloriesKcal / household.activeMemberCount.coerceAtLeast(1)
 
         val yesterdayRecipeIds = mealPlanDao.getPlanItems(dateEpochDay - 1).map { it.recipeId }.toSet()
-        val recentCuredCount = mealPlanDao.getPlanItemsInRange(dateEpochDay - 3, dateEpochDay - 1)
-            .count { item -> allRecipes.firstOrNull { it.recipe.id == item.recipeId }?.recipe?.isCuredOrHighSodium == true }
-        val avoidHighSodium = household.anyLimitCuredMeat && recentCuredCount >= 1
+        val avoidHighSodium = shouldAvoidHighSodium(dateEpochDay, allRecipes, household)
+        val pantryMap = loadActivePantryMap(dateEpochDay)
         val servings = household.servingMultiplier
 
         val newItems = mutableListOf<MealPlanItemEntity>()
@@ -64,7 +67,9 @@ class MealPlanGenerator(
             avoidHighSodium = avoidHighSodium,
             solarTerm = solarTerm,
             specialNeeds = household.specialNeedSummary,
-            profile = fallbackProfile
+            profile = fallbackProfile,
+            pantryMap = pantryMap,
+            referenceEpochDay = dateEpochDay
         )?.let {
             newItems.add(MealPlanItemEntity(dateEpochDay, "BREAKFAST", it.recipe.id, servings))
         }
@@ -83,7 +88,8 @@ class MealPlanGenerator(
             dateEpochDay = dateEpochDay,
             servings = servings,
             specialNeeds = household.specialNeedSummary,
-            profile = fallbackProfile
+            profile = fallbackProfile,
+            pantryMap = pantryMap
         )
         lunchUsed.addAll(lunchItems.map { it.recipeId })
         newItems.addAll(lunchItems)
@@ -101,7 +107,8 @@ class MealPlanGenerator(
             dateEpochDay = dateEpochDay,
             servings = servings,
             specialNeeds = household.specialNeedSummary,
-            profile = fallbackProfile
+            profile = fallbackProfile,
+            pantryMap = pantryMap
         )
         newItems.addAll(dinnerItems)
 
@@ -116,12 +123,13 @@ class MealPlanGenerator(
     }
 
     /**
-     * 根据冰箱现有库存智能调整指定日期的食谱（锁定状态下拒绝修改）
+     * 根据冰箱现有库存智能调整指定日期的食谱（锁定状态下拒绝修改），优先消耗临期未过期食材
      */
     suspend fun adjustPlanForPantry(
         dateEpochDay: Long,
         fallbackProfile: UserProfile,
-        pantryIngredientIds: Set<Long>
+        pantryIngredientIds: Set<Long>,
+        pantryItems: List<PantryItemEntity>? = null
     ): PantryAdjustResult {
         if (mealPlanDao.getPlan(dateEpochDay)?.isLocked == true) {
             return PantryAdjustResult(0, emptySet(), blockedByLock = true)
@@ -136,6 +144,11 @@ class MealPlanGenerator(
         val household = NutritionCalculator.calculateHouseholdTarget(members, fallbackProfile)
         val servings = household.servingMultiplier
         val avoidTokens = parseTokens(fallbackProfile.avoidIngredients)
+
+        val rawPantry = pantryItems ?: pantryDao?.getAll().orEmpty()
+        val activePantryMap = rawPantry
+            .filter { it.gramsAvailable > 0.0 && it.expireAtEpochDay >= dateEpochDay }
+            .associateBy { it.ingredientId }
 
         val newItems = mutableListOf<MealPlanItemEntity>()
         val usedRecipeIds = mutableSetOf<Long>()
@@ -153,11 +166,26 @@ class MealPlanGenerator(
 
             val fresh = spiceOk.filter { it.recipe.id !in usedRecipeIds }.ifEmpty { spiceOk }
             return fresh.maxByOrNull { recipe ->
-                val hitCount = recipe.ingredients.count { it.ingredient.id in pantryIngredientIds }
+                val hitIds = if (activePantryMap.isNotEmpty()) {
+                    recipe.ingredients.filter { it.ingredient.id in activePantryMap }
+                } else {
+                    recipe.ingredients.filter { it.ingredient.id in pantryIngredientIds }
+                }
+                val hitCount = hitIds.size
                 val ratio = if (recipe.ingredients.isNotEmpty()) hitCount.toDouble() / recipe.ingredients.size else 0.0
+                val expiryBonus = hitIds.sumOf { detail ->
+                    val item = activePantryMap[detail.ingredient.id] ?: return@sumOf 0.0
+                    val daysLeft = item.expireAtEpochDay - dateEpochDay
+                    when {
+                        daysLeft <= 1 -> 18.0
+                        daysLeft <= 3 -> 10.0
+                        daysLeft <= 7 -> 4.0
+                        else -> 0.0
+                    }
+                }
                 val needBonus = computeSpecialNeedBonus(recipe, household.specialNeedSummary) * 0.05
                 val prefBonus = computePreferenceBonus(recipe, fallbackProfile) * 0.04
-                hitCount * 10.0 + ratio * 5.0 + needBonus + prefBonus + Random.nextDouble(0.0, 0.5)
+                hitCount * 10.0 + ratio * 5.0 + expiryBonus + needBonus + prefBonus + Random.nextDouble(0.0, 0.5)
             }
         }
 
@@ -233,6 +261,8 @@ class MealPlanGenerator(
         val avoidIds = mealPlanDao.getPlanItems(dateEpochDay)
             .filter { it.mealType.startsWith(otherMealPrefix) }
             .map { it.recipeId }.toSet()
+        val avoidHighSodium = shouldAvoidHighSodium(dateEpochDay, allRecipes, household)
+        val pantryMap = loadActivePantryMap(dateEpochDay)
 
         val slotCount = combo.dishCount + if (combo.includeSoup) 1 else 0
         val ratio = if (baseMeal == "LUNCH") 0.40 else 0.35
@@ -243,12 +273,13 @@ class MealPlanGenerator(
             targetCaloriesPerDish = perPersonCalories * ratio / slotCount.coerceAtLeast(1),
             maxSpiceLevel = household.effectiveSpiceLevel,
             avoidIds = avoidIds,
-            avoidHighSodium = household.anyLimitCuredMeat,
+            avoidHighSodium = avoidHighSodium,
             solarTerm = solarTerm,
             dateEpochDay = dateEpochDay,
             servings = household.servingMultiplier,
             specialNeeds = household.specialNeedSummary,
-            profile = fallbackProfile
+            profile = fallbackProfile,
+            pantryMap = pantryMap
         )
 
         runInTransaction {
@@ -273,7 +304,8 @@ class MealPlanGenerator(
         dateEpochDay: Long,
         servings: Double,
         specialNeeds: List<String>,
-        profile: UserProfile
+        profile: UserProfile,
+        pantryMap: Map<Long, PantryItemEntity>
     ): List<MealPlanItemEntity> {
         val mealPool = allRecipes.filter { it.recipe.mealType == "LUNCH" || it.recipe.mealType == "DINNER" }
         val meats = mealPool.filter { it.recipe.dishRole == "MEAT" }
@@ -304,7 +336,9 @@ class MealPlanGenerator(
                 avoidHighSodium = avoidHighSodium,
                 solarTerm = solarTerm,
                 specialNeeds = specialNeeds,
-                profile = profile
+                profile = profile,
+                pantryMap = pantryMap,
+                referenceEpochDay = dateEpochDay
             ) ?: pickBestRecipe(
                 candidates = mealPool,
                 targetCalories = targetCaloriesPerDish,
@@ -313,7 +347,9 @@ class MealPlanGenerator(
                 avoidHighSodium = avoidHighSodium,
                 solarTerm = solarTerm,
                 specialNeeds = specialNeeds,
-                profile = profile
+                profile = profile,
+                pantryMap = pantryMap,
+                referenceEpochDay = dateEpochDay
             )
             chosen?.let {
                 used.add(it.recipe.id)
@@ -330,7 +366,9 @@ class MealPlanGenerator(
                 avoidHighSodium = avoidHighSodium,
                 solarTerm = solarTerm,
                 specialNeeds = specialNeeds,
-                profile = profile
+                profile = profile,
+                pantryMap = pantryMap,
+                referenceEpochDay = dateEpochDay
             )
             soup?.let {
                 used.add(it.recipe.id)
@@ -412,6 +450,47 @@ class MealPlanGenerator(
         return true
     }
 
+    private suspend fun shouldAvoidHighSodium(
+        dateEpochDay: Long,
+        allRecipes: List<RecipeWithIngredients>,
+        household: HouseholdNutritionTarget
+    ): Boolean {
+        if (!household.anyLimitCuredMeat) return false
+        val recentCuredCount = mealPlanDao.getPlanItemsInRange(dateEpochDay - 3, dateEpochDay - 1)
+            .count { item ->
+                allRecipes.firstOrNull { it.recipe.id == item.recipeId }?.recipe?.isCuredOrHighSodium == true
+            }
+        return recentCuredCount >= 1
+    }
+
+    private suspend fun loadActivePantryMap(referenceEpochDay: Long): Map<Long, PantryItemEntity> {
+        val all = pantryDao?.getAll().orEmpty()
+        return all
+            .filter { it.gramsAvailable > 0.0 && it.expireAtEpochDay >= referenceEpochDay }
+            .associateBy { it.ingredientId }
+    }
+
+    private fun computePantryExpiryBonus(
+        recipe: RecipeWithIngredients,
+        pantryMap: Map<Long, PantryItemEntity>,
+        referenceEpochDay: Long
+    ): Double {
+        if (pantryMap.isEmpty()) return 0.0
+        var bonus = 0.0
+        for (detail in recipe.ingredients) {
+            val item = pantryMap[detail.ingredient.id] ?: continue
+            val daysLeft = item.expireAtEpochDay - referenceEpochDay
+            if (daysLeft < 0) continue
+            bonus += when {
+                daysLeft <= 1 -> PANTRY_URGENT_BONUS
+                daysLeft <= 3 -> PANTRY_SOON_BONUS
+                daysLeft <= 7 -> PANTRY_WEEK_BONUS
+                else -> PANTRY_STOCK_BONUS
+            }
+        }
+        return bonus.coerceAtMost(PANTRY_BONUS_CAP)
+    }
+
     private fun parseTokens(raw: String): List<String> =
         raw.split("、", ",", "，", " ", ";", "；")
             .map { it.trim() }
@@ -463,6 +542,7 @@ class MealPlanGenerator(
      * 核心候选筛选：
      * - 忌口（avoidTokens）与辣度上限（maxSpiceLevel）为硬约束，过滤为空时直接返回 null
      * - 高钠控制（avoidHighSodium）与防重复（avoidIds）为软约束，为空时允许回退
+     * - 评分时节气权重（100）大于随机扰动上限（40），临期库存优先消耗
      */
     internal fun pickBestRecipe(
         candidates: List<RecipeWithIngredients>,
@@ -472,7 +552,9 @@ class MealPlanGenerator(
         avoidHighSodium: Boolean,
         solarTerm: SolarTermInfo,
         specialNeeds: List<String>,
-        profile: UserProfile
+        profile: UserProfile,
+        pantryMap: Map<Long, PantryItemEntity> = emptyMap(),
+        referenceEpochDay: Long = 0L
     ): RecipeWithIngredients? {
         if (candidates.isEmpty()) return null
         val avoidTokens = parseTokens(profile.avoidIngredients)
@@ -502,10 +584,25 @@ class MealPlanGenerator(
                     recipe.recipe.flavorTag,
                     recipe.recipe.tip
                 )
-            ) 80.0 else 0.0
+            ) SEASONAL_BONUS else 0.0
+            val pantryExpiryBonus = computePantryExpiryBonus(recipe, pantryMap, referenceEpochDay)
             val needBonus = computeSpecialNeedBonus(recipe, specialNeeds)
             val prefBonus = computePreferenceBonus(recipe, profile)
-            calDiff - highProteinBonus - seasonalBonus - needBonus - prefBonus + Random.nextDouble(0.0, 95.0)
+            calDiff - highProteinBonus - seasonalBonus - pantryExpiryBonus - needBonus - prefBonus +
+                Random.nextDouble(0.0, RANDOM_JITTER_MAX)
         }
+    }
+
+    companion object {
+        // 节气权重必须明显大于随机扰动上限
+        private const val SEASONAL_BONUS = 100.0
+        private const val RANDOM_JITTER_MAX = 40.0
+
+        // 未过期库存的消耗激励（按距过期天数分级）
+        private const val PANTRY_URGENT_BONUS = 45.0 // 0~1 天临期
+        private const val PANTRY_SOON_BONUS = 30.0   // 2~3 天临期
+        private const val PANTRY_WEEK_BONUS = 12.0   // 4~7 天内
+        private const val PANTRY_STOCK_BONUS = 4.0   // 7 天以上常备
+        private const val PANTRY_BONUS_CAP = 120.0
     }
 }

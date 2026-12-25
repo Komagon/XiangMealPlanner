@@ -16,6 +16,7 @@ class AppContainer(context: Context) {
         recipeDao = database.recipeDao(),
         mealPlanDao = database.mealPlanDao(),
         familyMemberDao = database.familyMemberDao(),
+        pantryDao = database.pantryDao(),
         runInTransaction = { block -> database.withTransaction { block() } }
     )
     val procurementEngine: ProcurementEngine = ProcurementEngine(
