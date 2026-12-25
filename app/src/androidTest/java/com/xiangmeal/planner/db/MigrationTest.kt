@@ -46,7 +46,9 @@ class MigrationTest {
 
     @Test
     fun currentVersionMatchesTheExportedSchema() {
-        val annotation = AppDatabase::class.java.getAnnotation(androidx.room.Database::class.java)
-        assertEquals(6, annotation?.version)
+        // @Database 注解是 BINARY 保留策略，运行期反射拿不到；改用 helper 在空库上按 v6 建库并校验，
+        // 版本号或 identity hash 与 AppDatabase 不一致时这里会直接抛异常
+        helper.createDatabase("migration-empty.db", 6).close()
+        helper.runMigrationsAndValidate("migration-empty.db", 6, true).close()
     }
 }

@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xiangmeal.planner.data.local.AppDatabase
 import com.xiangmeal.planner.data.local.entity.MealPlanEntity
 import com.xiangmeal.planner.data.local.entity.MealPlanItemEntity
+import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -69,6 +70,8 @@ class TransactionRollbackTest {
     @Test
     fun planItemsFollowTheirPlanOnRegeneration() = runBlocking {
         val dao = db.mealPlanDao()
+        // meal_plan_items 对 recipes 有外键，先放一道菜
+        db.recipeDao().insertRecipe(RecipeEntity(102L, "测试菜", "LUNCH", 0, false, "家常", 10, "", dishRole = "VEG"))
         dao.ensurePlanExists(20000L)
         dao.upsertItems(listOf(MealPlanItemEntity(20000L, "LUNCH_1", 102, 2.0)))
         assertEquals(1, dao.getPlanItems(20000L).size)
