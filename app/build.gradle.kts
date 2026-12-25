@@ -59,7 +59,10 @@ android {
         }
     }
 
+    testOptions { unitTests.isReturnDefaultValues = true }
+
     buildTypes {
+        debug { enableUnitTestCoverage = true }
         release {
             isMinifyEnabled = false
             if (hasReleaseSigning) {
@@ -111,4 +114,17 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     debugImplementation(libs.androidx.ui.tooling)
+
+    // JVM 单元测试
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.org.json) // JVM 单测里 android.jar 的 org.json 只是空壳，读 seed_data.json 需要真实实现
+
+    // 设备/模拟器集成测试
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.work.testing)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }
