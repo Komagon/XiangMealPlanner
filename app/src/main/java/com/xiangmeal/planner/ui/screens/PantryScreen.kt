@@ -85,7 +85,7 @@ fun PantryScreen(viewModel: MainViewModel) {
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     val today = remember { LocalDate.now().toEpochDay() }
     val expiredCount = remember(pantryItems, today) {
-        pantryItems.count { it.pantryItem.expireAtEpochDay <= today }
+        pantryItems.count { it.pantryItem.expireAtEpochDay < today }
     }
     val expiringSoonCount = remember(pantryItems, today) {
         pantryItems.count { it.pantryItem.expireAtEpochDay - today <= 2 }

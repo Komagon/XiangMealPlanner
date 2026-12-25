@@ -49,8 +49,13 @@ class ProcurementEngine(
         val requiredByIngredient = mutableMapOf<Long, Double>()
         for (item in planItems) {
             val recipe = recipeMap[item.recipeId] ?: continue
+            val isLunchOrDinner = item.mealType.startsWith("LUNCH") || item.mealType.startsWith("DINNER")
             for (detail in recipe.ingredients) {
                 val id = detail.ingredient.id
+                // 午/晚餐大米和糙米由下方统一主食规则按人数核算一次，避免与含米菜谱（如蛋炒饭）双重累加
+                if (isLunchOrDinner && (id == StapleRiceSpec.WHITE_RICE_ID || id == StapleRiceSpec.BROWN_RICE_ID)) {
+                    continue
+                }
                 requiredByIngredient[id] = (requiredByIngredient[id] ?: 0.0) + detail.ref.grams * item.servings
             }
         }

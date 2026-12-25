@@ -191,7 +191,6 @@ class NutritionCalculatorTest {
     }
 
     @Test
-    @Ignore("known issue: 无成员时单人份量系数夹在 0.65–1.35，同一档案作为家庭成员时却是 0.55–1.45，两条路径对同一人给出不同份量")
     fun `fallback profile and equivalent member get the same portion factor`() {
         val profile = UserProfile(age = 20, heightCm = 180.0, weightKg = 150.0, activityLevel = ActivityLevel.HIGH, fitnessGoal = FitnessGoal.GAIN)
         val asMember = NutritionCalculator.estimateMemberPortionFactor(

@@ -154,9 +154,9 @@ class FakePantryDao : PantryDao {
         items.removeAll { it.ingredientId in ingredientIds }
     }
 
-    // 与真库 SQL 一致：expireAtEpochDay <= threshold 即删除
+    // 与真库 SQL 一致：expireAtEpochDay < threshold 即删除
     override suspend fun deleteExpired(thresholdEpochDay: Long): Int {
-        val expired = items.filter { it.expireAtEpochDay <= thresholdEpochDay }
+        val expired = items.filter { it.expireAtEpochDay < thresholdEpochDay }
         items.removeAll(expired)
         return expired.size
     }

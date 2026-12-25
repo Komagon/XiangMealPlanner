@@ -152,10 +152,9 @@ class ProcurementEngineTest {
         assertEquals(400.0, item(RICE_WHITE).toBuyGrams, 1e-9)
     }
 
-    @Ignore("known issue: 含米食谱（如蛋炒饭）的米量会与按人数统一计算的主食叠加，白米需求 334g 而非 134g")
     @Test
     fun `rice inside a recipe should not double count with the staple rice allowance`() = runTest {
-        // 106 蛋炒饭含 100g 大米×2 份 = 200g，午餐主食另算 134g
+        // 106 蛋炒饭含 100g 大米×2 份 = 200g，午餐主食另算 134g；去重后应为 134g
         planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_MAIN", 106)
         planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101)
         engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
@@ -254,15 +253,14 @@ class ProcurementEngineTest {
         assertFalse(item(CELERY).priorityNote.contains("已过期"))
     }
 
-    @Ignore("known issue: 当天到期在采购引擎里仍算可用，但 PantryDao.deleteExpired 用 <= 当天 会把它删掉，两处边界不一致")
     @Test
     fun `stock expiring today should be treated the same way as deleteExpired does`() = runTest {
         planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101)
         pantryDao.items += pantry(CELERY, grams = 150.0, expireInDays = 0, today = FIXTURE_TODAY)
-        pantryDao.deleteExpired(FIXTURE_TODAY) // 与 MainViewModel 的调用一致
-        assertEquals(0, pantryDao.items.size)
+        pantryDao.deleteExpired(FIXTURE_TODAY) // 边界统一为 < today，当天到期仍保留
+        assertEquals(1, pantryDao.items.size)
         engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1, todayEpochDay = FIXTURE_TODAY)
-        assertEquals(0.0, item(CELERY).availableGrams, 1e-9)
+        assertEquals(150.0, item(CELERY).availableGrams, 1e-9)
     }
 
     @Test

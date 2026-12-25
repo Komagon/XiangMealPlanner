@@ -147,14 +147,17 @@ class MealPlanGeneratorTest {
         assertTrue(planDao.items.all { recipeById.getValue(it.recipeId).recipe.spiceLevel <= 0 })
     }
 
-    @Ignore("known issue: 忌口「牛」会按子串命中纯牛奶与牛油果，导致不含牛肉的早餐被误排除")
     @Test
     fun `avoiding beef should not drop milk or avocado breakfasts`() = runTest {
-        // 三款早餐：109 燕麦牛奶碗 / 110 水煮蛋拌燕麦 / 111 牛油果煎蛋燕麦碗；忌「牛」后 110 仍是合规选项
-        repeat(20) { seed ->
+        // 三款早餐：109 燕麦牛奶碗 / 110 水煮蛋拌燕麦 / 111 牛油果煎蛋燕麦碗；忌「牛」后三款均保留
+        val picked = mutableSetOf<Long>()
+        repeat(40) { seed ->
             generator(seed.toLong()).generateForDate(day, profile(avoid = "牛"), forceRegenerate = true)
+            picked += planDao.items.first { it.mealType == "BREAKFAST" }.recipeId
         }
-        assertEquals(110L, planDao.items.first { it.mealType == "BREAKFAST" }.recipeId)
+        assertTrue("picked=$picked", picked.contains(109L))
+        assertTrue("picked=$picked", picked.contains(110L))
+        assertTrue("picked=$picked", picked.contains(111L))
     }
 
     @Test

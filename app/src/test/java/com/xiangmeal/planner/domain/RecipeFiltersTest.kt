@@ -86,16 +86,18 @@ class RecipeFiltersTest {
     }
 
     @Test
-    fun `known issue - substring matching hits unrelated ingredients like milk and avocado for 牛`() {
-        // 这是现状记录，不是期望行为：避免「牛」会把纯牛奶、牛油果的菜也排除
+    fun `avoiding beef does not falsely hit milk or avocado while still blocking real beef`() {
         val avoided = filterHardConstraints(FIXTURE_RECIPES, listOf("牛"), 5).map { it.recipe.id }
-        assertFalse(avoided.contains(109L)) // 燕麦牛奶碗（纯牛奶）
-        assertFalse(avoided.contains(111L)) // 牛油果煎蛋燕麦碗
-        assertTrue(avoided.contains(110L))  // 不含「牛」字食材的早餐保留
-        // 直接验证机制
+        assertTrue(avoided.contains(109L)) // 燕麦牛奶碗（纯牛奶）
+        assertTrue(avoided.contains(111L)) // 牛油果煎蛋燕麦碗
+        assertTrue(avoided.contains(110L)) // 水煮蛋拌燕麦
         val milkOnly = recipe(1, name = "测试", ingredientIds = listOf(MILK), ingredientNames = mapOf(MILK to "纯牛奶"))
-        assertTrue(containsAvoidToken(milkOnly, listOf("牛")))
+        assertFalse(containsAvoidToken(milkOnly, listOf("牛")))
         val avocadoOnly = recipe(2, name = "测试", ingredientIds = listOf(AVOCADO), ingredientNames = mapOf(AVOCADO to "牛油果"))
-        assertTrue(containsAvoidToken(avocadoOnly, listOf("牛")))
+        assertFalse(containsAvoidToken(avocadoOnly, listOf("牛")))
+        val beefDish = recipe(3, name = "小炒黄牛肉", ingredientIds = listOf(902), ingredientNames = mapOf(902L to "牛肉"))
+        assertTrue(containsAvoidToken(beefDish, listOf("牛")))
+        val milkAndBeef = recipe(4, name = "牛奶炖牛肉", ingredientIds = listOf(MILK, 902), ingredientNames = mapOf(MILK to "纯牛奶", 902L to "牛肉"))
+        assertTrue(containsAvoidToken(milkAndBeef, listOf("牛")))
     }
 }
