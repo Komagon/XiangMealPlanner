@@ -1,0 +1,249 @@
+package com.xiangmeal.planner.testutil
+
+import com.xiangmeal.planner.data.local.dao.FamilyMemberDao
+import com.xiangmeal.planner.data.local.dao.IngredientDao
+import com.xiangmeal.planner.data.local.dao.MealPlanDao
+import com.xiangmeal.planner.data.local.dao.PantryDao
+import com.xiangmeal.planner.data.local.dao.PantryItemWithIngredient
+import com.xiangmeal.planner.data.local.dao.RecipeDao
+import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
+import com.xiangmeal.planner.data.local.dao.RecipeIngredientDetail
+import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
+import com.xiangmeal.planner.data.local.dao.ShoppingDao
+import com.xiangmeal.planner.data.local.dao.ShoppingItemWithIngredient
+import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
+import com.xiangmeal.planner.data.local.entity.IngredientEntity
+import com.xiangmeal.planner.data.local.entity.MealPlanEntity
+import com.xiangmeal.planner.data.local.entity.MealPlanItemEntity
+import com.xiangmeal.planner.data.local.entity.PantryItemEntity
+import com.xiangmeal.planner.data.local.entity.RecipeEntity
+import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
+import kotlinx.coroutines.flow.emptyFlow
+
+/*
+ * 内存版 DAO：只实现领域逻辑用到的查询语义，Flow 方法返回 emptyFlow()。
+ * 每个Fake暴露可变列表与 writeCount，用来断言「锁定时 0 次写入」。
+ * 真实 SQL 语义（外键、LIKE、事务回滚）由 androidTest 用真库验证。
+ */
+
+private fun <T> MutableList<T>.replaceWhere(predicate: (T) -> Boolean, item: T) {
+    removeAll(filter(predicate).toSet())
+    add(item)
+}
+
+class FakeMealPlanDao : MealPlanDao {
+    val plans = mutableListOf<MealPlanEntity>()
+    val items = mutableListOf<MealPlanItemEntity>()
+    var writeCount = 0
+        private set
+
+    override suspend fun insertPlanIgnore(plan: MealPlanEntity): Long {
+        if (plans.any { it.dateEpochDay == plan.dateEpochDay }) return -1L
+        writeCount++
+        plans.add(plan)
+        return plan.dateEpochDay
+    }
+
+    override suspend fun upsertItems(items: List<MealPlanItemEntity>) {
+        writeCount += items.size
+        items.forEach { new ->
+            this.items.replaceWhere({ it.dateEpochDay == new.dateEpochDay && it.mealType == new.mealType }, new)
+        }
+    }
+
+    override suspend fun getPlan(dateEpochDay: Long): MealPlanEntity? = plans.firstOrNull { it.dateEpochDay == dateEpochDay }
+
+    override suspend fun getPlanItems(dateEpochDay: Long): List<MealPlanItemEntity> =
+        items.filter { it.dateEpochDay == dateEpochDay }
+
+    override suspend fun getPlanItemsInRange(startDay: Long, endDay: Long): List<MealPlanItemEntity> =
+        items.filter { it.dateEpochDay in startDay..endDay }
+
+    override suspend fun updateLockState(dateEpochDay: Long, locked: Boolean, confirmedAt: Long?) {
+        writeCount++
+        plans.replaceAll { if (it.dateEpochDay == dateEpochDay) it.copy(isLocked = locked, confirmedAtMillis = confirmedAt) else it }
+    }
+
+    override suspend fun updateServingsForDate(dateEpochDay: Long, servings: Double) {
+        writeCount++
+        items.replaceAll { if (it.dateEpochDay == dateEpochDay) it.copy(servings = servings) else it }
+    }
+
+    override suspend fun deleteItemsByDate(dateEpochDay: Long) {
+        writeCount++
+        items.removeAll { it.dateEpochDay == dateEpochDay }
+    }
+
+    // 真库语义是 mealType LIKE :prefix；这里按前缀匹配模拟
+    override suspend fun deleteItemsByPrefix(dateEpochDay: Long, prefix: String) {
+        writeCount++
+        val prefixText = prefix.removeSuffix("%")
+        items.removeAll { it.dateEpochDay == dateEpochDay && it.mealType.startsWith(prefixText) }
+    }
+
+    override fun observePlan(dateEpochDay: Long) = emptyFlow<MealPlanEntity?>()
+    override fun observePlanItems(dateEpochDay: Long) = emptyFlow<List<MealPlanItemEntity>>()
+}
+
+class FakeRecipeDao(initial: List<RecipeWithIngredients> = emptyList()) : RecipeDao {
+    val library = initial.toMutableList()
+
+    override suspend fun getAllRecipesWithIngredients(): List<RecipeWithIngredients> = library.toList()
+
+    override suspend fun getAllIds(): List<Long> = library.map { it.recipe.id }
+    override suspend fun getMaxId(): Long? = library.maxOfOrNull { it.recipe.id }
+
+    override suspend fun insertRecipe(recipe: RecipeEntity) {
+        val existing = library.firstOrNull { it.recipe.id == recipe.id }
+        library.replaceWhere({ it.recipe.id == recipe.id }, RecipeWithIngredients(recipe, existing?.ingredients ?: emptyList()))
+    }
+
+    override suspend fun insertRecipes(recipes: List<RecipeEntity>) = recipes.forEach { insertRecipe(it) }
+
+    override suspend fun insertCrossRefs(refs: List<RecipeIngredientCrossRef>) {
+        refs.forEach { ref ->
+            val r = library.firstOrNull { it.recipe.id == ref.recipeId } ?: return@forEach
+            val kept = r.ingredients.firstOrNull { it.ref.ingredientId == ref.ingredientId }?.ingredient
+                ?: ingredient(ref.ingredientId, name = "食材${ref.ingredientId}")
+            library.replaceWhere(
+                { it.recipe.id == ref.recipeId },
+                r.copy(ingredients = r.ingredients.filterNot { it.ref.ingredientId == ref.ingredientId } +
+                    RecipeIngredientDetail(ref, kept))
+            )
+        }
+    }
+
+    override suspend fun insertRecipesMissing(recipes: List<RecipeEntity>) =
+        recipes.filter { r -> library.none { it.recipe.id == r.id } }.forEach { insertRecipe(it) }
+
+    override suspend fun insertCrossRefsMissing(refs: List<RecipeIngredientCrossRef>) {
+        refs.forEach { ref ->
+            val r = library.firstOrNull { it.recipe.id == ref.recipeId } ?: return@forEach
+            if (r.ingredients.any { it.ref.ingredientId == ref.ingredientId }) return@forEach
+            library.replaceWhere(
+                { it.recipe.id == ref.recipeId },
+                r.copy(ingredients = r.ingredients + RecipeIngredientDetail(ref, ingredient(ref.ingredientId, name = "食材${ref.ingredientId}")))
+            )
+        }
+    }
+
+    override suspend fun deleteRecipe(id: Long) {
+        library.removeAll { it.recipe.id == id }
+    }
+
+    override fun observeAllRecipesWithIngredients() = emptyFlow<List<RecipeWithIngredients>>()
+}
+
+class FakePantryDao : PantryDao {
+    val items = mutableListOf<PantryItemEntity>()
+    var writeCount = 0
+        private set
+
+    override suspend fun upsert(item: PantryItemEntity) {
+        writeCount++
+        items.replaceWhere({ it.ingredientId == item.ingredientId }, item)
+    }
+
+    override suspend fun delete(ingredientId: Long) {
+        writeCount++
+        items.removeAll { it.ingredientId == ingredientId }
+    }
+
+    override suspend fun deleteByIds(ingredientIds: List<Long>) {
+        writeCount++
+        items.removeAll { it.ingredientId in ingredientIds }
+    }
+
+    // 与真库 SQL 一致：expireAtEpochDay <= threshold 即删除
+    override suspend fun deleteExpired(thresholdEpochDay: Long): Int {
+        val expired = items.filter { it.expireAtEpochDay <= thresholdEpochDay }
+        items.removeAll(expired)
+        return expired.size
+    }
+
+    override suspend fun clearAll() {
+        writeCount++
+        items.clear()
+    }
+
+    override suspend fun getAll(): List<PantryItemEntity> = items.sortedBy { it.expireAtEpochDay }
+    override fun observeAllWithIngredient() = emptyFlow<List<PantryItemWithIngredient>>()
+}
+
+class FakeShoppingDao : ShoppingDao {
+    val items = mutableListOf<ShoppingItemEntity>()
+    var writeCount = 0
+        private set
+    val calls = mutableListOf<String>()
+
+    override suspend fun upsertAll(items: List<ShoppingItemEntity>) {
+        writeCount++
+        calls.add("upsertAll(${items.size})")
+        items.forEach { new -> this.items.replaceWhere({ it.ingredientId == new.ingredientId }, new) }
+    }
+
+    override suspend fun clearAll() {
+        writeCount++
+        calls.add("clearAll")
+        items.clear()
+    }
+
+    override suspend fun updatePurchased(ingredientId: Long, purchased: Boolean) {
+        writeCount++
+        items.replaceAll { if (it.ingredientId == ingredientId) it.copy(isPurchased = purchased) else it }
+    }
+
+    override suspend fun getPurchasedItems(): List<ShoppingItemEntity> = items.filter { it.isPurchased }
+
+    override suspend fun deletePurchasedItems() {
+        writeCount++
+        items.removeAll { it.isPurchased }
+    }
+
+    override fun observeAllWithIngredient() = emptyFlow<List<ShoppingItemWithIngredient>>()
+}
+
+class FakeIngredientDao(initial: List<IngredientEntity> = emptyList()) : IngredientDao {
+    val items = initial.toMutableList()
+
+    override suspend fun insertAll(items: List<IngredientEntity>) = items.forEach { insert(it) }
+
+    override suspend fun insert(item: IngredientEntity) {
+        this.items.replaceWhere({ it.id == item.id }, item)
+    }
+
+    override suspend fun insertMissing(items: List<IngredientEntity>) {
+        items.forEach { if (this.items.none { e -> e.id == it.id }) this.items.add(it) }
+    }
+
+    override suspend fun getMaxId(): Long? = items.maxOfOrNull { it.id }
+    override suspend fun getAll(): List<IngredientEntity> = items.sortedWith(compareBy({ it.category }, { it.name }))
+    override suspend fun getById(id: Long): IngredientEntity? = items.firstOrNull { it.id == id }
+    override suspend fun count(): Int = items.size
+    override suspend fun getAllIds(): List<Long> = items.map { it.id }
+    override fun observeAll() = emptyFlow<List<IngredientEntity>>()
+}
+
+class FakeFamilyMemberDao(initial: List<FamilyMemberEntity> = emptyList()) : FamilyMemberDao {
+    val members = initial.mapIndexed { i, m -> if (m.id == 0L) m.copy(id = i + 1L) else m }.toMutableList()
+
+    // 与真库一致：id 为 0 时自增
+    override suspend fun upsert(member: FamilyMemberEntity): Long {
+        val id = if (member.id == 0L) (members.maxOfOrNull { it.id } ?: 0L) + 1 else member.id
+        members.replaceWhere({ it.id == id }, member.copy(id = id))
+        return id
+    }
+
+    override suspend fun delete(id: Long) {
+        members.removeAll { it.id == id }
+    }
+
+    override suspend fun setActive(id: Long, active: Boolean) {
+        members.replaceAll { if (it.id == id) it.copy(isActive = active) else it }
+    }
+
+    override suspend fun getAll(): List<FamilyMemberEntity> = members.sortedBy { it.id }
+    override suspend fun getActive(): List<FamilyMemberEntity> = members.filter { it.isActive }.sortedBy { it.id }
+    override suspend fun count(): Int = members.size
+    override fun observeAll() = emptyFlow<List<FamilyMemberEntity>>()
+}
