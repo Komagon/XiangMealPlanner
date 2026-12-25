@@ -190,3 +190,8 @@ app/
 - **局域网 HTTP 版 Ollama**：受 Android 网络安全策略限制，默认仅对 `localhost` / `127.0.0.1` / `10.0.2.2` / `10.0.3.2` 放行 HTTP；真机连接局域网 Ollama 建议通过反向代理配置 HTTPS 后填入 `https://` 地址。
 - **数据库版本升级**：已开启 `exportSchema = true` 并移除破坏性迁移；后续修改 Room 实体并升级 `version`（如 `6 → 7`）时，请在 `AppDatabase.ALL_MIGRATIONS` 中编写并注册显式 `Migration`。
 - **联网与 AI 隐私**：所有家庭成员、库存与自创菜谱均保存在设备本地；AI API Key 仅在你主动点击调用时加密存储后直连你填写的接口地址，应用不设自建后端服务器。
+
+## 下载
+
+- **预览版（Preview）**：[v1.0.0-preview](https://github.com/Komagon/XiangMealPlanner/releases/tag/v1.0.0-preview) — Debug 签名的 APK，用于内部测试，功能可能不稳定，请勿用于生产环境。
+- 后续正式版发布后会在此处更新稳定版下载链接。
