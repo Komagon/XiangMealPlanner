@@ -27,7 +27,8 @@ class ProcurementEngine(
     private val pantryDao: PantryDao,
     private val ingredientDao: IngredientDao,
     private val shoppingDao: ShoppingDao,
-    private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() }
+    private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
+    private val todayProvider: () -> Long = { LocalDate.now().toEpochDay() }
 ) {
     /**
      * 汇总 [startDay, startDay + daysAhead - 1] 的食谱需求 + 按人数与控糖主食系数统一计算的主食（大米/糙米），
@@ -37,7 +38,7 @@ class ProcurementEngine(
         startDay: Long,
         daysAhead: Int,
         stapleRiceRatio: Double = 1.0,
-        todayEpochDay: Long = LocalDate.now().toEpochDay()
+        todayEpochDay: Long = todayProvider()
     ): Int {
         val endDay = startDay + (daysAhead - 1).coerceAtLeast(0)
         val planItems = mealPlanDao.getPlanItemsInRange(startDay, endDay)
@@ -138,7 +139,7 @@ class ProcurementEngine(
             val purchased = shoppingDao.getPurchasedItems()
             if (purchased.isEmpty()) return@runInTransaction
 
-            val today = LocalDate.now().toEpochDay()
+            val today = todayProvider()
             val pantryMap = pantryDao.getAll().associateBy { it.ingredientId }
             val ingredientMap = ingredientDao.getAll().associateBy { it.id }
 
