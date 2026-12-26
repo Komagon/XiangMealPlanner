@@ -75,11 +75,56 @@ class HomeSummaryRulesTest {
     }
 
     @Test
-    fun `an expiring lot with no grams left still follows the stock page expiry-date count`() {
-        val s = HomeSummaryRules.summarize(listOf(lot(1, 0.0, 0)), emptyList(), today)
-        assertEquals(1, s.expiringSoonCount)
-        // 已用完的批次不标「今天到期」，与库存页 [PantryLotRules.expiryStatus] 一致
+    fun `a lot with no grams left is not an expiry alert, same as the stock page row`() {
+        val usedUp = lot(1, 0.0, 0)
+        val s = HomeSummaryRules.summarize(listOf(usedUp), emptyList(), today)
+        // 已用完的批次不算临期、不算今天到期、不提醒（库存页行提醒与首页面板共用 isExpiringSoon）
+        assertEquals(0, s.expiringSoonCount)
         assertEquals(0, s.expiresTodayCount)
+        assertFalse(s.hasPantryAlert)
+        assertFalse(HomeSummaryRules.isExpiringSoon(usedUp.lot, today))
+        // 但已过期的空批次仍计入已过期，与原判定一致
+        val expiredUsedUp = lot(2, 0.0, -1)
+        assertEquals(1, HomeSummaryRules.summarize(listOf(expiredUsedUp), emptyList(), today).expiredCount)
+    }
+
+    @Test
+    fun `expiry flags match PantryLotRules for every boundary`() {
+        val cases = listOf(
+            lot(1, 100.0, -1),
+            lot(2, 100.0, 0),
+            lot(3, 100.0, 1),
+            lot(4, 100.0, 2),
+            lot(5, 100.0, 3),
+            lot(6, 0.0, 0),
+            lot(7, 0.0, 2),
+            lot(8, 0.0, -2)
+        )
+        val s = HomeSummaryRules.summarize(cases, emptyList(), today)
+        assertEquals(cases.count { PantryLotRules.isAvailable(it.lot, today) && it.lot.expireAtEpochDay - today <= 2 }, s.expiringSoonCount)
+        assertEquals(cases.count { PantryLotRules.expiryStatus(it.lot, today) == LotExpiryStatus.EXPIRES_TODAY }, s.expiresTodayCount)
+        assertEquals(cases.count { PantryLotRules.expiryStatus(it.lot, today) == LotExpiryStatus.EXPIRED }, s.expiredCount)
+        // 今天到期且仍有剩余的批次，必然也被算作临期
+        assertTrue(s.expiringSoonCount >= s.expiresTodayCount)
+    }
+
+    @Test
+    fun `pending shopping count is the same function used by home badge and shopping page`() {
+        val rows = listOf(shop(28, purchased = false), shop(29, purchased = true), shop(30, purchased = false))
+        assertEquals(2, HomeSummaryRules.pendingShoppingCount(rows))
+        assertEquals(HomeSummaryRules.pendingShoppingCount(rows), HomeSummaryRules.summarize(emptyList(), rows, today).pendingShoppingCount)
+    }
+
+    @Test
+    fun `tomorrow restock hints drive the home panel count with the same list as the shopping page`() {
+        val hints = listOf(
+            TomorrowRestockHint(21L, requiredFromTomorrowGrams = 200.0, availableFromTomorrowGrams = 100.0, shortfallGrams = 100.0, suggestedBuyGrams = 100.0),
+            TomorrowRestockHint(22L, requiredFromTomorrowGrams = 80.0, availableFromTomorrowGrams = 30.0, shortfallGrams = 50.0, suggestedBuyGrams = 50.0)
+        )
+        val s = HomeSummaryRules.summarize(emptyList(), emptyList(), today, restockHints = hints)
+        assertEquals(hints.size, s.tomorrowRestockCount)
+        assertTrue(s.hasTomorrowRestock)
+        assertEquals(0, HomeSummaryRules.summarize(emptyList(), emptyList(), today).tomorrowRestockCount)
     }
 
     @Test

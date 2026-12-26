@@ -13,6 +13,7 @@ import com.xiangmeal.planner.data.local.entity.PantryLotEntity
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
+import com.xiangmeal.planner.domain.HomeSummaryRules
 import com.xiangmeal.planner.domain.ProcurementEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -145,4 +146,29 @@ class ProcurementRebuildTest {
         assertTrue(failed.isFailure)
         assertEquals(before, rows().map { it.shoppingItem.ingredientId to it.shoppingItem.toBuyGrams })
     }
+
+    @Test
+    fun homeTaskSummaryUsesTheSameRowsAndHintsAsTheShoppingPage() = runBlocking {
+        val engine = engine()
+        // 今天到期 150 克（今天可用，明天不可用），明天菜单需 200 克 → 明天需补买 150 克
+        db.pantryDao().insert(
+            PantryLotEntity(ingredientId = 21L, gramsAvailable = 150.0, updatedAtEpochDay = today, expireAtEpochDay = today)
+        )
+        engine.rebuildShoppingList(useDay, 1)
+        db.shoppingDao().updatePurchased(21L, true)
+        val shopping = rows()
+        val pantry = db.pantryDao().observeAllWithIngredient().first()
+        val hints = engine.computeTomorrowRestockHints(startDay = useDay, daysAhead = 1, todayEpochDay = today)
+
+        assertEquals(1, hints.size)
+        assertEquals(200.0, hints.single().suggestedBuyGrams, 0.0)
+        // 首页面板、采购页指标、底部角标共用一个计数函数
+        assertEquals(shopping.count { !it.shoppingItem.isPurchased }, HomeSummaryRules.pendingShoppingCount(shopping))
+        val summary = HomeSummaryRules.summarize(pantry, shopping, today, hints)
+        assertEquals(0, summary.pendingShoppingCount)
+        assertEquals(1, summary.tomorrowRestockCount)
+        assertEquals(1, summary.expiringSoonCount)
+        assertEquals(1, summary.expiresTodayCount)
+    }
+
 }

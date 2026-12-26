@@ -379,7 +379,8 @@ fun PantryScreen(
                 val daysLeft = row.lot.expireAtEpochDay - today
                 val expiryStatus = PantryLotRules.expiryStatus(row.lot, today)
                 val expireText = ExpiryLabels.lotLabel(expiryStatus, daysLeft)
-                val expireWarning = daysLeft <= 2 || expiryStatus != LotExpiryStatus.FRESH
+                // 临期/过期提醒与首页「今日任务」、库存页指标同一口径（临期只算仍有剩余的批次）
+                val expireWarning = HomeSummaryRules.isExpiringSoon(row.lot, today) || expiryStatus == LotExpiryStatus.EXPIRED
                 val expiresToday = ExpiryLabels.isUrgent(expiryStatus)
 
                 SwissPanel(
