@@ -112,4 +112,43 @@ class PantryLotRulesTest {
         assertEquals(5.0, plan.updatedLots.single().gramsAvailable, 1e-9)
         assertEquals(9L, plan.updatedLots.single().id)
     }
+
+    // ---------- 今天到期未用完的标注 ----------
+
+    @Test
+    fun `a lot expiring today with grams left is marked as expiring today`() {
+        val lot = lot(1, grams = 80.0, expireInDays = 0)
+        assertEquals(LotExpiryStatus.EXPIRES_TODAY, PantryLotRules.expiryStatus(lot, today))
+    }
+
+    @Test
+    fun `a lot expiring today that is used up is not marked`() {
+        val lot = lot(1, grams = 0.0, expireInDays = 0)
+        assertEquals(LotExpiryStatus.FRESH, PantryLotRules.expiryStatus(lot, today))
+    }
+
+    @Test
+    fun `a lot expiring tomorrow is not marked as expiring today`() {
+        val lot = lot(1, grams = 80.0, expireInDays = 1)
+        assertEquals(LotExpiryStatus.FRESH, PantryLotRules.expiryStatus(lot, today))
+    }
+
+    @Test
+    fun `an expired lot keeps the expired status and is never marked as expiring today`() {
+        val lot = lot(1, grams = 80.0, expireInDays = -1)
+        assertEquals(LotExpiryStatus.EXPIRED, PantryLotRules.expiryStatus(lot, today))
+    }
+
+    @Test
+    fun `stock summary counts only grams of lots expiring today and still counts them as available`() {
+        val lots = listOf(
+            lot(1, grams = 80.0, expireInDays = 0),
+            lot(2, grams = 200.0, expireInDays = 4),
+            lot(3, grams = 50.0, expireInDays = -2)
+        )
+        val stock = PantryLotRules.aggregate(lots, today).getValue(21L)
+        assertEquals(280.0, stock.gramsAvailable, 1e-9)
+        assertEquals(80.0, stock.expiresTodayGrams, 1e-9)
+        assertEquals(50.0, stock.expiredGrams, 1e-9)
+    }
 }

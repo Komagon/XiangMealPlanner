@@ -117,6 +117,12 @@ class ProcurementEngine(
             } else {
                 ""
             }
+            // 今天到期但还有剩余的库存：今天仍算可用，明天起不能再抵扣，提醒尽快用掉或补买
+            val expiresTodayNote = if (pantryStock != null && pantryStock.expiresTodayGrams > 0.0) {
+                " · 库内 ${pantryStock.expiresTodayGrams.toInt()}${ingredient.unitLabel}今天到期，今天仍可抵扣，明天起不能抵扣，请尽快用掉或补买"
+            } else {
+                ""
+            }
 
             shoppingItems.add(
                 ShoppingItemEntity(
@@ -124,7 +130,7 @@ class ProcurementEngine(
                     requiredGrams = requiredGrams,
                     availableGrams = available,
                     toBuyGrams = suggestedBuy,
-                    priorityNote = baseNote + expiredNote,
+                    priorityNote = baseNote + expiredNote + expiresTodayNote,
                     isPurchased = ingredientId in previousPurchased
                 )
             )

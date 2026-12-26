@@ -12,8 +12,13 @@ data class PantryStock(
     val expiredGrams: Double,
     /** 未过期批次里最近的到期日；没有未过期批次时为 [Long.MAX_VALUE] */
     val expireAtEpochDay: Long,
-    val updatedAtEpochDay: Long
+    val updatedAtEpochDay: Long,
+    /** 今天到期且仍有剩余的批次克数：今天仍算可用，明天起不能再抵扣 */
+    val expiresTodayGrams: Double = 0.0
 )
+
+/** 批次的到期状态。今天到期且还有剩余的批次单独标出，提醒今天用掉或补买；已过期的不标成今天到期 */
+enum class LotExpiryStatus { EXPIRED, EXPIRES_TODAY, FRESH }
 
 /** 先到期先使用（FEFO）的扣减计划：改动的批次（到期日不变）与被扣空的批次 */
 data class FefoPlan(
@@ -32,6 +37,16 @@ object PantryLotRules {
     fun isAvailable(lot: PantryLotEntity, todayEpochDay: Long): Boolean =
         lot.gramsAvailable > EPSILON && !isExpired(lot, todayEpochDay)
 
+    /**
+     * 到期标注口径：到期日早于今天 = 已过期（原有展示不变）；
+     * 到期日等于今天且仍有剩余 = 今天到期；到期日等于今天但已用完、或今天之后到期 = 不标注。
+     */
+    fun expiryStatus(lot: PantryLotEntity, todayEpochDay: Long): LotExpiryStatus = when {
+        isExpired(lot, todayEpochDay) -> LotExpiryStatus.EXPIRED
+        lot.expireAtEpochDay == todayEpochDay && lot.gramsAvailable > EPSILON -> LotExpiryStatus.EXPIRES_TODAY
+        else -> LotExpiryStatus.FRESH
+    }
+
     /** 某种食材的可用批次，按到期日从近到远（同到期日按批次 id 稳定排序） */
     fun availableLots(lots: List<PantryLotEntity>, ingredientId: Long, todayEpochDay: Long): List<PantryLotEntity> =
         lots.filter { it.ingredientId == ingredientId && isAvailable(it, todayEpochDay) }
@@ -49,7 +64,9 @@ object PantryLotRules {
                     gramsAvailable = fresh.sumOf { it.gramsAvailable },
                     expiredGrams = expired.sumOf { it.gramsAvailable },
                     expireAtEpochDay = fresh.minOfOrNull { it.expireAtEpochDay } ?: Long.MAX_VALUE,
-                    updatedAtEpochDay = sameIngredient.maxOf { it.updatedAtEpochDay }
+                    updatedAtEpochDay = sameIngredient.maxOf { it.updatedAtEpochDay },
+                    expiresTodayGrams = fresh.filter { expiryStatus(it, todayEpochDay) == LotExpiryStatus.EXPIRES_TODAY }
+                        .sumOf { it.gramsAvailable }
                 )
             }
     }

@@ -254,6 +254,28 @@ class ProcurementEngineTest {
     }
 
     @Test
+    fun `stock expiring today is deducted and the shopping row reminds the user it stops counting tomorrow`() = runTest {
+        // 需求 200（清炒芹菜 ×2 人）、今天到期 150 → 仍抵扣 150，待买 50；备注提醒今天到期
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101)
+        pantryDao.items += pantry(CELERY, grams = 150.0, expireInDays = 0, today = FIXTURE_TODAY)
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        val row = item(CELERY)
+        assertEquals(150.0, row.availableGrams, 1e-9)
+        assertEquals(50.0, row.toBuyGrams, 1e-9)
+        assertTrue(row.priorityNote.contains("150克今天到期"))
+        assertTrue(row.priorityNote.contains("明天起不能抵扣"))
+        assertFalse(row.priorityNote.contains("已过期"))
+    }
+
+    @Test
+    fun `stock expiring tomorrow does not get the expires-today reminder`() = runTest {
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101)
+        pantryDao.items += pantry(CELERY, grams = 150.0, expireInDays = 1, today = FIXTURE_TODAY)
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertFalse(item(CELERY).priorityNote.contains("今天到期"))
+    }
+
+    @Test
     fun `stock expiring today should be treated the same way as deleteExpired does`() = runTest {
         planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101)
         pantryDao.items += pantry(CELERY, grams = 150.0, expireInDays = 0, today = FIXTURE_TODAY)
