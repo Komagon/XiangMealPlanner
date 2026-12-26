@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.preferences.MealComboPreset
+import com.xiangmeal.planner.domain.AiRecipeValidator
 import com.xiangmeal.planner.domain.MealSlotRules
 import com.xiangmeal.planner.domain.NutritionCalculator
 import com.xiangmeal.planner.domain.SolarTermHelper
@@ -156,13 +157,18 @@ fun MealPlanScreen(viewModel: MainViewModel) {
         item {
             val aiLoading by viewModel.aiLoading.collectAsState()
             val aiSuggestions by viewModel.aiRecipeSuggestions.collectAsState()
+            val profile by viewModel.userProfile.collectAsState()
+            val libraryIngredients by viewModel.allIngredients.collectAsState()
             AiRecipeAssistantCard(
                 aiLoading = aiLoading,
                 suggestions = aiSuggestions,
                 planTabLabel = state.selectedTab.label,
                 onRequest = { req -> viewModel.requestAiRecipeRecommendations(req) },
                 onAdopt = { sug, assign, confirmed -> viewModel.adoptAiRecipe(sug, assign, confirmed) },
-                onClear = { viewModel.clearAiRecipeSuggestions() }
+                onClear = { viewModel.clearAiRecipeSuggestions() },
+                avoidTokens = AiRecipeValidator.parseAvoidTokens(profile.avoidIngredients),
+                householdMaxSpice = household.effectiveSpiceLevel.coerceIn(0, 3),
+                existingIngredientNames = libraryIngredients.map { it.name }
             )
         }
 
