@@ -1085,7 +1085,7 @@ class MainViewModel(
             val updated = NutritionFillRules.apply(
                 entity, values, input.source, input.reference, System.currentTimeMillis(), input.sourceTag
             )
-            dao.insert(updated)
+            dao.update(updated)
             _statusMessage.value = "已补全「${entity.name}」的营养信息（来源：${input.source.trim()}，标记：${updated.nutritionSourceTag}）"
         }
     }
