@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.xiangmeal.planner.domain.HomeSummaryRules
 import com.xiangmeal.planner.ui.screens.MealPlanScreen
 import com.xiangmeal.planner.ui.screens.PantryScreen
 import com.xiangmeal.planner.ui.screens.ProfileSettingsScreen
@@ -65,7 +66,8 @@ fun MainScreen(viewModel: MainViewModel) {
     val statusMessage by viewModel.statusMessage.collectAsState()
     val shoppingItems by viewModel.shoppingItems.collectAsState()
     val pendingShoppingCount = remember(shoppingItems) {
-        shoppingItems.count { !it.shoppingItem.isPurchased }
+        // 与首页面板、采购页同一口径
+        HomeSummaryRules.pendingShoppingCount(shoppingItems)
     }
     val snackbarHostState = remember { SnackbarHostState() }
 

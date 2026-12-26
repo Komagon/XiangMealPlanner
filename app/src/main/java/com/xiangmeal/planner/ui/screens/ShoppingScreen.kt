@@ -50,6 +50,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.xiangmeal.planner.data.local.entity.IngredientEntity
+import com.xiangmeal.planner.domain.HomeSummaryRules
+import com.xiangmeal.planner.domain.TomorrowRestockHint
 import com.xiangmeal.planner.ui.ShareHelper
 import com.xiangmeal.planner.ui.theme.SwissMetric
 import com.xiangmeal.planner.ui.theme.SwissMetricStrip
@@ -71,7 +74,8 @@ fun ShoppingScreen(viewModel: MainViewModel) {
     val ingredientMap = remember(allIngredients) { allIngredients.associateBy { it.id } }
 
     val grouped = remember(items) { items.groupBy { it.ingredient.category } }
-    val pendingCount = remember(items) { items.count { !it.shoppingItem.isPurchased } }
+    // 与首页「今日任务」面板、底部采购角标同一口径（HomeSummaryRules.pendingShoppingCount）
+    val pendingCount = remember(items) { HomeSummaryRules.pendingShoppingCount(items) }
     val purchasedCount = remember(items) { items.count { it.shoppingItem.isPurchased } }
     val completionTarget = if (items.isEmpty()) 0f else purchasedCount.toFloat() / items.size.toFloat()
     val animatedCompletion by animateFloatAsState(
@@ -97,6 +101,14 @@ fun ShoppingScreen(viewModel: MainViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            // 「明天需补买」放在页面顶部、指标条之前，先看到再联系采购（行内容与取整规则不变）
+            if (restockHints.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                TomorrowRestockHintPanel(
+                    restockHints = restockHints,
+                    ingredientMap = ingredientMap
+                )
+            }
             Spacer(modifier = Modifier.height(12.dp))
             SwissMetricStrip(
                 metrics = listOf(
@@ -271,43 +283,6 @@ fun ShoppingScreen(viewModel: MainViewModel) {
             }
         }
 
-        // 提示行：今天到期、今天仍算可用，但不够覆盖明天及以后菜单需求的食材
-        if (restockHints.isNotEmpty()) {
-            item {
-                SwissPanel(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    borderColor = MaterialTheme.colorScheme.error
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "明天需补买",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Text(
-                            text = "以下食材今天到期、今天仍可使用，但不够覆盖明天及以后的菜单需求：",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        restockHints.forEach { hint ->
-                            val ingredient = ingredientMap[hint.ingredientId]
-                            val name = ingredient?.name ?: "食材 ${hint.ingredientId}"
-                            val unit = ingredient?.unitLabel ?: "克"
-                            Text(
-                                text = "· $name 建议补买 ${hint.suggestedBuyGrams.toInt()}$unit" +
-                                    "（明天起需 ${hint.requiredFromTomorrowGrams.toInt()}$unit，明天起可用 ${hint.availableFromTomorrowGrams.toInt()}$unit）",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         if (items.isEmpty()) {
             item {
                 SwissPanel(
@@ -437,6 +412,45 @@ fun ShoppingScreen(viewModel: MainViewModel) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** 采购页顶部提示：「明天需补买」——今天到期、今天仍算可用，但不够覆盖明天及以后菜单需求的食材 */
+@Composable
+private fun TomorrowRestockHintPanel(
+    restockHints: List<TomorrowRestockHint>,
+    ingredientMap: Map<Long, IngredientEntity>
+) {
+    SwissPanel(
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+        borderColor = MaterialTheme.colorScheme.error
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "明天需补买",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.error
+            )
+            Text(
+                text = "以下食材今天到期、今天仍可使用，但不够覆盖明天及以后的菜单需求：",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            restockHints.forEach { hint ->
+                val ingredient = ingredientMap[hint.ingredientId]
+                val name = ingredient?.name ?: "食材 ${hint.ingredientId}"
+                val unit = ingredient?.unitLabel ?: "克"
+                Text(
+                    text = "· $name 建议补买 ${hint.suggestedBuyGrams.toInt()}$unit" +
+                        "（明天起需 ${hint.requiredFromTomorrowGrams.toInt()}$unit，明天起可用 ${hint.availableFromTomorrowGrams.toInt()}$unit）",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
     }

@@ -177,9 +177,10 @@ fun MealPlanScreen(
         item {
             val pantryLots by viewModel.pantryItems.collectAsState()
             val shoppingRows by viewModel.shoppingItems.collectAsState()
+            val restockHints by viewModel.tomorrowRestockHints.collectAsState()
             val today = remember { LocalDate.now().toEpochDay() }
-            val taskSummary = remember(pantryLots, shoppingRows, today) {
-                HomeSummaryRules.summarize(pantryLots, shoppingRows, today)
+            val taskSummary = remember(pantryLots, shoppingRows, today, restockHints) {
+                HomeSummaryRules.summarize(pantryLots, shoppingRows, today, restockHints)
             }
             TodayTaskPanel(
                 summary = taskSummary,
@@ -959,6 +960,26 @@ private fun TodayTaskPanel(
                     color = if (summary.hasShoppingTask) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (summary.hasShoppingTask) {
+                    Text(
+                        text = "去采购 →",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            if (summary.hasTomorrowRestock) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenShopping),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "明天需补买 ${summary.tomorrowRestockCount} 样（今天到期，不够明天用）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
                     Text(
                         text = "去采购 →",
                         style = MaterialTheme.typography.labelMedium,
