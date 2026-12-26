@@ -22,7 +22,12 @@ import com.xiangmeal.planner.data.preferences.UserProfile
 import com.xiangmeal.planner.data.remote.ImportedRecipeDraft
 import com.xiangmeal.planner.data.remote.RecipeWebImporter
 import com.xiangmeal.planner.di.AppContainer
+import com.xiangmeal.planner.domain.GenerationStatus
+import com.xiangmeal.planner.domain.HardConstraintReport
 import com.xiangmeal.planner.domain.HouseholdNutritionTarget
+import com.xiangmeal.planner.domain.MealGenerationOutcome
+import com.xiangmeal.planner.domain.MealSlotRules
+
 import com.xiangmeal.planner.domain.NutritionCalculator
 import com.xiangmeal.planner.domain.SolarTermHelper
 import com.xiangmeal.planner.domain.SolarTermInfo
@@ -69,7 +74,9 @@ data class DailyPlanUiState(
     val totalFat: Double = 0.0,
     val totalSodiumMg: Double = 0.0,
     /** 当日菜单里有食材营养未知，合计只是已知部分，界面必须提示「含未知数据」 */
-    val hasUnknownNutrition: Boolean = false
+    val hasUnknownNutrition: Boolean = false,
+    /** 搭配里应有、但当前没有菜品的槽位（通常是忌口/辣度上限下没有候选菜），界面要说明原因 */
+    val missingSlots: List<String> = emptyList()
 )
 
 class MainViewModel(
@@ -204,7 +211,9 @@ class MainViewModel(
                 totalCarbs = sumCarbs,
                 totalFat = sumFat,
                 totalSodiumMg = sumSodium,
-                hasUnknownNutrition = hasUnknownNutrition
+                hasUnknownNutrition = hasUnknownNutrition,
+                missingSlots = if (plan == null) emptyList() else MealSlotRules.expectedSlotsForDay(profile)
+                    .filterNot { expected -> resolved.any { it.slotKey == expected } }
             )
         }
     }
@@ -243,14 +252,14 @@ class MainViewModel(
             val updated = if (baseMeal == "LUNCH") current.copy(lunchCombo = combo) else current.copy(dinnerCombo = combo)
             container.userPreferences.saveProfile(updated)
             val epochDay = LocalDate.now().plusDays(_selectedDayTab.value.offsetDays).toEpochDay()
-            val changed = container.mealPlanGenerator.regenerateMealCombo(epochDay, baseMeal, combo, updated)
-            if (!changed) {
-                _statusMessage.value = "当前食谱已锁定，请先解锁后再调整"
+            val outcome = container.mealPlanGenerator.regenerateMealComboDetailed(epochDay, baseMeal, combo, updated)
+            if (!outcome.written) {
+                _statusMessage.value = generationFailureMessage(outcome, "当前食谱", "调整搭配")
                 return@launch
             }
             rebuildShoppingList()
             val label = if (baseMeal == "LUNCH") "午餐" else "晚餐"
-            _statusMessage.value = "${label}已切换为「${combo.label}」，采购清单已更新"
+            _statusMessage.value = "${label}已切换为「${combo.label}」，采购清单已更新" + emptySlotNotice(outcome)
         }
     }
 
@@ -265,13 +274,13 @@ class MainViewModel(
             )
             container.userPreferences.saveProfile(updated)
             val epochDay = LocalDate.now().plusDays(_selectedDayTab.value.offsetDays).toEpochDay()
-            val changed = container.mealPlanGenerator.generateForDate(epochDay, updated, forceRegenerate = true)
-            if (!changed) {
-                _statusMessage.value = "当前食谱已锁定，请先解锁后再调整"
+            val outcome = container.mealPlanGenerator.generateForDateDetailed(epochDay, updated, forceRegenerate = true)
+            if (!outcome.written) {
+                _statusMessage.value = generationFailureMessage(outcome, _selectedDayTab.value.label, "调整")
                 return@launch
             }
             rebuildShoppingList()
-            _statusMessage.value = "已按人数与成员饮食特征切换为：午「${updated.lunchCombo.label}」/ 晚「${updated.dinnerCombo.label}」"
+            _statusMessage.value = "已按人数与成员饮食特征切换为：午「${updated.lunchCombo.label}」/ 晚「${updated.dinnerCombo.label}」" + emptySlotNotice(outcome)
         }
     }
 
@@ -279,13 +288,13 @@ class MainViewModel(
         viewModelScope.launch {
             val tab = _selectedDayTab.value
             val epochDay = LocalDate.now().plusDays(tab.offsetDays).toEpochDay()
-            val changed = container.mealPlanGenerator.generateForDate(epochDay, userProfile.first(), forceRegenerate = true)
-            if (!changed) {
-                _statusMessage.value = "${tab.label}已锁定，请先解锁后再重新生成"
+            val outcome = container.mealPlanGenerator.generateForDateDetailed(epochDay, userProfile.first(), forceRegenerate = true)
+            if (!outcome.written) {
+                _statusMessage.value = generationFailureMessage(outcome, tab.label, "重新生成")
                 return@launch
             }
             rebuildShoppingList()
-            _statusMessage.value = "已按当前节气、搭配与人数重新生成${tab.label}"
+            _statusMessage.value = "已按当前节气、搭配与人数重新生成${tab.label}" + emptySlotNotice(outcome)
         }
     }
 
@@ -573,20 +582,12 @@ class MainViewModel(
                 _unmatchedPantryNames.value = _unmatchedPantryNames.value.filterNot { it in matchedNames }
             }
 
-            if (assignToCurrentPlan) {
-                val tab = _selectedDayTab.value
-                val epochDay = LocalDate.now().plusDays(tab.offsetDays).toEpochDay()
-                val slotKey = resolveSlotKey(mealType, dishRole)
-                container.mealPlanGenerator.selectSpecificMeal(
-                    dateEpochDay = epochDay,
-                    slotKey = slotKey,
-                    recipeId = nextId,
-                    fallbackProfile = userProfile.first()
-                )
-            }
+            val assignNotice = if (assignToCurrentPlan) {
+                addDishToPlanWithoutOverwrite(nextId, mealType, dishRole, cleanedName)
+            } else null
             rebuildShoppingList()
             _statusMessage.value = if (assignToCurrentPlan) {
-                "已保存「$cleanedName」并加入${_selectedDayTab.value.label}"
+                assignNotice ?: "已保存「$cleanedName」并加入${_selectedDayTab.value.label}"
             } else {
                 "已保存「$cleanedName」到本地菜谱库"
             }
@@ -677,21 +678,13 @@ class MainViewModel(
                 recipeDao.insertCrossRefs(resolvedRefs)
             }
 
-            if (assignToCurrentPlan) {
-                val tab = _selectedDayTab.value
-                val epochDay = LocalDate.now().plusDays(tab.offsetDays).toEpochDay()
-                val slotKey = resolveSlotKey(mealType, dishRole)
-                container.mealPlanGenerator.selectSpecificMeal(
-                    dateEpochDay = epochDay,
-                    slotKey = slotKey,
-                    recipeId = nextRecipeId,
-                    fallbackProfile = userProfile.first()
-                )
-            }
+            val assignNotice = if (assignToCurrentPlan) {
+                addDishToPlanWithoutOverwrite(nextRecipeId, mealType, dishRole, cleanedName)
+            } else null
 
             rebuildShoppingList()
             _statusMessage.value = if (assignToCurrentPlan) {
-                "已新增「$cleanedName」并加入${_selectedDayTab.value.label}"
+                assignNotice ?: "已新增「$cleanedName」并加入${_selectedDayTab.value.label}"
             } else {
                 "已新增「$cleanedName」到食谱名单"
             }
@@ -711,7 +704,7 @@ class MainViewModel(
         viewModelScope.launch {
             container.database.familyMemberDao().upsert(member)
             syncServingsAcrossUpcomingPlans()
-            _statusMessage.value = "已保存成员「${member.name}」，人数与采购量已同步"
+            _statusMessage.value = "已保存成员「${member.name}」，人数与采购量已同步" + enforcementNotice(lastConstraintReport)
         }
     }
 
@@ -719,7 +712,8 @@ class MainViewModel(
         viewModelScope.launch {
             container.database.familyMemberDao().setActive(member.id, active)
             syncServingsAcrossUpcomingPlans()
-            _statusMessage.value = if (active) "已将「${member.name}」加入本次就餐计划" else "已暂停「${member.name}」参与本次就餐"
+            _statusMessage.value = (if (active) "已将「${member.name}」加入本次就餐计划" else "已暂停「${member.name}」参与本次就餐") +
+                enforcementNotice(lastConstraintReport)
         }
     }
 
@@ -727,7 +721,7 @@ class MainViewModel(
         viewModelScope.launch {
             container.database.familyMemberDao().delete(member.id)
             syncServingsAcrossUpcomingPlans()
-            _statusMessage.value = "已移除成员「${member.name}」"
+            _statusMessage.value = "已移除成员「${member.name}」" + enforcementNotice(lastConstraintReport)
         }
     }
 
@@ -739,7 +733,55 @@ class MainViewModel(
         for (offset in 0L..3L) {
             container.database.mealPlanDao().updateServingsForDate(today + offset, household.servingMultiplier)
         }
+        // 成员的辣度上限 / 特殊需求变了，已有菜单里不合规的菜也要处理
+        lastConstraintReport = enforceHardConstraintsOnUpcomingPlans(profile)
         rebuildShoppingList()
+    }
+
+    /** 最近一次成员/忌口变化触发的硬约束处理结果，供调用方拼提示用 */
+    private var lastConstraintReport: HardConstraintReport = HardConstraintReport()
+
+    /**
+     * 让今天起 4 天的已有菜单继续满足忌口/辣度硬约束（不合规的菜换成合规菜，换不到就移出；已锁定日期只报告不改）。
+     */
+    private suspend fun enforceHardConstraintsOnUpcomingPlans(profile: UserProfile): HardConstraintReport {
+        val today = LocalDate.now().toEpochDay()
+        var merged = HardConstraintReport()
+        for (offset in 0L..3L) {
+            val report = container.mealPlanGenerator.enforceHardConstraints(today + offset, profile)
+            merged = HardConstraintReport(
+                lockedViolations = merged.lockedViolations + report.lockedViolations,
+                replacedSlots = merged.replacedSlots + report.replacedSlots,
+                removedSlots = merged.removedSlots + report.removedSlots
+            )
+        }
+        return merged
+    }
+
+    private fun enforcementNotice(report: HardConstraintReport?): String {
+        if (report == null || (!report.hasAction && report.lockedViolations.isEmpty())) return ""
+        val parts = mutableListOf<String>()
+        if (report.replacedSlots.isNotEmpty()) parts += "已把 ${report.replacedSlots.size} 道含忌口食材或超过辣度上限的菜换成合规菜"
+        if (report.removedSlots.isNotEmpty()) {
+            parts += report.removedSlots.joinToString("、") { MealSlotRules.slotLabel(it) } + "没有合规替代菜，已移出菜单，请手动选菜"
+        }
+        if (report.lockedViolations.isNotEmpty()) {
+            parts += "已锁定的日期里仍有 ${report.lockedViolations.size} 道不合规的菜，解锁后重新生成即可"
+        }
+        return "；" + parts.joinToString("，")
+    }
+
+    /** 把因忌口/辣度上限留空的槽位转成原因说明；没有留空返回空字符串 */
+    private fun emptySlotNotice(outcome: MealGenerationOutcome): String =
+        if (outcome.emptySlots.isEmpty()) "" else emptySlotNotice(outcome.emptySlots)
+
+    private fun emptySlotNotice(emptySlots: List<String>): String =
+        "；${emptySlots.joinToString("、") { MealSlotRules.slotLabel(it) }}没有符合忌口/辣度上限的候选菜，已留空，可放宽饮食偏好或手动选菜"
+
+    private fun generationFailureMessage(outcome: MealGenerationOutcome, subject: String, verb: String): String = when (outcome.status) {
+        GenerationStatus.BLOCKED_BY_LOCK -> "$subject 已锁定，请先解锁后再$verb"
+        GenerationStatus.LIBRARY_EMPTY -> "菜谱库为空，无法$verb，请先导入或添加菜谱"
+        else -> "未能$verb$subject"
     }
 
     fun savePersonalPreferences(
@@ -756,15 +798,24 @@ class MainViewModel(
             )
             container.userPreferences.saveProfile(updated)
             if (regenerateCurrent) {
-                val epochDay = LocalDate.now().plusDays(_selectedDayTab.value.offsetDays).toEpochDay()
-                container.mealPlanGenerator.generateForDate(epochDay, updated, forceRegenerate = true)
+                val tab = _selectedDayTab.value
+                val epochDay = LocalDate.now().plusDays(tab.offsetDays).toEpochDay()
+                val outcome = container.mealPlanGenerator.generateForDateDetailed(epochDay, updated, forceRegenerate = true)
+                if (outcome.written) {
+                    rebuildShoppingList()
+                    _statusMessage.value = "已保存个性化饮食偏好，并重新排好${tab.label}" + emptySlotNotice(outcome)
+                    return@launch
+                }
+                // 当前日已锁定（或菜谱库为空）不能重新生成，其余日期的已有菜单仍要满足新的忌口/辣度
+                val report = enforceHardConstraintsOnUpcomingPlans(updated)
                 rebuildShoppingList()
+                _statusMessage.value = "已保存个性化饮食偏好。${generationFailureMessage(outcome, tab.label, "重新生成")}" +
+                    enforcementNotice(report)
+                return@launch
             }
-            _statusMessage.value = if (regenerateCurrent) {
-                "已保存个性化饮食偏好，并重新排好${_selectedDayTab.value.label}"
-            } else {
-                "已保存个性化饮食偏好，下次排菜将自动生效"
-            }
+            val report = enforceHardConstraintsOnUpcomingPlans(updated)
+            rebuildShoppingList()
+            _statusMessage.value = "已保存个性化饮食偏好" + enforcementNotice(report) + "，下次排菜将自动生效"
         }
     }
 
@@ -779,9 +830,10 @@ class MainViewModel(
                 enabled = defaults.reminderEnabled
             )
             val epochDay = LocalDate.now().plusDays(_selectedDayTab.value.offsetDays).toEpochDay()
-            container.mealPlanGenerator.generateForDate(epochDay, defaults, forceRegenerate = true)
+            val outcome = container.mealPlanGenerator.generateForDateDetailed(epochDay, defaults, forceRegenerate = true)
             rebuildShoppingList()
-            _statusMessage.value = "已恢复默认设置（自创菜谱、冰箱库存与 AI 接口配置已保留）"
+            _statusMessage.value = "已恢复默认设置（自创菜谱、冰箱库存与 AI 接口配置已保留）" +
+                if (outcome.written) emptySlotNotice(outcome) else "；${generationFailureMessage(outcome, _selectedDayTab.value.label, "重新生成")}"
         }
     }
 
@@ -1103,10 +1155,33 @@ class MainViewModel(
         _importedRecipeDraft.value = null
     }
 
-    private fun resolveSlotKey(mealType: String, dishRole: String): String = when {
-        mealType == "BREAKFAST" -> "BREAKFAST"
-        dishRole == "SOUP" -> "${mealType}_SOUP"
-        else -> "${mealType}_1"
+    /**
+     * 把新菜（自创 / 联网 / AI 推荐）加入当前菜单但不覆盖已有菜品：
+     * - 汤类占用该餐的汤位，原来的汤被替换并在提示里说明
+     * - 其他菜落到该餐第一个空位，没有空位就顺延加一道
+     * - 早餐位已有菜时，非汤菜改为加入午餐第一个空位，原早餐保留
+     * 菜单已锁定时不写入，返回锁定提示。
+     */
+    private suspend fun addDishToPlanWithoutOverwrite(recipeId: Long, mealType: String, dishRole: String, recipeName: String): String {
+        val tab = _selectedDayTab.value
+        val epochDay = LocalDate.now().plusDays(tab.offsetDays).toEpochDay()
+        val existing = container.database.mealPlanDao().getPlanItems(epochDay)
+        val effectiveMeal = if (mealType == "DINNER") "DINNER" else if (mealType == "LUNCH") "LUNCH" else "BREAKFAST"
+        val targetMeal = if (effectiveMeal == "BREAKFAST" && dishRole != "SOUP" && existing.any { it.mealType == "BREAKFAST" }) "LUNCH" else effectiveMeal
+        val slotKey = MealSlotRules.resolveAppendSlot(existing.map { it.mealType }, targetMeal, dishRole)
+        val replacedName = if (slotKey.endsWith("_SOUP")) {
+            existing.firstOrNull { it.mealType == slotKey }
+                ?.let { item -> container.database.recipeDao().getRecipeName(item.recipeId) }
+        } else null
+        val written = container.mealPlanGenerator.selectSpecificMeal(epochDay, slotKey, recipeId, userProfile.first())
+        if (!written) return "已保存「$recipeName」，但${tab.label}已锁定，未能加入菜单，请解锁后再加入"
+        val where = MealSlotRules.slotLabel(slotKey)
+        val movedNote = if (targetMeal != effectiveMeal) "（早餐位已有菜，未覆盖，改为加入午餐）" else ""
+        return if (replacedName != null) {
+            "已保存「$recipeName」并替换了$where「$replacedName」，原汤不再保留"
+        } else {
+            "已保存「$recipeName」并加入$where$movedNote"
+        }
     }
 
     fun clearStatusMessage() {
