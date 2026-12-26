@@ -264,6 +264,13 @@ fun MealPlanScreen(viewModel: MainViewModel) {
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (state.hasUnknownNutrition) {
+                        Text(
+                            text = "含未知数据：菜单中有食材营养未知，以上合计仅为已知部分，实际值更高",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         }
@@ -617,7 +624,8 @@ private fun MealRecipeCard(
             }
 
             Text(
-                text = "${(recipe.totalCalories * servings).roundToInt()} kcal  |  蛋白 ${(recipe.totalProtein * servings).roundToInt()}g  |  碳水 ${(recipe.totalCarbs * servings).roundToInt()}g  |  脂肪 ${(recipe.totalFat * servings).roundToInt()}g",
+                text = "${(recipe.totalCalories * servings).roundToInt()} kcal  |  蛋白 ${(recipe.totalProtein * servings).roundToInt()}g  |  碳水 ${(recipe.totalCarbs * servings).roundToInt()}g  |  脂肪 ${(recipe.totalFat * servings).roundToInt()}g" +
+                    if (recipe.hasUnknownNutrition) "  |  含未知数据（仅已知食材合计）" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -788,7 +796,8 @@ private fun RecipePickerDialog(
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = "$spice · ${item.totalCalories.roundToInt()} kcal · 蛋白 ${item.totalProtein.roundToInt()}g · ${item.recipe.flavorTag}",
+                                    text = "$spice · ${item.totalCalories.roundToInt()} kcal · 蛋白 ${item.totalProtein.roundToInt()}g · ${item.recipe.flavorTag}" +
+                                        if (item.hasUnknownNutrition) " · 含未知数据" else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

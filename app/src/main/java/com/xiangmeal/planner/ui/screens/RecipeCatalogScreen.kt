@@ -477,7 +477,13 @@ private fun CatalogRecipeCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (item.totalCalories > 0.0) {
+                if (item.hasUnknownNutrition) {
+                    Text(
+                        text = "营养估算：含未知数据（仅已知食材合计）${item.totalCalories.roundToInt()} kcal · 蛋白 ${item.totalProtein.roundToInt()}g · 碳水 ${item.totalCarbs.roundToInt()}g · 脂肪 ${item.totalFat.roundToInt()}g",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else if (item.totalCalories > 0.0) {
                     Text(
                         text = "营养估算：${item.totalCalories.roundToInt()} kcal · 蛋白 ${item.totalProtein.roundToInt()}g · 碳水 ${item.totalCarbs.roundToInt()}g · 脂肪 ${item.totalFat.roundToInt()}g",
                         style = MaterialTheme.typography.bodySmall,

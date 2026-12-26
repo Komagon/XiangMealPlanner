@@ -35,18 +35,30 @@ data class RecipeWithIngredients(
     )
     val ingredients: List<RecipeIngredientDetail>
 ) {
+    /**
+     * 整道菜（配方克重合计）的已知营养合计。食材营养未知（null）的项不计入，
+     * 因此只要 [hasUnknownNutrition] 为 true，这里的结果就是「已知部分的合计」，实际值只会更高，
+     * 界面必须同时提示「含未知数据」，不得把它当成精确值。
+     */
     val totalCalories: Double
-        get() = ingredients.sumOf { it.ingredient.caloriesPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.caloriesPer100g }
     val totalProtein: Double
-        get() = ingredients.sumOf { it.ingredient.proteinPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.proteinPer100g }
     val totalCarbs: Double
-        get() = ingredients.sumOf { it.ingredient.carbsPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.carbsPer100g }
     val totalFat: Double
-        get() = ingredients.sumOf { it.ingredient.fatPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.fatPer100g }
     val totalFiber: Double
-        get() = ingredients.sumOf { it.ingredient.fiberPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.fiberPer100g }
     val totalSodiumMg: Double
-        get() = ingredients.sumOf { it.ingredient.sodiumMgPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.sodiumMgPer100g }
+
+    /** 配方里是否有任一食材营养未知；有则所有营养合计都只是已知部分 */
+    val hasUnknownNutrition: Boolean
+        get() = ingredients.any { it.ingredient.caloriesPer100g == null }
+
+    private fun sumKnown(per100g: (IngredientEntity) -> Double?): Double =
+        ingredients.sumOf { detail -> (per100g(detail.ingredient) ?: 0.0) * detail.ref.grams / 100.0 }
 }
 
 data class PantryItemWithIngredient(
