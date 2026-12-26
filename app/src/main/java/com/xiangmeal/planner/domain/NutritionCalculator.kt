@@ -44,6 +44,8 @@ data class HouseholdNutritionTarget(
 
 object NutritionCalculator {
     private const val REFERENCE_ADULT_KCAL = 1900.0
+    private const val PORTION_FACTOR_MIN = 0.55
+    private const val PORTION_FACTOR_MAX = 1.45
 
     fun calculateTarget(profile: UserProfile): DailyNutritionTarget {
         return calculateCore(
@@ -81,7 +83,7 @@ object NutritionCalculator {
     fun estimateMemberPortionFactor(member: FamilyMemberEntity): Double {
         val target = calculateTargetForMember(member)
         val raw = target.caloriesKcal / REFERENCE_ADULT_KCAL
-        return roundToStep(raw.coerceIn(0.55, 1.45), 0.05)
+        return roundToStep(raw.coerceIn(PORTION_FACTOR_MIN, PORTION_FACTOR_MAX), 0.05)
     }
 
     fun calculateHouseholdTarget(
@@ -91,7 +93,7 @@ object NutritionCalculator {
         val active = members.filter { it.isActive }
         if (active.isEmpty()) {
             val single = calculateTarget(fallbackProfile)
-            val singleFactor = roundToStep((single.caloriesKcal / REFERENCE_ADULT_KCAL).coerceIn(0.65, 1.35), 0.05)
+            val singleFactor = roundToStep((single.caloriesKcal / REFERENCE_ADULT_KCAL).coerceIn(PORTION_FACTOR_MIN, PORTION_FACTOR_MAX), 0.05)
             return HouseholdNutritionTarget(
                 activeMemberCount = 1,
                 totalTarget = single,

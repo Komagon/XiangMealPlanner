@@ -24,7 +24,8 @@ class MealPlanGenerator(
     private val mealPlanDao: MealPlanDao,
     private val familyMemberDao: FamilyMemberDao,
     private val pantryDao: PantryDao? = null,
-    private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() }
+    private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
+    private val random: Random = Random.Default
 ) {
     /**
      * 自动生成指定日期的三餐均衡食谱：
@@ -156,12 +157,7 @@ class MealPlanGenerator(
         fun pickByPantry(candidates: List<RecipeWithIngredients>): RecipeWithIngredients? {
             if (candidates.isEmpty()) return null
             // 忌口与辣度上限为硬约束，不回退到不合规菜品
-            val notAvoided = if (avoidTokens.isNotEmpty()) {
-                candidates.filterNot { containsAvoidToken(it, avoidTokens) }
-            } else candidates
-            if (notAvoided.isEmpty()) return null
-
-            val spiceOk = notAvoided.filter { it.recipe.spiceLevel <= household.effectiveSpiceLevel }
+            val spiceOk = filterHardConstraints(candidates, avoidTokens, household.effectiveSpiceLevel)
             if (spiceOk.isEmpty()) return null
 
             val fresh = spiceOk.filter { it.recipe.id !in usedRecipeIds }.ifEmpty { spiceOk }
@@ -185,7 +181,7 @@ class MealPlanGenerator(
                 }
                 val needBonus = computeSpecialNeedBonus(recipe, household.specialNeedSummary) * 0.05
                 val prefBonus = computePreferenceBonus(recipe, fallbackProfile) * 0.04
-                hitCount * 10.0 + ratio * 5.0 + expiryBonus + needBonus + prefBonus + Random.nextDouble(0.0, 0.5)
+                hitCount * 10.0 + ratio * 5.0 + expiryBonus + needBonus + prefBonus + random.nextDouble(0.0, 0.5)
             }
         }
 
@@ -403,14 +399,9 @@ class MealPlanGenerator(
         if (candidates.isEmpty()) return false
 
         val avoidTokens = parseTokens(fallbackProfile.avoidIngredients)
-        val notAvoided = if (avoidTokens.isNotEmpty()) {
-            candidates.filterNot { containsAvoidToken(it, avoidTokens) }
-        } else candidates
-        if (notAvoided.isEmpty()) return false
-
         val members = familyMemberDao.getAll()
         val household = NutritionCalculator.calculateHouseholdTarget(members, fallbackProfile)
-        val filtered = notAvoided.filter { it.recipe.spiceLevel <= household.effectiveSpiceLevel }
+        val filtered = filterHardConstraints(candidates, avoidTokens, household.effectiveSpiceLevel)
         if (filtered.isEmpty()) return false
 
         val sodiumFiltered = if (household.anyLimitCuredMeat) {
@@ -419,7 +410,7 @@ class MealPlanGenerator(
             filtered
         }
         val freshPool = sodiumFiltered.filter { it.recipe.id !in sameDayOtherIds }.ifEmpty { sodiumFiltered }
-        val next = freshPool.random()
+        val next = freshPool.random(random)
         runInTransaction {
             mealPlanDao.ensurePlanExists(dateEpochDay)
             mealPlanDao.upsertItems(
@@ -496,14 +487,6 @@ class MealPlanGenerator(
             .map { it.trim() }
             .filter { it.isNotEmpty() }
 
-    private fun containsAvoidToken(recipe: RecipeWithIngredients, avoidTokens: List<String>): Boolean {
-        if (avoidTokens.isEmpty()) return false
-        val nameText = recipe.recipe.name
-        return avoidTokens.any { token ->
-            nameText.contains(token, ignoreCase = true) ||
-                recipe.ingredients.any { it.ingredient.name.contains(token, ignoreCase = true) }
-        }
-    }
 
     private fun computePreferenceBonus(recipe: RecipeWithIngredients, profile: UserProfile): Double {
         var bonus = 0.0
@@ -558,12 +541,7 @@ class MealPlanGenerator(
     ): RecipeWithIngredients? {
         if (candidates.isEmpty()) return null
         val avoidTokens = parseTokens(profile.avoidIngredients)
-        val notAvoided = if (avoidTokens.isNotEmpty()) {
-            candidates.filterNot { containsAvoidToken(it, avoidTokens) }
-        } else candidates
-        if (notAvoided.isEmpty()) return null
-
-        val spiceAllowed = notAvoided.filter { it.recipe.spiceLevel <= maxSpiceLevel }
+        val spiceAllowed = filterHardConstraints(candidates, avoidTokens, maxSpiceLevel)
         if (spiceAllowed.isEmpty()) return null
 
         val sodiumPreferred = if (avoidHighSodium) {
@@ -589,7 +567,7 @@ class MealPlanGenerator(
             val needBonus = computeSpecialNeedBonus(recipe, specialNeeds)
             val prefBonus = computePreferenceBonus(recipe, profile)
             calDiff - highProteinBonus - seasonalBonus - pantryExpiryBonus - needBonus - prefBonus +
-                Random.nextDouble(0.0, RANDOM_JITTER_MAX)
+                random.nextDouble(0.0, RANDOM_JITTER_MAX)
         }
     }
 

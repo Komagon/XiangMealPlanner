@@ -27,7 +27,8 @@ class ProcurementEngine(
     private val pantryDao: PantryDao,
     private val ingredientDao: IngredientDao,
     private val shoppingDao: ShoppingDao,
-    private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() }
+    private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
+    private val todayProvider: () -> Long = { LocalDate.now().toEpochDay() }
 ) {
     /**
      * 汇总 [startDay, startDay + daysAhead - 1] 的食谱需求 + 按人数与控糖主食系数统一计算的主食（大米/糙米），
@@ -37,7 +38,7 @@ class ProcurementEngine(
         startDay: Long,
         daysAhead: Int,
         stapleRiceRatio: Double = 1.0,
-        todayEpochDay: Long = LocalDate.now().toEpochDay()
+        todayEpochDay: Long = todayProvider()
     ): Int {
         val endDay = startDay + (daysAhead - 1).coerceAtLeast(0)
         val planItems = mealPlanDao.getPlanItemsInRange(startDay, endDay)
@@ -48,8 +49,13 @@ class ProcurementEngine(
         val requiredByIngredient = mutableMapOf<Long, Double>()
         for (item in planItems) {
             val recipe = recipeMap[item.recipeId] ?: continue
+            val isLunchOrDinner = item.mealType.startsWith("LUNCH") || item.mealType.startsWith("DINNER")
             for (detail in recipe.ingredients) {
                 val id = detail.ingredient.id
+                // 午/晚餐大米和糙米由下方统一主食规则按人数核算一次，避免与含米菜谱（如蛋炒饭）双重累加
+                if (isLunchOrDinner && (id == StapleRiceSpec.WHITE_RICE_ID || id == StapleRiceSpec.BROWN_RICE_ID)) {
+                    continue
+                }
                 requiredByIngredient[id] = (requiredByIngredient[id] ?: 0.0) + detail.ref.grams * item.servings
             }
         }
@@ -138,7 +144,7 @@ class ProcurementEngine(
             val purchased = shoppingDao.getPurchasedItems()
             if (purchased.isEmpty()) return@runInTransaction
 
-            val today = LocalDate.now().toEpochDay()
+            val today = todayProvider()
             val pantryMap = pantryDao.getAll().associateBy { it.ingredientId }
             val ingredientMap = ingredientDao.getAll().associateBy { it.id }
 

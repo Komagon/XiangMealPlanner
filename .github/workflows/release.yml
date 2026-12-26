@@ -50,6 +50,9 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Run unit tests before release
+        run: ./gradlew testDebugUnitTest --no-daemon
+
       - name: Build Release APK
         env:
           RELEASE_STORE_FILE: ${{ steps.keystore.outputs.signed == 'true' && 'release.jks' || '' }}

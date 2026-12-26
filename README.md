@@ -184,6 +184,13 @@ app/
 3. **等待 Gradle Sync**：首次同步会自动拉取 Gradle 与项目依赖（需联网），首次编译时 KSP 会自动将 Room v6 表结构导出到 `app/schemas/`。
 4. **运行到手机或模拟器**：连接已开启 USB 调试的 Android 设备（或启动模拟器），点击顶部 **Run** 即可编译安装。
 
+## 运行测试
+
+- **JVM 单元测试**：在项目根目录执行 `./gradlew testDebugUnitTest`，覆盖营养计算、采购清单、排菜引擎、种子数据校验与固定种子属性测试。用例数以 `app/build/test-results/testDebugUnitTest/` 下 XML 的 `tests/failures` 为准；加 `--rerun` 可避免 Gradle 直接复用上次结果。
+- **单元测试覆盖率**：执行 `./gradlew createDebugUnitTestCoverageReport`，HTML 报告在 `app/build/reports/coverage/test/debug/`（AGP 内置，无需额外插件）。
+- **设备/模拟器测试**：连接设备或启动模拟器后执行 `./gradlew connectedDebugAndroidTest`，覆盖事务回滚、Room schema 校验与每日提醒 Worker。
+- **持续集成**：`.github/workflows/ci.yml` 会在 push 到 `main` 和所有 Pull Request 上运行单元测试、lint 与覆盖率报告；Release 流程打包前也会先跑一遍单元测试。
+
 ## 注意事项
 
 - **国产安卓机后台提醒**：应用已采用 WorkManager + AlarmManager 双重保障，但仍建议在系统设置中为「膳时记」开启**自启动**，并将省电策略设为**无限制**，确保提前一天定时提醒准时送达。

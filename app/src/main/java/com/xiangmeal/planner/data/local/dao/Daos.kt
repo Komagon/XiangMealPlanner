@@ -189,7 +189,7 @@ interface PantryDao {
     @Query("DELETE FROM pantry_items WHERE ingredientId IN (:ingredientIds)")
     suspend fun deleteByIds(ingredientIds: List<Long>)
 
-    @Query("DELETE FROM pantry_items WHERE expireAtEpochDay <= :thresholdEpochDay")
+    @Query("DELETE FROM pantry_items WHERE expireAtEpochDay < :thresholdEpochDay")
     suspend fun deleteExpired(thresholdEpochDay: Long): Int
 
     @Query("DELETE FROM pantry_items")
