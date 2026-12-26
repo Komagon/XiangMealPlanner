@@ -1,9 +1,23 @@
 # 膳时记（XiangMealPlanner）项目审查报告
 
 - 对应任务书：《现有功能优化与工程整改任务书 V1.0》阶段 A
-- 审查基准：分支 `feat/phase-c-ui`，提交 `554ff5d`（相对 `main` 共 58 个文件变更，+6686 / -474）
-- 审查方式：阅读代码与 Gradle 配置、核对 Room schema 与迁移、跑单元测试 / Lint / androidTest（本地模拟器与 CI）、在 `Medium_Phone_API_37.0` 模拟器上实际操作
-- 说明：本报告只写代码与实测能支撑的内容；未验证的业务场景一律列为「待验证」，不冒充已完成
+- 当前复核日期：2026-12-26
+- 当前审查基准：`main`，提交 `1de0cfa`；PR #1、PR #3 已合并
+- 当前证据：代码与配置审阅；main CI `51924926652`（单测/Lint/Debug+Release 构建及 API 34 仪器测试）；GitHub CI 测试报告 XML。当前环境只有 JDK 27、没有 Android 设备，不能复跑 JDK 17 本地构建或界面/真机验证。
+- 历史审计中的模拟器点验记录仅作为历史证据，不代表本轮在当前 main 上重新操作验证。未验证项不冒充已完成。
+
+## 当前结论：尚未全部完成，不满足发布验收
+
+| 优先级/阶段 | 当前状态 | 证据与主要缺口 |
+|---|---|---|
+| P0 营养计算 | **部分完成，存在高风险缺口** | 成人/儿童公式、字段可空、来源字段和测试已实现；但 71 种种子食材均未核实且含数值，仍参与营养汇总；未知提示只检查热量是否为 null，不能覆盖其它营养字段缺失或未核实状态。 |
+| P0 排菜、库存、采购 | **主体实现，部分验收未完成** | 锁定/忌口、防重、批次 FEFO、过期不抵扣、采购合并等规则及测试已存在；缺少当前版本的逐项界面验收。采购页没有手动改待购数量入口，因而“手动改量保留”未实现/未验证。 |
+| P1 AI 安全 | **部分完成，存在高风险缺口** | 菜谱候选可校验、库存草稿预览后确认、API Key 加密、HTTPS 限制已实现；但解析器把未知 action 默认为 ADD、缺失 grams 默认为 200 克；隐私文案称“不上传个人数据”，与 AI 请求实际发送家庭概况、忌口/口味、库存和用户请求不一致。 |
+| P2 页面体验 | **部分完成** | 首页任务面板、搜索/分类、批次库存、深色模式等已有；无应用内渐进式首次使用流程，菜谱收藏/图片缺失；采购数量编辑、库存分类筛选等验收不完整，当前未重新进行界面点验。 |
+| P3 工程与数据安全 | **部分完成** | PR #1 已合并；CI、Room 6→9 迁移测试、数据事务测试存在。没有应用内备份/恢复；`MainViewModel.kt` 为 1311 行单体；AI 响应解析/API Key 加密缺少针对性单测；v6 之前迁移及真实旧版升级未测。 |
+| Release 与阶段 E | **不满足** | v1.1.0 已发布，但 CI 日志确认产物为 `XiangMealPlanner-v1.1.0-unsigned.apk`；未验证签名稳定性与覆盖升级。README 仍只指向 v1.0.0-preview，缺少独立测试报告（本次补齐）。 |
+
+当前 main 的 CI 成功（256 条 JVM 单测、28 条 androidTest、0 Lint error、29 个 Lint warning；Debug/Release 构建成功）。这证明自动化检查通过，不等于任务书全部验收完成。整体判定：**部分完成，不能标记为“全部完成”或“达到发布条件”**。
 
 ---
 
@@ -12,7 +26,7 @@
 | 层 | 位置 | 说明 |
 |---|---|---|
 | 入口与主题 | `MainActivity.kt`、`ui/MainScreen.kt`、`ui/theme/Theme.kt` | 单 Activity + Compose；5 个底部页签（食谱 / 名单 / 采购 / 库存 / 我的）；本轮起主题跟随系统深浅色 |
-| 状态层 | `ui/viewmodel/MainViewModel.kt`（1300 行） | 仍是唯一的 ViewModel，集中了菜单、库存、采购、菜谱、AI、家庭档案等状态与动作（P3-02 待拆分） |
+| 状态层 | `ui/viewmodel/MainViewModel.kt`（1311 行） | 仍是唯一的 ViewModel，集中了菜单、库存、采购、菜谱、AI、家庭档案等状态与动作（P3-02 待拆分） |
 | 业务规则层 | `domain/*.kt` | `NutritionCalculator`、`MealPlanGenerator`、`ProcurementEngine`、`NutritionFillRules`、`PantryLotRules`、`TomorrowRestockRules`、`HomeSummaryRules`、`AiDataRules`、`AiRecipeValidator`、`AiRecipeDraft`、`AiPantryApplier`、`MealSlotRules`、`RecipeFilters`、`ExpiryLabels` 等，大部分以纯函数实现并配单测 |
 | 数据层 | `data/local/` | Room，数据库版本 9，导出 schema 6/7/8/9；表：`ingredients`、`recipes`、`recipe_ingredients`、`meal_plans`、`meal_plan_items`、`pantry_lots`、`shopping_items`、`family_members` |
 | 本地配置 | `data/preferences/UserPreferences.kt`、`ApiKeyCrypto.kt` | DataStore 存偏好；API Key 用 Android Keystore 的 AES-256-GCM 加密后落盘 |
@@ -36,7 +50,7 @@
 | AI 一句话管库存 | 解析 → 校验 → 事务执行，失败回滚，幂等防重复 | `AiPantryApplier.kt`、`AiDataRules.kt` | 单测 27 条 + androidTest 事务回滚；本轮未在模拟器复测界面 |
 | 首页与今日任务 | 本轮新增今日任务面板：临期/过期提示、待买项数、去采购、快速录入库存 | `HomeSummaryRules.kt`、`MealPlanScreen.kt` | 模拟器实测面板与快捷入口可用 |
 | 定时提醒 | 每日提前一天提醒、测试提醒按钮 | `ReminderScheduler.kt`、`DailyReminderWorker.kt`、`NotificationHelper.kt` | 模拟器实测：授予通知权限后测试提醒能发出通知（id 1001）；未授权时不发；真机未测 |
-| 备份恢复 / 收藏 / 菜谱图片 / 首次使用引导 | 未实现 | — | 未做（任务书列为建议优化或 P3） |
+| 备份恢复 / 收藏 / 菜谱图片 / 首次使用引导 | Android 系统备份包含数据库；无应用内导出/导入；收藏、图片和渐进式引导未实现 | `AndroidManifest.xml`、`backup_rules.xml`、`data_extraction_rules.xml` | 系统备份不等同于用户可控的备份恢复；相关验收仍未完成 |
 
 ---
 
@@ -62,36 +76,36 @@
 
 | 编号 | 级别 | 问题 | 受影响文件 | 建议 |
 |---|---|---|---|---|
-| U-01 | 中 | P0-01～P0-04 虽有单测，但排菜锁定/忌口/防重、采购单位换算与手动改量保留等场景未在界面上逐条复测 | 对应 domain 文件与界面 | 阶段 D/E 前做一轮场景清单化验收 |
-| U-02 | 中 | `MainViewModel` 1300 行，职责仍过度集中 | `ui/viewmodel/MainViewModel.kt` | 按任务书 P3-02 逐步抽 Repository/UseCase，不改变行为 |
-| U-03 | 中 | 没有数据备份与恢复机制 | — | 阶段 D 实现导出/导入并测迁移 |
-| U-04 | 中 | 没有 Release 升级安装验证；本分支未改签名，也未发版 | `app/build.gradle.kts`、`release.yml` | 阶段 D 用旧版本安装后覆盖升级实测 |
-| U-05 | 低 | 2 条 `DefaultLocale` Lint 警告（字符串格式化未指定 Locale）；另 27 条为依赖版本提示 | 见 `lint-results-debug.xml` | 修复 DefaultLocale；依赖升级另行排期 |
+| U-01 | 中 | 排菜锁定/忌口/防重缺少当前版本的界面验收；采购项没有手动修改待购量的界面，无法满足/验证手动改量保留 | 对应 domain 文件与界面 | 补充界面验收；确认采购数量编辑是否纳入范围 |
+| U-02 | 中 | `MainViewModel` 1311 行，职责仍过度集中 | `ui/viewmodel/MainViewModel.kt` | 按任务书 P3-02 逐步抽 Repository/UseCase，不改变行为 |
+| U-03 | 中 | 仅配置 Android 系统数据库备份；没有应用内导出/导入和恢复流程，也无迁移前备份 | `AndroidManifest.xml`、备份规则 | 阶段 D 实现并测试用户可控的备份恢复 |
+| U-04 | 高 | v1.1.0 已发布但为未签名 APK；没有旧版本覆盖升级验证 | `.github/workflows/release.yml`、Release `v1.1.0` | 配置并验证稳定签名后，使用真实旧版本安装包完成覆盖升级验证 |
+| U-05 | 低 | 当前 CI Lint 为 0 error、29 warning：依赖/版本提示 24 条，`DefaultLocale` 2 条及其它 3 条 | main CI artifact `lint-results-debug.xml` | 评估并逐步清理警告 |
 | U-06 | 低 | 真机（50c8d454）本轮未做任何验证，通知/后台提醒只在模拟器验证 | — | 阶段 D 真机验证需用户确认后进行 |
-| U-07 | 低 | 首次使用引导、菜谱收藏与图片均在任务书「建议」范围内但本轮未实现 | — | 列入 v1.2.0 规划 |
+| U-07 | 中 | 应用内首次使用引导未实现；菜谱收藏与图片能力也不存在 | `ProfileSettingsScreen.kt`、`RecipeCatalogScreen.kt`、`Entities.kt` | 任务书 P2 页面验收未全通过；是否纳入本次整改按任务书范围另行确认 |
 
 ---
 
 ## 四、数据迁移风险
 
 - 当前版本 9，迁移链：6→7（营养列可空 + 来源字段 + `pregnancyStage`，整表复制）、7→8（`pantry_items` 迁到 `pantry_lots` 批次）、8→9（`nutritionSourceTag` 列）。
-- 已有 `MigrationTest`（androidTest）：v6 建库保留旧行、6→7 旧营养标「未核实」、7→8 每行库存转为批次、8→9 保留行、6→7→8 分步迁移、当前版本与导出 schema 一致；本次 androidTest 26 条全过。
-- 残余风险：更低版本（<6）没有迁移测试覆盖，也没有真实旧库样本；迁移是破坏性重建单表后改名的方式，若中途断电依赖事务回滚；未做迁移前自动备份。
+- 已有 `MigrationTest`（androidTest）：v6 建库保留旧行、6→7 旧营养标「未核实」、7→8 每行库存转为批次、8→9 保留行、分步迁移及当前 schema 校验；main CI 共 28 条 androidTest 全过。
+- 残余风险：更低版本（<6）没有迁移测试覆盖，也没有真实旧库样本；迁移是事务中的表重建，未做迁移前自动备份或真实旧版升级验证。
 
 ---
 
 ## 五、测试覆盖情况
 
-- 单元测试：18 个测试类、244 条，0 失败 0 错误（XML 计数）。覆盖营养、排菜、采购、批次库存、补全营养规则、AI 校验、AI 库存指令、迁移规则、提醒 Worker 等。
-- 仪器测试（androidTest）：26 条，0 失败（模拟器本体实测；CI 结果见整改报告）。覆盖 Dao、Room 迁移、事务回滚、补全营养更新、采购重算、提醒 Worker。
+- 单元测试：当前 main CI XML 共 19 个测试套件、256 条，0 失败、0 错误、0 跳过。覆盖营养、排菜、采购、批次库存、AI 规则/菜谱校验/库存应用、种子数据等。
+- 仪器测试（androidTest）：当前 main CI API 34 模拟器 28 条，0 失败。覆盖 DAO、Room 迁移、事务回滚、补全营养更新、采购重算、提醒 Worker。
 - Lint：0 error，29 warning（`GradleDependency` 16、`NewerVersionAvailable` 6、`DefaultLocale` 2、`AndroidGradlePluginVersion` 2、`OldTargetApi` 1、`ObsoleteSdkInt` 1、`UseKtx` 1）。
-- 未覆盖：ViewModel 层交互逻辑、Compose UI 行为测试、提醒真机后台唤醒、备份恢复（尚无功能）。
+- 未覆盖：ViewModel 层交互逻辑、Compose UI 行为测试、AI HTTP/JSON 响应解析、`ApiKeyCrypto` 加密往返、低于 v6 的迁移、真实设备提醒/升级、应用内备份恢复。
 
 ---
 
 ## 六、后续建议
 
-1. 先补阶段 D 的备份恢复、迁移前备份与真机升级验证，再谈发布。
-2. 对 P0 业务规则做一次界面级场景验收并留档。
-3. 拆分 `MainViewModel` 时保持外部行为不变，每条改动跑现有 244 条单测。
-4. 低优先级：修复 2 条 DefaultLocale 警告，规划首次使用引导与收藏。
+1. 先修正种子营养数值的可信状态/使用规则及 AI 库存解析默认值，并更正 AI 隐私告知。
+2. 补应用内备份恢复、低版本迁移测试、签名 Release 与旧版覆盖升级验证。
+3. 对 P0 业务规则做界面级验收并留档；补 AI 响应解析与密钥加密测试。
+4. 按任务书逐步整理 `MainViewModel`；更新 README/版本说明，清理 Lint 警告。
