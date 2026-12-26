@@ -246,6 +246,10 @@ class FakeIngredientDao(initial: List<IngredientEntity> = emptyList()) : Ingredi
         items.forEach { if (this.items.none { e -> e.id == it.id }) this.items.add(it) }
     }
 
+    override suspend fun update(item: IngredientEntity) {
+        this.items.replaceWhere({ it.id == item.id }, item)
+    }
+
     override suspend fun getMaxId(): Long? = items.maxOfOrNull { it.id }
     override suspend fun getAll(): List<IngredientEntity> = items.sortedWith(compareBy({ it.category }, { it.name }))
     override suspend fun getById(id: Long): IngredientEntity? = items.firstOrNull { it.id == id }
