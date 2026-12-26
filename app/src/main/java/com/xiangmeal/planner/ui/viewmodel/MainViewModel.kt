@@ -37,6 +37,7 @@ import com.xiangmeal.planner.domain.NutritionCalculator
 import com.xiangmeal.planner.domain.NutritionFillInput
 import com.xiangmeal.planner.domain.NutritionFillRules
 import com.xiangmeal.planner.domain.SolarTermHelper
+import com.xiangmeal.planner.domain.ThemeMode
 import com.xiangmeal.planner.domain.TomorrowRestockHint
 import com.xiangmeal.planner.domain.SolarTermInfo
 import com.xiangmeal.planner.reminder.NotificationHelper
@@ -381,6 +382,16 @@ class MainViewModel(
         return if (household.servingMultiplier > 0.0) {
             household.stapleRiceFactor / household.servingMultiplier
         } else 1.0
+    }
+
+    /** 外观切换：立即保存并生效（跟随系统 / 浅色 / 深色） */
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch {
+            val current = userProfile.first()
+            if (current.themeMode == mode) return@launch
+            container.userPreferences.saveProfile(current.copy(themeMode = mode))
+            _statusMessage.value = "外观已切换为「${mode.label}」"
+        }
     }
 
     fun rebuildShoppingList() {
