@@ -67,7 +67,9 @@ data class DailyPlanUiState(
     val totalProtein: Double = 0.0,
     val totalCarbs: Double = 0.0,
     val totalFat: Double = 0.0,
-    val totalSodiumMg: Double = 0.0
+    val totalSodiumMg: Double = 0.0,
+    /** 当日菜单里有食材营养未知，合计只是已知部分，界面必须提示「含未知数据」 */
+    val hasUnknownNutrition: Boolean = false
 )
 
 class MainViewModel(
@@ -176,6 +178,7 @@ class MainViewModel(
             var sumCarbs = stapleCarbs
             var sumFat = stapleFat
             var sumSodium = stapleSodium
+            var hasUnknownNutrition = false
             for (meal in resolved) {
                 val factor = meal.servings
                 sumCalories += meal.recipe.totalCalories * factor
@@ -183,6 +186,7 @@ class MainViewModel(
                 sumCarbs += meal.recipe.totalCarbs * factor
                 sumFat += meal.recipe.totalFat * factor
                 sumSodium += meal.recipe.totalSodiumMg * factor
+                if (meal.recipe.hasUnknownNutrition) hasUnknownNutrition = true
             }
 
             DailyPlanUiState(
@@ -199,7 +203,8 @@ class MainViewModel(
                 totalProtein = sumProtein,
                 totalCarbs = sumCarbs,
                 totalFat = sumFat,
-                totalSodiumMg = sumSodium
+                totalSodiumMg = sumSodium,
+                hasUnknownNutrition = hasUnknownNutrition
             )
         }
     }
@@ -458,12 +463,13 @@ class MainViewModel(
                         name = cleaned,
                         category = category,
                         unitLabel = unitLabel,
-                        caloriesPer100g = 0.0,
-                        proteinPer100g = 0.0,
-                        carbsPer100g = 0.0,
-                        fatPer100g = 0.0,
-                        fiberPer100g = 0.0,
-                        sodiumMgPer100g = 0.0,
+                        // 新建食材没有营养数据：写 null 表示「营养未知」，不得写 0 冒充
+                        caloriesPer100g = null,
+                        proteinPer100g = null,
+                        carbsPer100g = null,
+                        fatPer100g = null,
+                        fiberPer100g = null,
+                        sodiumMgPer100g = null,
                         shelfLifeDays = shelfLifeDays.coerceIn(1, 365),
                         storageType = storageType
                     )
@@ -647,12 +653,13 @@ class MainViewModel(
                             name = ingName,
                             category = "蔬菜",
                             unitLabel = "克",
-                            caloriesPer100g = 0.0,
-                            proteinPer100g = 0.0,
-                            carbsPer100g = 0.0,
-                            fatPer100g = 0.0,
-                            fiberPer100g = 0.0,
-                            sodiumMgPer100g = 0.0,
+                            // 自创菜谱里新加的食材营养未知：写 null，界面显示「营养未知」
+                            caloriesPer100g = null,
+                            proteinPer100g = null,
+                            carbsPer100g = null,
+                            fatPer100g = null,
+                            fiberPer100g = null,
+                            sodiumMgPer100g = null,
                             shelfLifeDays = 5,
                             storageType = "冷藏"
                         )
@@ -977,12 +984,13 @@ class MainViewModel(
                                     name = cmd.name,
                                     category = cmd.category,
                                     unitLabel = cmd.unitLabel,
-                                    caloriesPer100g = 0.0,
-                                    proteinPer100g = 0.0,
-                                    carbsPer100g = 0.0,
-                                    fatPer100g = 0.0,
-                                    fiberPer100g = 0.0,
-                                    sodiumMgPer100g = 0.0,
+                                    // AI 库存指令新建的食材营养未知：写 null，不把 AI 内容当可信营养数据
+                                    caloriesPer100g = null,
+                                    proteinPer100g = null,
+                                    carbsPer100g = null,
+                                    fatPer100g = null,
+                                    fiberPer100g = null,
+                                    sodiumMgPer100g = null,
                                     shelfLifeDays = cmd.shelfLifeDays.coerceIn(1, 365),
                                     storageType = cmd.storageType
                                 )
