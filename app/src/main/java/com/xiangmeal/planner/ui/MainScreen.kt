@@ -3,6 +3,7 @@ package com.xiangmeal.planner.ui
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Badge
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -40,7 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.domain.HomeSummaryRules
+import com.xiangmeal.planner.domain.OnboardingVisibility
 import com.xiangmeal.planner.ui.screens.MealPlanScreen
+import com.xiangmeal.planner.ui.screens.OnboardingScreen
 import com.xiangmeal.planner.ui.screens.PantryScreen
 import com.xiangmeal.planner.ui.screens.ProfileSettingsScreen
 import com.xiangmeal.planner.ui.screens.RecipeCatalogScreen
@@ -70,6 +75,24 @@ fun MainScreen(viewModel: MainViewModel) {
         HomeSummaryRules.pendingShoppingCount(shoppingItems)
     }
     val snackbarHostState = remember { SnackbarHostState() }
+    val onboardingVisibility by viewModel.onboardingVisibility.collectAsState()
+
+    // 首启引导闸门：标记位与成员数未读出前只显示加载，避免老用户闪现引导；
+    // 展示时先落「已开始」标记，中途退出下次继续；跳过/完成后标记为已完成，不再出现。
+    when (onboardingVisibility) {
+        OnboardingVisibility.LOADING -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            return
+        }
+        OnboardingVisibility.SHOW -> {
+            LaunchedEffect(Unit) { viewModel.markOnboardingStarted() }
+            OnboardingScreen(viewModel = viewModel)
+            return
+        }
+        OnboardingVisibility.HIDDEN -> Unit
+    }
 
     LaunchedEffect(statusMessage) {
         statusMessage?.let {

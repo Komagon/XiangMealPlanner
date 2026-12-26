@@ -1,6 +1,8 @@
 package com.xiangmeal.planner.data.preferences
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -69,7 +71,14 @@ data class UserProfile(
             (!aiProvider.requiresKey || aiApiKey.isNotBlank())
 }
 
-class UserPreferencesRepository(private val context: Context) {
+/**
+ * @param dataStore 可注入的 DataStore，默认走应用级 user_profile_prefs；
+ * 注入点供仪器测试用临时文件验证标记位读写，不污染真机数据。
+ */
+class UserPreferencesRepository(
+    context: Context,
+    private val dataStore: DataStore<Preferences> = context.dataStore
+) {
 
     private object Keys {
         val GENDER = stringPreferencesKey("gender")
@@ -97,9 +106,10 @@ class UserPreferencesRepository(private val context: Context) {
         val API_KEY_ENCRYPT_FAILED = booleanPreferencesKey("api_key_encrypt_failed")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SEED_VERSION = intPreferencesKey("seed_version")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
-    val userProfileFlow: Flow<UserProfile> = context.dataStore.data.map { prefs ->
+    val userProfileFlow: Flow<UserProfile> = dataStore.data.map { prefs ->
         val provider = prefs[Keys.AI_PROVIDER]?.let {
             runCatching { AiProviderPreset.valueOf(it) }.getOrNull()
         } ?: AiProviderPreset.OPENAI_COMPATIBLE
@@ -133,7 +143,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun saveProfile(profile: UserProfile) {
         val encryptOutcome = ApiKeyCrypto.encryptResult(profile.aiApiKey)
-        context.dataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.GENDER] = profile.gender.name
             prefs[Keys.AGE] = profile.age
             prefs[Keys.HEIGHT_CM] = profile.heightCm
@@ -168,19 +178,34 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun saveShoppingDaysAhead(days: Int) {
-        context.dataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.SHOPPING_DAYS_AHEAD] = days.coerceIn(1, 3)
         }
     }
 
     /** 已应用到本机的种子数据版本（0 表示尚未播种），供 SeedDataLoader 判断是否需要增量补种 */
-    val seedVersionFlow: Flow<Int> = context.dataStore.data.map { prefs ->
+    val seedVersionFlow: Flow<Int> = dataStore.data.map { prefs ->
         prefs[Keys.SEED_VERSION] ?: 0
     }
 
     suspend fun setSeedVersion(version: Int) {
-        context.dataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.SEED_VERSION] = version
+        }
+    }
+
+    /**
+     * 首启引导标记位（三态，判定见 domain.OnboardingRules）：
+     * null = 从未见过引导（全新安装或老版本升级），false = 已开始未完成，true = 已完成/已跳过。
+     * saveProfile / resetToDefaults 都不触碰此键，重置设置不会让引导重现。
+     */
+    val onboardingCompletedFlow: Flow<Boolean?> = dataStore.data.map { prefs ->
+        prefs[Keys.ONBOARDING_COMPLETED]
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.ONBOARDING_COMPLETED] = completed
         }
     }
 
