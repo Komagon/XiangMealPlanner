@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -59,6 +60,8 @@ fun MainScreen(viewModel: MainViewModel) {
         )
     }
     var currentIndex by rememberSaveable { mutableIntStateOf(0) }
+    // 首页「快速录入库存」入口：跳到库存页并直接打开添加弹窗
+    var pantryAddRequested by remember { mutableStateOf(false) }
     val statusMessage by viewModel.statusMessage.collectAsState()
     val shoppingItems by viewModel.shoppingItems.collectAsState()
     val pendingShoppingCount = remember(shoppingItems) {
@@ -147,10 +150,22 @@ fun MainScreen(viewModel: MainViewModel) {
                 label = "main_tab_crossfade"
             ) { index ->
                 when (index) {
-                    0 -> MealPlanScreen(viewModel)
+                    0 -> MealPlanScreen(
+                        viewModel = viewModel,
+                        onOpenPantry = { currentIndex = 3 },
+                        onOpenShopping = { currentIndex = 2 },
+                        onQuickAddStock = {
+                            pantryAddRequested = true
+                            currentIndex = 3
+                        }
+                    )
                     1 -> RecipeCatalogScreen(viewModel)
                     2 -> ShoppingScreen(viewModel)
-                    3 -> PantryScreen(viewModel)
+                    3 -> PantryScreen(
+                        viewModel = viewModel,
+                        openAddOnStart = pantryAddRequested,
+                        onOpenAddHandled = { pantryAddRequested = false }
+                    )
                     else -> ProfileSettingsScreen(viewModel)
                 }
             }
