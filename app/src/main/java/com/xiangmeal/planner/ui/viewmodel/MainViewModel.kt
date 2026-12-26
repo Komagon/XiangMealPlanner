@@ -6,6 +6,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.xiangmeal.planner.ai.AiPantryCommand
+import com.xiangmeal.planner.domain.AiDataRules
+import com.xiangmeal.planner.domain.AiPantryApplier
+import com.xiangmeal.planner.domain.AiPantryDraftGate
+import com.xiangmeal.planner.domain.AiRecipeValidator
 import com.xiangmeal.planner.ai.AiProviderPreset
 import com.xiangmeal.planner.ai.AiRecipeSuggestion
 import com.xiangmeal.planner.ai.AiShoppingInsight
@@ -15,7 +19,6 @@ import com.xiangmeal.planner.data.local.dao.ShoppingItemWithIngredient
 import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.data.local.entity.PantryLotEntity
-import com.xiangmeal.planner.domain.PantryLotRules
 import com.xiangmeal.planner.domain.PantryStock
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
@@ -100,6 +103,8 @@ class MainViewModel(
     private val _aiLoading = MutableStateFlow(false)
     private val _aiRecipeSuggestions = MutableStateFlow<List<AiRecipeSuggestion>>(emptyList())
     private val _aiPantryDraftCommands = MutableStateFlow<List<AiPantryCommand>>(emptyList())
+    // 草稿闸门：指令执行时从闸门取走，重复点击/重复调用不会把同一批指令累加两次（A-05）
+    private val aiPantryDraftGate = AiPantryDraftGate()
     private val _aiShoppingInsight = MutableStateFlow<AiShoppingInsight?>(null)
     private val _webImportLoading = MutableStateFlow(false)
     private val _importedRecipeDraft = MutableStateFlow<ImportedRecipeDraft?>(null)
@@ -630,6 +635,21 @@ class MainViewModel(
         viewModelScope.launch {
             val ingredientDao = container.database.ingredientDao()
             val recipeDao = container.database.recipeDao()
+            // 同名菜谱（忽略大小写与空白）已存在时不重复创建，直接沿用已有菜谱，避免重试/AI 重复推荐产生重复菜谱
+            val existingRecipe = recipeDao.getAllRecipesWithIngredients()
+                .firstOrNull { AiDataRules.normalizeName(it.recipe.name) == AiDataRules.normalizeName(cleanedName) }
+                ?.recipe
+            if (existingRecipe != null) {
+                val assignNotice = if (assignToCurrentPlan) {
+                    addDishToPlanWithoutOverwrite(existingRecipe.id, mealType, dishRole, existingRecipe.name)
+                } else null
+                _statusMessage.value = if (assignToCurrentPlan) {
+                    assignNotice ?: "菜谱库已有「${existingRecipe.name}」，已直接加入${_selectedDayTab.value.label}"
+                } else {
+                    "菜谱库已有「${existingRecipe.name}」，未重复创建"
+                }
+                return@launch
+            }
             val nextRecipeId = maxOf((recipeDao.getMaxId() ?: 0L) + 1L, 1000L)
 
             recipeDao.insertRecipe(
@@ -964,15 +984,49 @@ class MainViewModel(
             )
             _aiLoading.value = false
             result.onSuccess { list ->
-                _aiRecipeSuggestions.value = list
-                _statusMessage.value = if (list.isEmpty()) "AI 未返回有效菜谱，请换个描述试试" else "AI 已生成 ${list.size} 道推荐菜谱"
+                // 采纳前逐道做本地校验：字段/克重/步骤、忌口、辣度上限；未匹配食材标出来等用户确认
+                val avoidTokens = AiRecipeValidator.parseAvoidTokens(profile.avoidIngredients)
+                val maxSpice = household.effectiveSpiceLevel.coerceIn(0, 3)
+                val existingIngredients = container.database.ingredientDao().getAll()
+                val checked = list.map { suggestion ->
+                    val check = AiRecipeValidator.check(suggestion, avoidTokens, maxSpice, existingIngredients)
+                    suggestion.copy(validationIssues = check.issues, unmatchedIngredients = check.unmatchedIngredients)
+                }
+                _aiRecipeSuggestions.value = checked
+                val blocked = checked.count { it.validationIssues.isNotEmpty() }
+                _statusMessage.value = when {
+                    list.isEmpty() -> "AI 未返回有效菜谱，请换个描述试试"
+                    blocked > 0 -> "AI 已生成 ${list.size} 道推荐菜谱，其中 $blocked 道未通过校验，不能采纳（原因见卡片）"
+                    else -> "AI 已生成 ${list.size} 道推荐菜谱"
+                }
             }.onFailure { err ->
+                _aiRecipeSuggestions.value = emptyList()
                 _statusMessage.value = "AI 推荐失败：${err.message}"
             }
         }
     }
 
-    fun adoptAiRecipe(suggestion: AiRecipeSuggestion, assignToCurrentPlan: Boolean) {
+    /**
+     * 采纳 AI 推荐菜谱。[confirmedNewIngredients] 为 false 且存在未匹配食材时拒绝保存，让用户先确认。
+     * 保存前再按当前家庭资料校验一次，防止界面状态与家庭设置不一致。
+     */
+    fun adoptAiRecipe(suggestion: AiRecipeSuggestion, assignToCurrentPlan: Boolean, confirmedNewIngredients: Boolean = false) {
+        viewModelScope.launch {
+        val profile = userProfile.first()
+        val check = AiRecipeValidator.check(
+            suggestion,
+            AiRecipeValidator.parseAvoidTokens(profile.avoidIngredients),
+            dailyPlanState.value.householdTarget.effectiveSpiceLevel.coerceIn(0, 3),
+            container.database.ingredientDao().getAll()
+        )
+        if (!check.isAdoptable) {
+            _statusMessage.value = "「${suggestion.name}」未通过校验，不能采纳：" + check.issues.joinToString("；")
+            return@launch
+        }
+        if (check.unmatchedIngredients.isNotEmpty() && !confirmedNewIngredients) {
+            _statusMessage.value = "「${suggestion.name}」含食材库没有的食材：${check.unmatchedIngredients.joinToString("、")}，请先确认是否新建"
+            return@launch
+        }
         val newIngPairs = suggestion.ingredients.map { it.name to it.grams }
         addCustomRecipe(
             name = suggestion.name,
@@ -990,6 +1044,7 @@ class MainViewModel(
             assignToCurrentPlan = assignToCurrentPlan
         )
         _aiRecipeSuggestions.value = _aiRecipeSuggestions.value.filterNot { it.name == suggestion.name }
+        }
     }
 
     fun clearAiRecipeSuggestions() {
@@ -1012,100 +1067,56 @@ class MainViewModel(
             val result = container.aiApiClient.parsePantryCommands(profile, cleaned, pantrySummary)
             _aiLoading.value = false
             result.onSuccess { list ->
-                _aiPantryDraftCommands.value = list
-                _statusMessage.value = if (list.isEmpty()) "未识别出库存变动，请换个说法" else "已识别 ${list.size} 项库存变更，请确认执行"
+                // 名称优先关联食材库、单位换算成克、同一食材合并；无法执行的指令逐条说明原因，不静默入库
+                val normalized = AiDataRules.normalizePantryCommands(list, container.database.ingredientDao().getAll())
+                _aiPantryDraftCommands.value = normalized.accepted
+                aiPantryDraftGate.setDraft(normalized.accepted)
+                val rejectedNote = if (normalized.rejected.isEmpty()) "" else "；已跳过 ${normalized.rejected.size} 项：" + normalized.rejected.joinToString("；")
+                _statusMessage.value = when {
+                    normalized.accepted.isEmpty() && normalized.rejected.isNotEmpty() -> "没有可执行的库存变更，$rejectedNote"
+                    normalized.accepted.isEmpty() -> "未识别出库存变动，请换个说法"
+                    else -> "已识别 ${normalized.accepted.size} 项库存变更，请确认执行$rejectedNote"
+                }
             }.onFailure { err ->
+                _aiPantryDraftCommands.value = emptyList()
+                aiPantryDraftGate.clearDraft()
                 _statusMessage.value = "AI 解析库存失败：${err.message}"
             }
         }
     }
 
-    fun applyAiPantryCommands(commands: List<AiPantryCommand>) {
-        if (commands.isEmpty()) return
+    /**
+     * 执行当前待确认的库存草稿。只执行闸门里的草稿，取走即清空：
+     * 同一批指令无论被调用多少次都只执行一次，上一批还在执行时直接提示稍后再试。
+     */
+    fun applyAiPantryCommands() {
         viewModelScope.launch {
-            val ingredientDao = container.database.ingredientDao()
-            val pantryDao = container.database.pantryDao()
-            val today = LocalDate.now().toEpochDay()
-            var appliedCount = 0
-
-            container.database.withTransaction {
-                val allIngs = ingredientDao.getAll().toMutableList()
-                // 批次按食材汇总出可用总量（未过期批次），指令规则与单行模型时保持一致
-                val currentPantryMap = PantryLotRules.aggregate(pantryDao.getAll(), today).toMutableMap()
-                var nextIngId = maxOf((ingredientDao.getMaxId() ?: 0L) + 1L, 1000L)
-
-                commands.forEach { cmd ->
-                    val existing = allIngs.firstOrNull { it.name.equals(cmd.name, ignoreCase = true) }
-                    when (cmd.action.uppercase()) {
-                        "DELETE" -> {
-                            if (existing != null) {
-                                pantryDao.deleteByIngredient(existing.id)
-                                currentPantryMap.remove(existing.id)
-                                appliedCount++
-                            }
-                        }
-                        "ADD", "UPDATE" -> {
-                            val targetId = if (existing != null) {
-                                existing.id
-                            } else {
-                                val created = IngredientEntity(
-                                    id = nextIngId++,
-                                    name = cmd.name,
-                                    category = cmd.category,
-                                    unitLabel = cmd.unitLabel,
-                                    // AI 库存指令新建的食材营养未知：写 null，不把 AI 内容当可信营养数据
-                                    caloriesPer100g = null,
-                                    proteinPer100g = null,
-                                    carbsPer100g = null,
-                                    fatPer100g = null,
-                                    fiberPer100g = null,
-                                    sodiumMgPer100g = null,
-                                    shelfLifeDays = cmd.shelfLifeDays.coerceIn(1, 365),
-                                    storageType = cmd.storageType
-                                )
-                                ingredientDao.insert(created)
-                                allIngs.add(created)
-                                created.id
-                            }
-                            val currentGrams = currentPantryMap[targetId]?.gramsAvailable ?: 0.0
-                            val commandGrams = cmd.grams.coerceAtLeast(0.0)
-                            val newGrams = if (cmd.action.equals("ADD", ignoreCase = true)) {
-                                currentGrams + commandGrams
-                            } else {
-                                commandGrams
-                            }
-                            val newLot = PantryLotEntity(
-                                ingredientId = targetId,
-                                gramsAvailable = commandGrams,
-                                updatedAtEpochDay = today,
-                                expireAtEpochDay = today + cmd.shelfLifeDays.coerceIn(1, 365)
-                            )
-                            if (cmd.action.equals("ADD", ignoreCase = true)) {
-                                // 增加：指令量追加为一条新批次，已有批次的数量和到期日不动（总量 = 原可用量 + 指令量）
-                                if (commandGrams > 0.0) pantryDao.insert(newLot)
-                            } else if (newGrams <= 0.0) {
-                                // 修改为 0：清空该食材的库存
-                                pantryDao.deleteByIngredient(targetId)
-                            } else {
-                                // 修改：把该食材的库存总量设为指令量（沿用单行模型时的规则：到期日 = 今天 + 保质期）
-                                pantryDao.deleteByIngredient(targetId)
-                                pantryDao.insert(newLot.copy(gramsAvailable = newGrams))
-                            }
-                            currentPantryMap[targetId] = PantryLotRules.aggregate(pantryDao.getByIngredient(targetId), today)[targetId]
-                                ?: PantryStock(ingredientId = targetId, gramsAvailable = 0.0, expiredGrams = 0.0, expireAtEpochDay = Long.MAX_VALUE, updatedAtEpochDay = today)
-                            appliedCount++
-                        }
-                    }
-                }
+            val commands = aiPantryDraftGate.tryTake()
+            if (commands == null) {
+                _statusMessage.value = if (_aiPantryDraftCommands.value.isEmpty()) "没有待执行的库存变更" else "上一批库存指令还在执行，请稍后再试"
+                return@launch
             }
-            _aiPantryDraftCommands.value = emptyList()
-            rebuildShoppingList()
-            _statusMessage.value = "已按 AI 指令更新 $appliedCount 项冰箱库存并重算采购清单"
+            try {
+                _aiPantryDraftCommands.value = emptyList()
+                val outcome = container.database.withTransaction {
+                    AiPantryApplier(
+                        ingredientDao = container.database.ingredientDao(),
+                        pantryDao = container.database.pantryDao(),
+                        todayEpochDay = LocalDate.now().toEpochDay()
+                    ).apply(commands)
+                }
+                rebuildShoppingList()
+                val skippedNote = if (outcome.skipped.isEmpty()) "" else "；" + outcome.skipped.joinToString("；")
+                _statusMessage.value = "已按 AI 指令更新 ${outcome.appliedCount} 项冰箱库存并重算采购清单$skippedNote"
+            } finally {
+                aiPantryDraftGate.release()
+            }
         }
     }
 
     fun clearAiPantryDrafts() {
         _aiPantryDraftCommands.value = emptyList()
+        aiPantryDraftGate.clearDraft()
     }
 
     fun requestAiShoppingInsight() {

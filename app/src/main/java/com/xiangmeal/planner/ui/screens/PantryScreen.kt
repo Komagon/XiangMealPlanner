@@ -165,7 +165,7 @@ fun PantryScreen(viewModel: MainViewModel) {
                 aiLoading = aiLoading,
                 draftCommands = aiDrafts,
                 onParse = { text -> viewModel.parsePantryWithAi(text) },
-                onApply = { cmds -> viewModel.applyAiPantryCommands(cmds) },
+                onApply = { viewModel.applyAiPantryCommands() },
                 onClearDrafts = { viewModel.clearAiPantryDrafts() }
             )
             Spacer(modifier = Modifier.height(10.dp))

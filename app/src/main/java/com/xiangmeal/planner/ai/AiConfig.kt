@@ -45,7 +45,11 @@ data class AiRecipeSuggestion(
     val cookMinutes: Int,
     val reason: String,
     val steps: String,
-    val ingredients: List<AiRecipeIngredient>
+    val ingredients: List<AiRecipeIngredient>,
+    /** 采纳前的本地校验结果：非空表示不能采纳，界面逐条展示 */
+    val validationIssues: List<String> = emptyList(),
+    /** 食材库里没有的食材名：采纳前需要用户确认是否新建 */
+    val unmatchedIngredients: List<String> = emptyList()
 )
 
 data class AiPantryCommand(
@@ -55,7 +59,9 @@ data class AiPantryCommand(
     val category: String = "蔬菜",
     val unitLabel: String = "克",
     val shelfLifeDays: Int = 5,
-    val storageType: String = "冷藏"
+    val storageType: String = "冷藏",
+    /** 关联到的食材库名称；null 表示这是一条新食材，执行时会新建（营养未知） */
+    val matchedName: String? = null
 )
 
 data class AiShoppingInsight(

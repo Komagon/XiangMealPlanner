@@ -161,7 +161,7 @@ fun MealPlanScreen(viewModel: MainViewModel) {
                 suggestions = aiSuggestions,
                 planTabLabel = state.selectedTab.label,
                 onRequest = { req -> viewModel.requestAiRecipeRecommendations(req) },
-                onAdopt = { sug, assign -> viewModel.adoptAiRecipe(sug, assign) },
+                onAdopt = { sug, assign, confirmed -> viewModel.adoptAiRecipe(sug, assign, confirmed) },
                 onClear = { viewModel.clearAiRecipeSuggestions() }
             )
         }

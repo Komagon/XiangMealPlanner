@@ -325,10 +325,12 @@ fun AiRecipeAssistantCard(
     suggestions: List<AiRecipeSuggestion>,
     planTabLabel: String,
     onRequest: (String) -> Unit,
-    onAdopt: (AiRecipeSuggestion, Boolean) -> Unit,
+    onAdopt: (AiRecipeSuggestion, Boolean, Boolean) -> Unit,
     onClear: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    // 用户确认过「新建未匹配食材」的菜谱名集合；确认前采纳按钮不可点
+    var confirmedNew by remember { mutableStateOf(setOf<String>()) }
     var prompt by remember { mutableStateOf("") }
 
     SwissPanel(
@@ -442,17 +444,58 @@ fun AiRecipeAssistantCard(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
+                                    // 采纳前把做法和辣度展示出来，用户可以先检查再决定
+                                    Text(
+                                        text = "辣度：${listOf("清淡", "微辣", "中辣", "重辣")[item.spiceLevel.coerceIn(0, 3)]} · " +
+                                            "${when (item.mealType) { "BREAKFAST" -> "早餐"; "DINNER" -> "晚餐"; else -> "午餐" }}" +
+                                            when (item.dishRole) { "SOUP" -> " · 汤"; "MAIN" -> " · 主食"; else -> "" },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "做法：${item.steps}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (item.validationIssues.isNotEmpty()) {
+                                        Text(
+                                            text = "不能采纳：" + item.validationIssues.joinToString("；"),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                    if (item.unmatchedIngredients.isNotEmpty()) {
+                                        val confirmed = item.name in confirmedNew
+                                        Text(
+                                            text = "食材库里没有：${item.unmatchedIngredients.joinToString("、")}" +
+                                                if (confirmed) "（已确认新建，营养按未知处理）" else "（采纳会新建这些食材，营养未知，请确认）",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (confirmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary
+                                        )
+                                        if (!confirmed) {
+                                            TextButton(
+                                                onClick = { confirmedNew = confirmedNew + item.name },
+                                                shape = RoundedCornerShape(4.dp)
+                                            ) {
+                                                Text("确认新建这些食材", maxLines = 1)
+                                            }
+                                        }
+                                    }
                                     Spacer(modifier = Modifier.height(2.dp))
+                                    val canAdopt = item.validationIssues.isEmpty() &&
+                                        (item.unmatchedIngredients.isEmpty() || item.name in confirmedNew)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(
-                                            onClick = { onAdopt(item, true) },
+                                            onClick = { onAdopt(item, true, item.name in confirmedNew) },
+                                            enabled = canAdopt,
                                             shape = RoundedCornerShape(4.dp),
                                             modifier = Modifier.weight(1f)
                                         ) {
                                             Text("加入$planTabLabel", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         OutlinedButton(
-                                            onClick = { onAdopt(item, false) },
+                                            onClick = { onAdopt(item, false, item.name in confirmedNew) },
+                                            enabled = canAdopt,
                                             shape = RoundedCornerShape(4.dp),
                                             modifier = Modifier.weight(1f)
                                         ) {
@@ -477,7 +520,7 @@ fun AiPantryAssistantCard(
     aiLoading: Boolean,
     draftCommands: List<AiPantryCommand>,
     onParse: (String) -> Unit,
-    onApply: (List<AiPantryCommand>) -> Unit,
+    onApply: () -> Unit,
     onClearDrafts: () -> Unit
 ) {
     var input by remember { mutableStateOf("") }
@@ -576,7 +619,12 @@ fun AiPantryAssistantCard(
                         val detail = if (isDelete) {
                             "$actionLabel ${cmd.name}"
                         } else {
-                            "$actionLabel ${cmd.name} ${cmd.grams.roundToInt()}${cmd.unitLabel}（${cmd.category}/${cmd.storageType}）"
+                            val base = "$actionLabel ${cmd.name} ${cmd.grams.roundToInt()}${cmd.unitLabel}（${cmd.category}/${cmd.storageType}）"
+                            if (cmd.matchedName != null && !cmd.matchedName.equals(cmd.name, ignoreCase = true)) {
+                                "$base，关联食材库「${cmd.matchedName}」"
+                            } else if (cmd.matchedName == null && !isDelete) {
+                                "$base，新食材"
+                            } else base
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -607,7 +655,7 @@ fun AiPantryAssistantCard(
                     ) {
                         Button(
                             onClick = {
-                                onApply(draftCommands)
+                                onApply()
                                 input = ""
                             },
                             shape = RoundedCornerShape(4.dp),
