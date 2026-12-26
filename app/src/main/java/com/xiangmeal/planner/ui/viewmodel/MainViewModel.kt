@@ -34,6 +34,8 @@ import com.xiangmeal.planner.domain.MealGenerationOutcome
 import com.xiangmeal.planner.domain.MealSlotRules
 
 import com.xiangmeal.planner.domain.NutritionCalculator
+import com.xiangmeal.planner.domain.NutritionFillInput
+import com.xiangmeal.planner.domain.NutritionFillRules
 import com.xiangmeal.planner.domain.SolarTermHelper
 import com.xiangmeal.planner.domain.SolarTermInfo
 import com.xiangmeal.planner.reminder.NotificationHelper
@@ -80,6 +82,8 @@ data class DailyPlanUiState(
     val totalSodiumMg: Double = 0.0,
     /** 当日菜单里有食材营养未知，合计只是已知部分，界面必须提示「含未知数据」 */
     val hasUnknownNutrition: Boolean = false,
+    /** 当日菜单里营养未知的食材（去重），「补全营养」入口据此列出可补的食材 */
+    val unknownNutritionIngredients: List<IngredientEntity> = emptyList(),
     /** 搭配里应有、但当前没有菜品的槽位（通常是忌口/辣度上限下没有候选菜），界面要说明原因 */
     val missingSlots: List<String> = emptyList()
 )
@@ -193,6 +197,7 @@ class MainViewModel(
             var sumFat = stapleFat
             var sumSodium = stapleSodium
             var hasUnknownNutrition = false
+            val unknownIngredients = linkedMapOf<Long, IngredientEntity>()
             for (meal in resolved) {
                 val factor = meal.servings
                 sumCalories += meal.recipe.totalCalories * factor
@@ -201,6 +206,7 @@ class MainViewModel(
                 sumFat += meal.recipe.totalFat * factor
                 sumSodium += meal.recipe.totalSodiumMg * factor
                 if (meal.recipe.hasUnknownNutrition) hasUnknownNutrition = true
+                meal.recipe.ingredients.forEach { detail -> if (detail.ingredient.isNutritionUnknown) unknownIngredients[detail.ingredient.id] = detail.ingredient }
             }
 
             DailyPlanUiState(
@@ -219,6 +225,7 @@ class MainViewModel(
                 totalFat = sumFat,
                 totalSodiumMg = sumSodium,
                 hasUnknownNutrition = hasUnknownNutrition,
+                unknownNutritionIngredients = unknownIngredients.values.toList(),
                 missingSlots = if (plan == null) emptyList() else MealSlotRules.expectedSlotsForDay(profile)
                     .filterNot { expected -> resolved.any { it.slotKey == expected } }
             )
@@ -1044,6 +1051,27 @@ class MainViewModel(
             assignToCurrentPlan = assignToCurrentPlan
         )
         _aiRecipeSuggestions.value = _aiRecipeSuggestions.value.filterNot { it.name == suggestion.name }
+        }
+    }
+
+    /**
+     * 手动补全一种食材的营养（每 100 克）。数值必须带来源与出处，校验不通过整体拒绝；通过的写成「已核实」并记录更新时间。
+     */
+    fun fillIngredientNutrition(ingredientId: Long, input: NutritionFillInput) {
+        viewModelScope.launch {
+            val values = NutritionFillRules.validate(input).getOrElse { error ->
+                _statusMessage.value = "营养信息未保存：" + (error.message ?: "填写有误")
+                return@launch
+            }
+            val dao = container.database.ingredientDao()
+            val entity = dao.getById(ingredientId)
+            if (entity == null) {
+                _statusMessage.value = "营养信息未保存：找不到这种食材"
+                return@launch
+            }
+            val updated = NutritionFillRules.apply(entity, values, input.source, input.reference, System.currentTimeMillis())
+            dao.insert(updated)
+            _statusMessage.value = "已补全「${entity.name}」的营养信息（来源：${input.source.trim()}）"
         }
     }
 
