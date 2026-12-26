@@ -36,6 +36,9 @@ import com.xiangmeal.planner.domain.MealSlotRules
 import com.xiangmeal.planner.domain.NutritionCalculator
 import com.xiangmeal.planner.domain.NutritionFillInput
 import com.xiangmeal.planner.domain.NutritionFillRules
+import com.xiangmeal.planner.domain.IngredientAmount
+import com.xiangmeal.planner.domain.NutritionSummaryRules
+import com.xiangmeal.planner.domain.StapleRiceSpec
 import com.xiangmeal.planner.domain.SolarTermHelper
 import com.xiangmeal.planner.domain.ThemeMode
 import com.xiangmeal.planner.domain.TomorrowRestockHint
@@ -82,10 +85,19 @@ data class DailyPlanUiState(
     val totalCarbs: Double = 0.0,
     val totalFat: Double = 0.0,
     val totalSodiumMg: Double = 0.0,
-    /** 当日菜单里有食材营养未知，合计只是已知部分，界面必须提示「含未知数据」 */
+    val unverifiedReferenceCalories: Double = 0.0,
+    val unverifiedReferenceProtein: Double = 0.0,
+    val unverifiedReferenceCarbs: Double = 0.0,
+    val unverifiedReferenceFat: Double = 0.0,
+    val unverifiedReferenceSodiumMg: Double = 0.0,
+    /** 当日菜单营养状态不完整；正式统计只包含已核实值 */
+    val hasIncompleteNutrition: Boolean = false,
     val hasUnknownNutrition: Boolean = false,
-    /** 当日菜单里营养未知的食材（去重），「补全营养」入口据此列出可补的食材 */
+    val hasUnverifiedReferenceNutrition: Boolean = false,
+    /** 需要补充或核实的食材（去重） */
+    val nutritionReviewIngredients: List<IngredientEntity> = emptyList(),
     val unknownNutritionIngredients: List<IngredientEntity> = emptyList(),
+    val unverifiedReferenceNutritionIngredients: List<IngredientEntity> = emptyList(),
     /** 搭配里应有、但当前没有菜品的槽位（通常是忌口/辣度上限下没有候选菜），界面要说明原因 */
     val missingSlots: List<String> = emptyList()
 )
@@ -154,13 +166,18 @@ class MainViewModel(
         val date = LocalDate.now().plusDays(tab.offsetDays)
         val epochDay = date.toEpochDay()
         val solarTerm = SolarTermHelper.getSolarTerm(date)
+        val recipesAndIngredients = combine(allRecipes, allIngredients) { recipes, ingredients ->
+            recipes to ingredients
+        }
         combine(
             container.database.mealPlanDao().observePlan(epochDay),
             container.database.mealPlanDao().observePlanItems(epochDay),
-            allRecipes,
+            recipesAndIngredients,
             familyMembers,
             userProfile
-        ) { plan, items, recipes, members, profile ->
+        ) { plan, items, recipeData, members, profile ->
+            val recipes = recipeData.first
+            val ingredientRecords = recipeData.second
             val recipeMap = recipes.associateBy { it.recipe.id }
             val resolved = items.sortedBy { slotSortKey(it.mealType) }
                 .mapNotNull { item ->
@@ -191,29 +208,39 @@ class MainViewModel(
                 (if (hasDinner) DINNER_WHITE_RICE_G * stapleFactor else 0.0)
             val stapleBrownGrams = (if (hasLunch) LUNCH_BROWN_RICE_G * stapleFactor else 0.0) +
                 (if (hasDinner) DINNER_BROWN_RICE_G * stapleFactor else 0.0)
-            val stapleCalories = stapleWhiteGrams * WHITE_RICE_KCAL_PER_G + stapleBrownGrams * BROWN_RICE_KCAL_PER_G
-            val stapleProtein = stapleWhiteGrams * WHITE_RICE_PROTEIN_PER_G + stapleBrownGrams * BROWN_RICE_PROTEIN_PER_G
-            val stapleCarbs = stapleWhiteGrams * WHITE_RICE_CARBS_PER_G + stapleBrownGrams * BROWN_RICE_CARBS_PER_G
-            val stapleFat = stapleWhiteGrams * WHITE_RICE_FAT_PER_G + stapleBrownGrams * BROWN_RICE_FAT_PER_G
-            val stapleSodium = stapleWhiteGrams * WHITE_RICE_SODIUM_MG_PER_G + stapleBrownGrams * BROWN_RICE_SODIUM_MG_PER_G
-
-            var sumCalories = stapleCalories
-            var sumProtein = stapleProtein
-            var sumCarbs = stapleCarbs
-            var sumFat = stapleFat
-            var sumSodium = stapleSodium
-            var hasUnknownNutrition = false
-            val unknownIngredients = linkedMapOf<Long, IngredientEntity>()
-            for (meal in resolved) {
-                val factor = meal.servings
-                sumCalories += meal.recipe.totalCalories * factor
-                sumProtein += meal.recipe.totalProtein * factor
-                sumCarbs += meal.recipe.totalCarbs * factor
-                sumFat += meal.recipe.totalFat * factor
-                sumSodium += meal.recipe.totalSodiumMg * factor
-                if (meal.recipe.hasUnknownNutrition) hasUnknownNutrition = true
-                meal.recipe.ingredients.forEach { detail -> if (detail.ingredient.isNutritionUnknown) unknownIngredients[detail.ingredient.id] = detail.ingredient }
+            val usedIngredients = linkedMapOf<Long, Pair<IngredientEntity, Double>>()
+            fun addIngredient(ingredient: IngredientEntity, grams: Double) {
+                if (grams <= 0.0) return
+                val previous = usedIngredients[ingredient.id]
+                usedIngredients[ingredient.id] = ingredient to ((previous?.second ?: 0.0) + grams)
             }
+            for (meal in resolved) {
+                meal.recipe.ingredients.forEach { detail ->
+                    val isMealWithDefaultRice = meal.baseMeal == "LUNCH" || meal.baseMeal == "DINNER"
+                    val isRice = detail.ingredient.id == StapleRiceSpec.WHITE_RICE_ID ||
+                        detail.ingredient.id == StapleRiceSpec.BROWN_RICE_ID
+                    if (!isMealWithDefaultRice || !isRice) {
+                        addIngredient(detail.ingredient, detail.ref.grams * meal.servings)
+                    }
+                }
+            }
+            val ingredientById = ingredientRecords.associateBy { it.id }
+            var missingStapleNutrition = false
+            listOf(
+                StapleRiceSpec.WHITE_RICE_ID to stapleWhiteGrams,
+                StapleRiceSpec.BROWN_RICE_ID to stapleBrownGrams
+            ).forEach { (ingredientId, grams) ->
+                if (grams > 0.0) {
+                    val ingredient = ingredientById[ingredientId]
+                    if (ingredient == null) missingStapleNutrition = true else addIngredient(ingredient, grams)
+                }
+            }
+            val nutritionSummary = NutritionSummaryRules.summarize(
+                usedIngredients.values.map { (ingredient, grams) -> IngredientAmount(ingredient, grams) }
+            )
+            val hasUnknownNutrition = missingStapleNutrition || nutritionSummary.hasUnknownNutrition
+            val hasUnverifiedReferenceNutrition = nutritionSummary.hasUnverifiedReferenceNutrition
+            val hasIncompleteNutrition = hasUnknownNutrition || hasUnverifiedReferenceNutrition
 
             DailyPlanUiState(
                 selectedTab = tab,
@@ -225,13 +252,22 @@ class MainViewModel(
                 solarTerm = solarTerm,
                 seasonalRecommendations = seasonal,
                 householdTarget = household,
-                totalCalories = sumCalories,
-                totalProtein = sumProtein,
-                totalCarbs = sumCarbs,
-                totalFat = sumFat,
-                totalSodiumMg = sumSodium,
+                totalCalories = nutritionSummary.verified.calories,
+                totalProtein = nutritionSummary.verified.protein,
+                totalCarbs = nutritionSummary.verified.carbs,
+                totalFat = nutritionSummary.verified.fat,
+                totalSodiumMg = nutritionSummary.verified.sodiumMg,
+                unverifiedReferenceCalories = nutritionSummary.unverifiedReference.calories,
+                unverifiedReferenceProtein = nutritionSummary.unverifiedReference.protein,
+                unverifiedReferenceCarbs = nutritionSummary.unverifiedReference.carbs,
+                unverifiedReferenceFat = nutritionSummary.unverifiedReference.fat,
+                unverifiedReferenceSodiumMg = nutritionSummary.unverifiedReference.sodiumMg,
+                hasIncompleteNutrition = hasIncompleteNutrition,
                 hasUnknownNutrition = hasUnknownNutrition,
-                unknownNutritionIngredients = unknownIngredients.values.toList(),
+                hasUnverifiedReferenceNutrition = hasUnverifiedReferenceNutrition,
+                nutritionReviewIngredients = (nutritionSummary.unknownIngredients + nutritionSummary.unverifiedReferenceIngredients).distinctBy { it.id },
+                unknownNutritionIngredients = nutritionSummary.unknownIngredients,
+                unverifiedReferenceNutritionIngredients = nutritionSummary.unverifiedReferenceIngredients,
                 missingSlots = if (plan == null) emptyList() else MealSlotRules.expectedSlotsForDay(profile)
                     .filterNot { expected -> resolved.any { it.slotKey == expected } }
             )
@@ -1123,13 +1159,18 @@ class MainViewModel(
             result.onSuccess { list ->
                 // 名称优先关联食材库、单位换算成克、同一食材合并；无法执行的指令逐条说明原因，不静默入库
                 val normalized = AiDataRules.normalizePantryCommands(list, container.database.ingredientDao().getAll())
+                if (normalized.rejected.isNotEmpty()) {
+                    _aiPantryDraftCommands.value = emptyList()
+                    aiPantryDraftGate.clearDraft()
+                    _statusMessage.value =
+                        "库存指令校验失败，未创建可执行草稿：" + normalized.rejected.joinToString("；")
+                    return@onSuccess
+                }
                 _aiPantryDraftCommands.value = normalized.accepted
                 aiPantryDraftGate.setDraft(normalized.accepted)
-                val rejectedNote = if (normalized.rejected.isEmpty()) "" else "；已跳过 ${normalized.rejected.size} 项：" + normalized.rejected.joinToString("；")
                 _statusMessage.value = when {
-                    normalized.accepted.isEmpty() && normalized.rejected.isNotEmpty() -> "没有可执行的库存变更，$rejectedNote"
                     normalized.accepted.isEmpty() -> "未识别出库存变动，请换个说法"
-                    else -> "已识别 ${normalized.accepted.size} 项库存变更，请确认执行$rejectedNote"
+                    else -> "已识别 ${normalized.accepted.size} 项库存变更，请检查预览后确认执行"
                 }
             }.onFailure { err ->
                 _aiPantryDraftCommands.value = emptyList()
@@ -1159,9 +1200,13 @@ class MainViewModel(
                         todayEpochDay = LocalDate.now().toEpochDay()
                     ).apply(commands)
                 }
-                rebuildShoppingList()
-                val skippedNote = if (outcome.skipped.isEmpty()) "" else "；" + outcome.skipped.joinToString("；")
-                _statusMessage.value = "已按 AI 指令更新 ${outcome.appliedCount} 项冰箱库存并重算采购清单$skippedNote"
+                if (outcome.appliedCount == 0 && outcome.skipped.isNotEmpty()) {
+                    _statusMessage.value = "库存变更未执行：" + outcome.skipped.joinToString("；")
+                } else {
+                    rebuildShoppingList()
+                    val skippedNote = if (outcome.skipped.isEmpty()) "" else "；" + outcome.skipped.joinToString("；")
+                    _statusMessage.value = "已按 AI 指令更新 ${outcome.appliedCount} 项冰箱库存并重算采购清单$skippedNote"
+                }
             } finally {
                 aiPantryDraftGate.release()
             }
@@ -1283,17 +1328,6 @@ class MainViewModel(
         private const val LUNCH_BROWN_RICE_G = 28.0
         private const val DINNER_BROWN_RICE_G = 23.0
 
-        // 大米/糙米每1g营养参考（每100g约 346/348 kcal, 蛋白 7.4/7.7g, 碳水 77.9/76.2g, 脂肪 0.8/2.4g, 钠 4/5mg）
-        private const val WHITE_RICE_KCAL_PER_G = 3.46
-        private const val BROWN_RICE_KCAL_PER_G = 3.48
-        private const val WHITE_RICE_PROTEIN_PER_G = 0.074
-        private const val BROWN_RICE_PROTEIN_PER_G = 0.077
-        private const val WHITE_RICE_CARBS_PER_G = 0.779
-        private const val BROWN_RICE_CARBS_PER_G = 0.762
-        private const val WHITE_RICE_FAT_PER_G = 0.008
-        private const val BROWN_RICE_FAT_PER_G = 0.024
-        private const val WHITE_RICE_SODIUM_MG_PER_G = 0.04
-        private const val BROWN_RICE_SODIUM_MG_PER_G = 0.05
     }
 }
 

@@ -69,6 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
+import com.xiangmeal.planner.data.local.entity.IngredientNutritionState
 import com.xiangmeal.planner.data.remote.ImportedRecipeDraft
 import com.xiangmeal.planner.data.remote.RecipeWebImporter
 import com.xiangmeal.planner.domain.NutritionFillRules
@@ -475,21 +476,40 @@ private fun CatalogRecipeCard(
                             val tag = NutritionFillRules.displayTag(it.ingredient)
                                 ?.takeIf { t -> it.ingredient.nutritionSourceTag.isNotBlank() }
                             "${it.ingredient.name} ${it.ref.grams.roundToInt()}${it.ingredient.unitLabel}" +
-                                if (tag != null) "（$tag）" else ""
+                                when {
+                                    tag != null -> "（$tag）"
+                                    it.ingredient.nutritionState != IngredientNutritionState.VERIFIED ->
+                                        "（${it.ingredient.nutritionState.label}）"
+                                    else -> ""
+                                }
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (item.hasUnknownNutrition) {
+                if (item.hasIncompleteNutrition) {
                     Text(
-                        text = "营养估算：含未知数据（仅已知食材合计）${item.totalCalories.roundToInt()} kcal · 蛋白 ${item.totalProtein.roundToInt()}g · 碳水 ${item.totalCarbs.roundToInt()}g · 脂肪 ${item.totalFat.roundToInt()}g",
+                        text = "已核实部分：${item.verifiedTotalCalories.roundToInt()} kcal · 蛋白 ${item.verifiedTotalProtein.roundToInt()}g · 碳水 ${item.verifiedTotalCarbs.roundToInt()}g · 脂肪 ${item.verifiedTotalFat.roundToInt()}g",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
-                } else if (item.totalCalories > 0.0) {
+                    if (item.hasUnverifiedReferenceNutrition) {
+                        Text(
+                            text = "未核实参考值（不计入已核实合计）：${item.unverifiedReferenceCalories.roundToInt()} kcal · 蛋白 ${item.unverifiedReferenceProtein.roundToInt()}g · 碳水 ${item.unverifiedReferenceCarbs.roundToInt()}g · 脂肪 ${item.unverifiedReferenceFat.roundToInt()}g",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    if (item.hasUnknownNutrition) {
+                        Text(
+                            text = "配方含完全未知营养的食材，以上数值不完整。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                } else if (item.verifiedTotalCalories > 0.0) {
                     Text(
-                        text = "营养估算：${item.totalCalories.roundToInt()} kcal · 蛋白 ${item.totalProtein.roundToInt()}g · 碳水 ${item.totalCarbs.roundToInt()}g · 脂肪 ${item.totalFat.roundToInt()}g",
+                        text = "已核实营养：${item.verifiedTotalCalories.roundToInt()} kcal · 蛋白 ${item.verifiedTotalProtein.roundToInt()}g · 碳水 ${item.verifiedTotalCarbs.roundToInt()}g · 脂肪 ${item.verifiedTotalFat.roundToInt()}g",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )

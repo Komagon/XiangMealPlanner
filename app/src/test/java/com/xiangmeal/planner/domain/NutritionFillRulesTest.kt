@@ -130,10 +130,7 @@ class NutritionFillRulesTest {
 
     @Test
     fun `a legacy free-form tag already stored is still displayed as recorded`() {
-        val legacy = ingredient(21, name = "芹菜", unknownNutrition = true).copy(
-            nutritionVerificationStatus = IngredientEntity.NUTRITION_STATUS_VERIFIED,
-            nutritionSourceTag = "手动录入"
-        )
+        val legacy = ingredient(21, name = "芹菜").copy(nutritionSourceTag = "手动录入")
         // 历史数据不静默改写，仍按原记录展示；新录入只能选固定枚举
         assertEquals("手动录入", NutritionFillRules.displayTag(legacy))
     }

@@ -140,6 +140,8 @@ class AiApiClient {
             如果是“放坏了/吃完了/扔掉了”，action 设为 DELETE，grams 设为 0。
             如果是“买了/新增了/又拿了”，action 设为 ADD。
             如果是“还剩/改成/只剩”，action 设为 UPDATE。
+            只有用户明确表达删除/用完/丢弃意图时才返回 DELETE；不得把缺失 action、缺失数量或 UPDATE 0 推断成删除。
+            ADD 和 UPDATE 必须提供正数 grams 与明确 unitLabel；信息不足或歧义时不要猜测补值。
         """.trimIndent()
 
         val userPrompt = """
@@ -147,31 +149,73 @@ class AiApiClient {
             用户输入：$naturalInput
         """.trimIndent()
 
-        callChatCompletion(profile, systemPrompt, userPrompt, temperature = 0.1, maxTokens = 12000).mapCatching { raw ->
-            val obj = extractJsonObject(raw)
-            val arr = obj.optJSONArray("actions") ?: JSONArray()
-            buildList {
-                for (i in 0 until arr.length()) {
-                    val item = arr.optJSONObject(i) ?: continue
-                    val name = item.optString("name").trim()
-                    if (name.isEmpty()) continue
-                    val action = item.optString("action", "ADD").uppercase().let {
-                        if (it in setOf("ADD", "UPDATE", "DELETE")) it else "ADD"
+        callChatCompletion(profile, systemPrompt, userPrompt, temperature = 0.1, maxTokens = 12000)
+            .mapCatching(::parsePantryCommandsResponse)
+            .withReadableParseError()
+    }
+
+    internal fun parsePantryCommandsResponse(raw: String): List<AiPantryCommand> {
+        val obj = try {
+            extractJsonObject(raw)
+        } catch (error: Exception) {
+            throw IllegalArgumentException("AI 返回的库存指令不是有效 JSON", error)
+        }
+        val actions = obj.optJSONArray("actions")
+            ?: throw IllegalArgumentException("AI 返回的库存指令缺少 actions 数组")
+
+        return buildList {
+            for (index in 0 until actions.length()) {
+                val item = actions.optJSONObject(index)
+                    ?: throw IllegalArgumentException("第 ${index + 1} 条库存指令不是 JSON 对象")
+                fun requiredText(key: String): String {
+                    if (!item.has(key) || item.isNull(key)) {
+                        throw IllegalArgumentException("第 ${index + 1} 条库存指令缺少 $key")
                     }
+                    return item.optString(key).trim().takeIf { it.isNotEmpty() }
+                        ?: throw IllegalArgumentException("第 ${index + 1} 条库存指令的 $key 不能为空")
+                }
+
+                val action = requiredText("action").uppercase()
+                if (action !in setOf("ADD", "UPDATE", "DELETE")) {
+                    throw IllegalArgumentException("第 ${index + 1} 条库存指令的 action「$action」不支持")
+                }
+                val name = requiredText("name")
+                if (action == "DELETE") {
                     add(
                         AiPantryCommand(
                             action = action,
                             name = name,
-                            grams = item.optDouble("grams", 200.0).coerceAtLeast(0.0),
+                            grams = 0.0,
                             category = item.optString("category", "蔬菜").ifBlank { "蔬菜" },
-                            unitLabel = item.optString("unitLabel", "克").ifBlank { "克" },
+                            unitLabel = item.optString("unitLabel", ""),
+                            shelfLifeDays = item.optInt("shelfLifeDays", 5).coerceIn(1, 365),
+                            storageType = item.optString("storageType", "冷藏").ifBlank { "冷藏" }
+                        )
+                    )
+                } else {
+                    if (!item.has("grams") || item.isNull("grams")) {
+                        throw IllegalArgumentException("第 ${index + 1} 条 $action 指令缺少 grams")
+                    }
+                    val grams = (item.opt("grams") as? Number)?.toDouble()
+                        ?: throw IllegalArgumentException("第 ${index + 1} 条 $action 指令的 grams 必须是数字")
+                    if (!grams.isFinite() || grams <= 0.0) {
+                        throw IllegalArgumentException("第 ${index + 1} 条 $action 指令的 grams 必须是有限正数")
+                    }
+                    val unitLabel = requiredText("unitLabel")
+                    add(
+                        AiPantryCommand(
+                            action = action,
+                            name = name,
+                            grams = grams,
+                            category = item.optString("category", "蔬菜").ifBlank { "蔬菜" },
+                            unitLabel = unitLabel,
                             shelfLifeDays = item.optInt("shelfLifeDays", 5).coerceIn(1, 365),
                             storageType = item.optString("storageType", "冷藏").ifBlank { "冷藏" }
                         )
                     )
                 }
             }
-        }.withReadableParseError()
+        }
     }
 
     suspend fun optimizeShoppingList(

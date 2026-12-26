@@ -133,20 +133,22 @@ private fun NumberField(label: String, value: String, onChange: (String) -> Unit
 /** 入口：当日菜单里有营养未知的食材时显示 */
 @Composable
 fun NutritionFillEntry(
-    unknownIngredients: List<IngredientEntity>,
+    reviewIngredients: List<IngredientEntity>,
     onFill: (IngredientEntity) -> Unit
 ) {
-    if (unknownIngredients.isEmpty()) return
+    if (reviewIngredients.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = "营养未知的食材：" + unknownIngredients.joinToString("、") { it.name },
+            text = "需核实或补全的食材：" + reviewIngredients.joinToString("、") {
+                "${it.name}（${it.nutritionState.label}）"
+            },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            unknownIngredients.take(3).forEach { ingredient ->
+            reviewIngredients.take(3).forEach { ingredient ->
                 TextButton(onClick = { onFill(ingredient) }) {
-                    Text("补全「${ingredient.name}」")
+                    Text("核实「${ingredient.name}」")
                 }
             }
         }

@@ -26,11 +26,18 @@ class AiPantryApplier(
 
     suspend fun apply(commands: List<AiPantryCommand>): Outcome {
         val allIngredients = ingredientDao.getAll().toMutableList()
+        val normalization = AiDataRules.normalizePantryCommands(commands, allIngredients)
+        if (normalization.rejected.isNotEmpty()) {
+            return Outcome(0, normalization.rejected)
+        }
+        val safeCommands = normalization.accepted
+        if (safeCommands.isEmpty()) return Outcome(0, emptyList())
+
         var applied = 0
         val skipped = mutableListOf<String>()
         var nextIngredientId = maxOf((ingredientDao.getMaxId() ?: 0L) + 1L, 1000L)
 
-        for (cmd in commands) {
+        for (cmd in safeCommands) {
             val shelfLife = cmd.shelfLifeDays.coerceIn(1, 365)
             val targetId = when (cmd.action.uppercase()) {
                 "DELETE" -> {

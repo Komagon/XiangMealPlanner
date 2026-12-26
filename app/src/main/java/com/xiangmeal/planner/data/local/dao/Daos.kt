@@ -18,6 +18,8 @@ import com.xiangmeal.planner.data.local.entity.PantryLotEntity
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
+import com.xiangmeal.planner.domain.IngredientAmount
+import com.xiangmeal.planner.domain.NutritionSummaryRules
 import kotlinx.coroutines.flow.Flow
 
 data class RecipeIngredientDetail(
@@ -38,30 +40,37 @@ data class RecipeWithIngredients(
     )
     val ingredients: List<RecipeIngredientDetail>
 ) {
-    /**
-     * 整道菜（配方克重合计）的已知营养合计。食材营养未知（null）的项不计入，
-     * 因此只要 [hasUnknownNutrition] 为 true，这里的结果就是「已知部分的合计」，实际值只会更高，
-     * 界面必须同时提示「含未知数据」，不得把它当成精确值。
-     */
-    val totalCalories: Double
-        get() = sumKnown { it.caloriesPer100g }
-    val totalProtein: Double
-        get() = sumKnown { it.proteinPer100g }
-    val totalCarbs: Double
-        get() = sumKnown { it.carbsPer100g }
-    val totalFat: Double
-        get() = sumKnown { it.fatPer100g }
-    val totalFiber: Double
-        get() = sumKnown { it.fiberPer100g }
-    val totalSodiumMg: Double
-        get() = sumKnown { it.sodiumMgPer100g }
+    private val nutritionSummary by lazy {
+        NutritionSummaryRules.summarize(
+            ingredients.map { IngredientAmount(it.ingredient, it.ref.grams) }
+        )
+    }
 
-    /** 配方里是否有任一食材营养未知；有则所有营养合计都只是已知部分 */
-    val hasUnknownNutrition: Boolean
-        get() = ingredients.any { it.ingredient.caloriesPer100g == null }
+    val estimatedTotalCalories: Double
+        get() = nutritionSummary.verified.calories + nutritionSummary.unverifiedReference.calories
+    val estimatedTotalProtein: Double
+        get() = nutritionSummary.verified.protein + nutritionSummary.unverifiedReference.protein
 
-    private fun sumKnown(per100g: (IngredientEntity) -> Double?): Double =
-        ingredients.sumOf { detail -> (per100g(detail.ingredient) ?: 0.0) * detail.ref.grams / 100.0 }
+    val verifiedTotalCalories: Double get() = nutritionSummary.verified.calories
+    val verifiedTotalProtein: Double get() = nutritionSummary.verified.protein
+    val verifiedTotalCarbs: Double get() = nutritionSummary.verified.carbs
+    val verifiedTotalFat: Double get() = nutritionSummary.verified.fat
+    val verifiedTotalFiber: Double get() = nutritionSummary.verified.fiber
+    val verifiedTotalSodiumMg: Double get() = nutritionSummary.verified.sodiumMg
+
+    val unverifiedReferenceCalories: Double get() = nutritionSummary.unverifiedReference.calories
+    val unverifiedReferenceProtein: Double get() = nutritionSummary.unverifiedReference.protein
+    val unverifiedReferenceCarbs: Double get() = nutritionSummary.unverifiedReference.carbs
+    val unverifiedReferenceFat: Double get() = nutritionSummary.unverifiedReference.fat
+    val unverifiedReferenceFiber: Double get() = nutritionSummary.unverifiedReference.fiber
+    val unverifiedReferenceSodiumMg: Double get() = nutritionSummary.unverifiedReference.sodiumMg
+
+    val hasUnknownNutrition: Boolean get() = nutritionSummary.hasUnknownNutrition
+    val hasUnverifiedReferenceNutrition: Boolean get() = nutritionSummary.hasUnverifiedReferenceNutrition
+    val hasIncompleteNutrition: Boolean get() = nutritionSummary.hasIncompleteNutrition
+    val unknownNutritionIngredients: List<IngredientEntity> get() = nutritionSummary.unknownIngredients
+    val unverifiedReferenceIngredients: List<IngredientEntity>
+        get() = nutritionSummary.unverifiedReferenceIngredients
 }
 
 

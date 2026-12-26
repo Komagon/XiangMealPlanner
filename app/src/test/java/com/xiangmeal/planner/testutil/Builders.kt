@@ -38,7 +38,9 @@ fun ingredient(
         id = id, name = name, category = category, unitLabel = unitLabel,
         caloriesPer100g = caloriesPer100g, proteinPer100g = proteinPer100g,
         carbsPer100g = 20.0, fatPer100g = 5.0, fiberPer100g = 2.0, sodiumMgPer100g = 100.0,
-        shelfLifeDays = shelfLifeDays, storageType = storageType
+        shelfLifeDays = shelfLifeDays, storageType = storageType,
+        nutritionSource = "测试营养数据库", nutritionReference = "测试数据",
+        nutritionVerificationStatus = IngredientEntity.NUTRITION_STATUS_VERIFIED
     )
 }
 

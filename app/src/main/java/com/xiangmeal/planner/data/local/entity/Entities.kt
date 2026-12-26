@@ -6,6 +6,12 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+enum class IngredientNutritionState(val label: String) {
+    VERIFIED("已核实"),
+    UNVERIFIED_REFERENCE("未核实参考值"),
+    UNKNOWN("完全未知")
+}
+
 /**
  * 营养成分（每 100g）允许为 null：null 表示「营养未知」，任何估算都不得把 null 当作 0。
  * 网页导入、自创菜谱、AI 库存指令新建的食材一律写入 null；种子食材的现有数值查不到出处，
@@ -39,8 +45,42 @@ data class IngredientEntity(
      */
     @ColumnInfo(defaultValue = "''") val nutritionSourceTag: String = ""
 ) {
+    val nutritionState: IngredientNutritionState
+        get() {
+            val values = listOf(
+                caloriesPer100g, proteinPer100g, carbsPer100g, fatPer100g,
+                fiberPer100g, sodiumMgPer100g
+            )
+            if (values.all { it == null }) return IngredientNutritionState.UNKNOWN
+
+            val requiredValues = listOf(caloriesPer100g, proteinPer100g, carbsPer100g, fatPer100g)
+            val allValuesValid = values.all { it == null || (it.isFinite() && it >= 0.0) }
+            val source = nutritionSource.trim()
+            val reference = nutritionReference?.trim()
+            val hasVerifiedProvenance =
+                source.isNotEmpty() &&
+                    !source.equals("null", ignoreCase = true) &&
+                    source != NUTRITION_SOURCE_UNVERIFIED &&
+                    !source.contains("AI", ignoreCase = true) &&
+                    !source.contains("猜") &&
+                    !source.contains("估") &&
+                    !reference.isNullOrEmpty() &&
+                    !reference.equals("null", ignoreCase = true)
+
+            return if (
+                nutritionVerificationStatus == NUTRITION_STATUS_VERIFIED &&
+                requiredValues.all { it != null } &&
+                allValuesValid &&
+                hasVerifiedProvenance
+            ) {
+                IngredientNutritionState.VERIFIED
+            } else {
+                IngredientNutritionState.UNVERIFIED_REFERENCE
+            }
+        }
+
     val isNutritionUnknown: Boolean
-        get() = caloriesPer100g == null
+        get() = nutritionState == IngredientNutritionState.UNKNOWN
 
     companion object {
         const val NUTRITION_SOURCE_UNVERIFIED = "未核实"

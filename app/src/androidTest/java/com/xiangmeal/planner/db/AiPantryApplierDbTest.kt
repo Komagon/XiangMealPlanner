@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,15 +79,41 @@ class AiPantryApplierDbTest {
 
     @Test
     fun aFailureAfterApplyingRollsBackEveryWrite() = runBlocking {
-        val before = db.pantryDao().getAll().size
-        val beforeIngredients = db.ingredientDao().getAll().size
+        val beforeLots = db.pantryDao().getAll()
+        val beforeIngredients = db.ingredientDao().getAll()
         runCatching {
             db.withTransaction {
-                applier().apply(normalized(AiPantryCommand("ADD", "芹菜", 200.0), AiPantryCommand("DELETE", "芹菜", 0.0)))
+                applier().apply(
+                    normalized(
+                        AiPantryCommand("ADD", "芹菜", 200.0),
+                        AiPantryCommand("ADD", "新食材", 50.0)
+                    )
+                )
                 error("模拟执行中断")
             }
         }
-        assertEquals(before, db.pantryDao().getAll().size)
-        assertEquals(beforeIngredients, db.ingredientDao().getAll().size)
+        assertEquals(beforeLots, db.pantryDao().getAll())
+        assertEquals(beforeIngredients, db.ingredientDao().getAll())
+    }
+
+    @Test
+    fun invalidBatchDoesNotApplyAnyValidSiblingCommand() = runBlocking {
+        val beforeLots = db.pantryDao().getAll()
+        val beforeIngredients = db.ingredientDao().getAll()
+
+        val outcome = db.withTransaction {
+            applier().apply(
+                listOf(
+                    AiPantryCommand("ADD", "芹菜", 200.0),
+                    AiPantryCommand("ADD", "新食材", 50.0),
+                    AiPantryCommand("SOMETHING_ELSE", "番茄", 100.0)
+                )
+            )
+        }
+
+        assertEquals(0, outcome.appliedCount)
+        assertTrue(outcome.skipped.single().contains("无法识别的操作"))
+        assertEquals(beforeLots, db.pantryDao().getAll())
+        assertEquals(beforeIngredients, db.ingredientDao().getAll())
     }
 }

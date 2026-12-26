@@ -637,7 +637,7 @@ class MealPlanGenerator(
                 need.contains("老人") && (recipe.recipe.spiceLevel == 0 && (text.contains("软") || text.contains("粥") || text.contains("蒸") || text.contains("炖") || text.contains("清淡") || recipe.recipe.dishRole == "SOUP")) -> bonus += 75.0
                 need.contains("儿童") && (recipe.recipe.spiceLevel == 0 && (text.contains("儿童") || text.contains("补钙") || text.contains("虾") || text.contains("蛋") || text.contains("排骨"))) -> bonus += 75.0
                 need.contains("孕妇") && (recipe.recipe.spiceLevel <= 1 && (text.contains("高蛋白") || text.contains("叶酸") || text.contains("鱼") || text.contains("牛") || text.contains("菠菜") || text.contains("虾"))) -> bonus += 70.0
-                need.contains("增肌") && (recipe.totalProtein >= 22.0 || text.contains("增肌") || text.contains("高蛋白")) -> bonus += 70.0
+                need.contains("增肌") && (recipe.estimatedTotalProtein >= 22.0 || text.contains("增肌") || text.contains("高蛋白")) -> bonus += 70.0
                 need.contains("胃肠") && (recipe.recipe.spiceLevel == 0 && (text.contains("养胃") || text.contains("粥") || text.contains("清淡") || text.contains("炖") || recipe.recipe.dishRole == "SOUP")) -> bonus += 75.0
             }
         }
@@ -675,8 +675,8 @@ class MealPlanGenerator(
         val freshPool = sodiumPreferred.filter { it.recipe.id !in avoidIds }.ifEmpty { sodiumPreferred }
 
         return freshPool.minByOrNull { recipe ->
-            val calDiff = abs(recipe.totalCalories - targetCalories)
-            val highProteinBonus = recipe.totalProtein * 2.5
+            val calDiff = abs(recipe.estimatedTotalCalories - targetCalories)
+            val highProteinBonus = recipe.estimatedTotalProtein * 2.5
             val seasonalBonus = if (
                 SolarTermHelper.matchesRecipe(
                     solarTerm,
