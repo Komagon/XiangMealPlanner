@@ -1,6 +1,8 @@
 package com.xiangmeal.planner.ui.screens
 
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -58,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.xiangmeal.planner.data.backup.BackupRepository
 import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
 import com.xiangmeal.planner.data.preferences.ActivityLevel
 import com.xiangmeal.planner.data.preferences.FitnessGoal
@@ -71,6 +76,9 @@ import com.xiangmeal.planner.ui.theme.SwissMetricStrip
 import com.xiangmeal.planner.ui.theme.SwissPanel
 import com.xiangmeal.planner.ui.theme.SwissSectionHeader
 import com.xiangmeal.planner.ui.viewmodel.MainViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private val COMMON_AVOID_OPTIONS = listOf(
@@ -132,6 +140,16 @@ fun ProfileSettingsScreen(viewModel: MainViewModel) {
     var showGuideDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showCopyrightDialog by remember { mutableStateOf(false) }
+
+    // P0 备份与恢复：SAF 文件选择器，不申请存储权限
+    val backupBusy by viewModel.backupBusy.collectAsState()
+    val pendingBackupImport by viewModel.pendingBackupImport.collectAsState()
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> if (uri != null) viewModel.exportBackup(uri) }
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) viewModel.prepareBackupImport(uri) }
 
     LaunchedEffect(savedProfile) {
         avoidText = savedProfile.avoidIngredients
@@ -577,6 +595,41 @@ fun ProfileSettingsScreen(viewModel: MainViewModel) {
             }
         }
 
+
+        // P0 备份与恢复（换机/重装不丢家庭数据；备份不含 AI API Key）
+        item {
+            SwissSectionHeader(
+                title = "备份与恢复",
+                trailing = if (backupBusy) "处理中…" else "本地文件"
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            SwissPanel {
+                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    SettingsActionRow(
+                        icon = Icons.Default.Backup,
+                        title = "导出备份",
+                        subtitle = "成员、库存、菜单、私房菜与设置存为一个 JSON 文件（不含 AI API Key）",
+                        onClick = {
+                            if (!backupBusy) {
+                                exportBackupLauncher.launch(BackupRepository.suggestedFileName())
+                            }
+                        }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsActionRow(
+                        icon = Icons.Default.Restore,
+                        title = "从备份恢复",
+                        subtitle = "选择备份文件，校验通过后确认摘要再整包覆盖当前数据",
+                        onClick = {
+                            if (!backupBusy) {
+                                importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
         // 设置初始化 + 关于膳时记（快速上手指南、版本号、版本更新、版权声明）
         item {
             SwissSectionHeader(
@@ -626,6 +679,56 @@ fun ProfileSettingsScreen(viewModel: MainViewModel) {
             onSave = { member ->
                 viewModel.saveFamilyMember(member)
                 showMemberDialog = false
+            }
+        )
+    }
+
+
+    pendingBackupImport?.let { pending ->
+        val summary = pending.summary
+        val exportedAtText = remember(summary.exportedAtEpochMillis) {
+            if (summary.exportedAtEpochMillis > 0) {
+                SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                    .format(Date(summary.exportedAtEpochMillis))
+            } else {
+                "未知时间"
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { viewModel.cancelBackupImport() },
+            title = { Text("确认从备份恢复？") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("备份导出时间：$exportedAtText" +
+                        if (summary.appVersionName.isNotBlank()) "（App v${summary.appVersionName}）" else "")
+                    Text(
+                        "含 ${summary.familyMemberCount} 位成员、${summary.pantryLotCount} 个库存批次、" +
+                            "${summary.customRecipeCount} 道私房菜、${summary.mealPlanCount} 天菜单记录。"
+                    )
+                    Text(
+                        "恢复将覆盖当前全部家庭数据（成员、库存、菜单、采购、私房菜与设置），" +
+                            "种子菜谱不受影响，本机 AI API Key 保留不动。此操作不可撤销。",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    OutlinedButton(
+                        onClick = { exportBackupLauncher.launch(BackupRepository.suggestedFileName()) },
+                        enabled = !backupBusy,
+                        shape = RoundedCornerShape(4.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("先导出当前数据留底（可选）")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.confirmBackupImport() },
+                    enabled = !backupBusy,
+                    shape = RoundedCornerShape(4.dp)
+                ) { Text("确认覆盖恢复") }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.cancelBackupImport() }) { Text("取消") }
             }
         )
     }
