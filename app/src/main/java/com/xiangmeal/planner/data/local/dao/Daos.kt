@@ -132,6 +132,9 @@ interface RecipeDao {
     @Query("SELECT MAX(id) FROM recipes")
     suspend fun getMaxId(): Long?
 
+    @Query("SELECT name FROM recipes WHERE id = :id")
+    suspend fun getRecipeName(id: Long): String?
+
     @Query("DELETE FROM recipes WHERE id = :id")
     suspend fun deleteRecipe(id: Long)
 
@@ -188,6 +191,10 @@ interface MealPlanDao {
 
     @Query("DELETE FROM meal_plan_items WHERE dateEpochDay = :dateEpochDay AND mealType LIKE :prefix")
     suspend fun deleteItemsByPrefix(dateEpochDay: Long, prefix: String)
+
+    /** 删除某一餐段的一条菜目（用于找不到合规替代菜时把不合规的菜移出菜单） */
+    @Query("DELETE FROM meal_plan_items WHERE dateEpochDay = :dateEpochDay AND mealType = :mealType")
+    suspend fun deleteItem(dateEpochDay: Long, mealType: String)
 }
 
 @Dao

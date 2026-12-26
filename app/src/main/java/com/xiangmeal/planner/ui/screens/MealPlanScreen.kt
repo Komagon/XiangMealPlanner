@@ -47,6 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.preferences.MealComboPreset
+import com.xiangmeal.planner.domain.MealSlotRules
 import com.xiangmeal.planner.domain.NutritionCalculator
 import com.xiangmeal.planner.domain.SolarTermHelper
 import com.xiangmeal.planner.domain.SolarTermInfo
@@ -313,6 +315,36 @@ fun MealPlanScreen(viewModel: MainViewModel) {
                 Icon(Icons.Default.Share, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("分享菜单与食材", maxLines = 1)
+            }
+        }
+
+        // 搭配里应有、却没有候选菜的槽位：说明原因并提供手动选菜入口
+        if (state.missingSlots.isNotEmpty()) {
+            item {
+                Spacer(modifier = Modifier.height(4.dp))
+                SwissPanel(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    borderColor = MaterialTheme.colorScheme.error
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "以下位置暂无菜品：${state.missingSlots.joinToString("、") { MealSlotRules.slotLabel(it) }}",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = "在当前忌口食材和辣度上限下没有可选的菜谱，这些位置已留空，不会放入不合规的菜。" +
+                                "可以放宽「我的 → 饮食偏好」，或直接手动选菜。",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            state.missingSlots.take(3).forEach { slotKey ->
+                                OutlinedButton(onClick = { pickerSlotKey = slotKey }) {
+                                    Text("为${MealSlotRules.slotLabel(slotKey)}选菜")
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

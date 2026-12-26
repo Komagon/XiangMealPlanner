@@ -81,6 +81,11 @@ class FakeMealPlanDao : MealPlanDao {
         items.removeAll { it.dateEpochDay == dateEpochDay && it.mealType.startsWith(prefixText) }
     }
 
+    override suspend fun deleteItem(dateEpochDay: Long, mealType: String) {
+        writeCount++
+        items.removeAll { it.dateEpochDay == dateEpochDay && it.mealType == mealType }
+    }
+
     override fun observePlan(dateEpochDay: Long) = emptyFlow<MealPlanEntity?>()
     override fun observePlanItems(dateEpochDay: Long) = emptyFlow<List<MealPlanItemEntity>>()
 }
@@ -126,6 +131,8 @@ class FakeRecipeDao(initial: List<RecipeWithIngredients> = emptyList()) : Recipe
             )
         }
     }
+
+    override suspend fun getRecipeName(id: Long): String? = library.firstOrNull { it.recipe.id == id }?.recipe?.name
 
     override suspend fun deleteRecipe(id: Long) {
         library.removeAll { it.recipe.id == id }

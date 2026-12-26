@@ -13,6 +13,28 @@ import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.random.Random
 
+/** 一次自动排菜的结果：emptySlots 是因忌口/辣度上限没有候选菜而留空的槽位 */
+data class MealGenerationOutcome(
+    val status: GenerationStatus,
+    val emptySlots: List<String> = emptyList()
+) {
+    val written: Boolean get() = status == GenerationStatus.WRITTEN
+    val blockedByLock: Boolean get() = status == GenerationStatus.BLOCKED_BY_LOCK
+}
+
+enum class GenerationStatus { WRITTEN, SKIPPED_EXISTING, BLOCKED_BY_LOCK, LIBRARY_EMPTY }
+
+/** 对已有菜单重新套用忌口/辣度硬约束后的处理报告 */
+data class HardConstraintReport(
+    /** 已锁定日期里仍含忌口/超辣食材的槽位，未改动，需用户解锁后处理 */
+    val lockedViolations: List<String> = emptyList(),
+    val replacedSlots: List<String> = emptyList(),
+    /** 找不到合规替代菜而被移除的槽位 */
+    val removedSlots: List<String> = emptyList()
+) {
+    val hasAction: Boolean get() = replacedSlots.isNotEmpty() || removedSlots.isNotEmpty()
+}
+
 data class PantryAdjustResult(
     val matchedIngredientCount: Int,
     val unmatchedIngredientIds: Set<Long>,
@@ -39,13 +61,27 @@ class MealPlanGenerator(
         fallbackProfile: UserProfile,
         forceRegenerate: Boolean = false
     ): Boolean {
+        // 与改造前的返回值保持一致：已有菜单被保留（未重新生成）也算成功
+        val status = generateForDateDetailed(dateEpochDay, fallbackProfile, forceRegenerate).status
+        return status == GenerationStatus.WRITTEN || status == GenerationStatus.SKIPPED_EXISTING
+    }
+
+    /**
+     * 与 [generateForDate] 相同，但把「哪些槽位因硬约束没有候选菜而留空」报告给调用方，
+     * 用于界面明确说明原因，而不是把部分留空说成「已重新生成」。
+     */
+    suspend fun generateForDateDetailed(
+        dateEpochDay: Long,
+        fallbackProfile: UserProfile,
+        forceRegenerate: Boolean = false
+    ): MealGenerationOutcome {
         val existingPlan = mealPlanDao.getPlan(dateEpochDay)
         val existingItems = mealPlanDao.getPlanItems(dateEpochDay)
-        if (existingPlan?.isLocked == true) return false
-        if (!forceRegenerate && existingItems.isNotEmpty()) return true
+        if (existingPlan?.isLocked == true) return MealGenerationOutcome(GenerationStatus.BLOCKED_BY_LOCK)
+        if (!forceRegenerate && existingItems.isNotEmpty()) return MealGenerationOutcome(GenerationStatus.SKIPPED_EXISTING)
 
         val allRecipes = recipeDao.getAllRecipesWithIngredients()
-        if (allRecipes.isEmpty()) return false
+        if (allRecipes.isEmpty()) return MealGenerationOutcome(GenerationStatus.LIBRARY_EMPTY)
 
         val solarTerm = SolarTermHelper.getSolarTerm(LocalDate.ofEpochDay(dateEpochDay))
         val members = familyMemberDao.getAll()
@@ -58,6 +94,7 @@ class MealPlanGenerator(
         val servings = household.servingMultiplier
 
         val newItems = mutableListOf<MealPlanItemEntity>()
+        val emptySlots = mutableListOf<String>()
 
         // 早餐
         pickBestRecipe(
@@ -73,7 +110,7 @@ class MealPlanGenerator(
             referenceEpochDay = dateEpochDay
         )?.let {
             newItems.add(MealPlanItemEntity(dateEpochDay, "BREAKFAST", it.recipe.id, servings))
-        }
+        } ?: emptySlots.add("BREAKFAST")
 
         // 午餐（按搭配生成）
         val lunchUsed = mutableSetOf<Long>()
@@ -92,6 +129,7 @@ class MealPlanGenerator(
             profile = fallbackProfile,
             pantryMap = pantryMap
         )
+        emptySlots.addAll(MissingSlotHelper.missing("LUNCH", fallbackProfile.lunchCombo, lunchItems))
         lunchUsed.addAll(lunchItems.map { it.recipeId })
         newItems.addAll(lunchItems)
 
@@ -111,6 +149,7 @@ class MealPlanGenerator(
             profile = fallbackProfile,
             pantryMap = pantryMap
         )
+        emptySlots.addAll(MissingSlotHelper.missing("DINNER", fallbackProfile.dinnerCombo, dinnerItems))
         newItems.addAll(dinnerItems)
 
         runInTransaction {
@@ -120,7 +159,61 @@ class MealPlanGenerator(
                 mealPlanDao.upsertItems(newItems)
             }
         }
-        return true
+        return MealGenerationOutcome(GenerationStatus.WRITTEN, emptySlots)
+    }
+
+    /**
+     * 用户改了忌口/辣度上限/成员饮食特征后，对已有菜单重新套用硬约束：
+     * - 忌口食材、超过家庭辣度上限的菜必须离开未锁定的菜单：能换成合规的菜就换，换不到就移除
+     * - 已锁定的日期不改动，只报告仍不合规的槽位，由用户解锁后处理
+     * 其余槽位（手选菜、已合规的菜）一律保持不动。
+     */
+    suspend fun enforceHardConstraints(dateEpochDay: Long, fallbackProfile: UserProfile): HardConstraintReport {
+        val items = mealPlanDao.getPlanItems(dateEpochDay)
+        if (items.isEmpty()) return HardConstraintReport()
+        val locked = mealPlanDao.getPlan(dateEpochDay)?.isLocked == true
+        val all = recipeDao.getAllRecipesWithIngredients()
+        val recipeMap = all.associateBy { it.recipe.id }
+        val avoidTokens = parseTokens(fallbackProfile.avoidIngredients)
+        val members = familyMemberDao.getAll()
+        val household = NutritionCalculator.calculateHouseholdTarget(members, fallbackProfile)
+        val maxSpice = household.effectiveSpiceLevel
+
+        val violations = items.filter { item ->
+            val recipe = recipeMap[item.recipeId] ?: return@filter false
+            containsAvoidToken(recipe, avoidTokens) || recipe.recipe.spiceLevel > maxSpice
+        }
+        if (violations.isEmpty()) return HardConstraintReport()
+        if (locked) return HardConstraintReport(lockedViolations = violations.map { it.mealType })
+
+        val replaced = mutableListOf<String>()
+        val removed = mutableListOf<String>()
+        var keptOtherIds = items.filter { it !in violations }.map { it.recipeId }.toSet()
+        for (item in violations) {
+            val replacement = pickReplacement(
+                dateEpochDay = dateEpochDay,
+                slotKey = item.mealType,
+                currentRecipeId = item.recipeId,
+                fallbackProfile = fallbackProfile,
+                allRecipes = all,
+                sameDayOtherIds = keptOtherIds,
+                household = household,
+                avoidTokens = avoidTokens
+            )
+            if (replacement != null) {
+                keptOtherIds += replacement.recipe.id
+                runInTransaction {
+                    mealPlanDao.upsertItems(
+                        listOf(MealPlanItemEntity(dateEpochDay, item.mealType, replacement.recipe.id, household.servingMultiplier))
+                    )
+                }
+                replaced += item.mealType
+            } else {
+                runInTransaction { mealPlanDao.deleteItem(dateEpochDay, item.mealType) }
+                removed += item.mealType
+            }
+        }
+        return HardConstraintReport(replacedSlots = replaced, removedSlots = removed)
     }
 
     /**
@@ -244,10 +337,18 @@ class MealPlanGenerator(
         baseMeal: String,
         combo: MealComboPreset,
         fallbackProfile: UserProfile
-    ): Boolean {
-        if (mealPlanDao.getPlan(dateEpochDay)?.isLocked == true) return false
+    ): Boolean = regenerateMealComboDetailed(dateEpochDay, baseMeal, combo, fallbackProfile).written
+
+    /** 与 [regenerateMealCombo] 相同，并报告因硬约束留空的槽位 */
+    suspend fun regenerateMealComboDetailed(
+        dateEpochDay: Long,
+        baseMeal: String,
+        combo: MealComboPreset,
+        fallbackProfile: UserProfile
+    ): MealGenerationOutcome {
+        if (mealPlanDao.getPlan(dateEpochDay)?.isLocked == true) return MealGenerationOutcome(GenerationStatus.BLOCKED_BY_LOCK)
         val allRecipes = recipeDao.getAllRecipesWithIngredients()
-        if (allRecipes.isEmpty()) return false
+        if (allRecipes.isEmpty()) return MealGenerationOutcome(GenerationStatus.LIBRARY_EMPTY)
 
         val solarTerm = SolarTermHelper.getSolarTerm(LocalDate.ofEpochDay(dateEpochDay))
         val members = familyMemberDao.getAll()
@@ -285,7 +386,7 @@ class MealPlanGenerator(
                 mealPlanDao.upsertItems(items)
             }
         }
-        return true
+        return MealGenerationOutcome(GenerationStatus.WRITTEN, MissingSlotHelper.missing(baseMeal, combo, items))
     }
 
     private fun buildComboSlots(
@@ -390,27 +491,18 @@ class MealPlanGenerator(
             .map { it.recipeId }
             .toSet()
 
-        val candidates = when {
-            slotKey == "BREAKFAST" -> all.filter { it.recipe.mealType == "BREAKFAST" && it.recipe.id != currentRecipeId }
-            slotKey.endsWith("_SOUP") -> all.filter { it.recipe.dishRole == "SOUP" && it.recipe.id != currentRecipeId }
-                .ifEmpty { all.filter { it.recipe.mealType != "BREAKFAST" && it.recipe.id != currentRecipeId } }
-            else -> all.filter { it.recipe.mealType != "BREAKFAST" && it.recipe.id != currentRecipeId }
-        }
-        if (candidates.isEmpty()) return false
-
-        val avoidTokens = parseTokens(fallbackProfile.avoidIngredients)
         val members = familyMemberDao.getAll()
         val household = NutritionCalculator.calculateHouseholdTarget(members, fallbackProfile)
-        val filtered = filterHardConstraints(candidates, avoidTokens, household.effectiveSpiceLevel)
-        if (filtered.isEmpty()) return false
-
-        val sodiumFiltered = if (household.anyLimitCuredMeat) {
-            filtered.filter { !it.recipe.isCuredOrHighSodium }.ifEmpty { filtered }
-        } else {
-            filtered
-        }
-        val freshPool = sodiumFiltered.filter { it.recipe.id !in sameDayOtherIds }.ifEmpty { sodiumFiltered }
-        val next = freshPool.random(random)
+        val next = pickReplacement(
+            dateEpochDay = dateEpochDay,
+            slotKey = slotKey,
+            currentRecipeId = currentRecipeId,
+            fallbackProfile = fallbackProfile,
+            allRecipes = all,
+            sameDayOtherIds = sameDayOtherIds,
+            household = household,
+            avoidTokens = null
+        ) ?: return false
         runInTransaction {
             mealPlanDao.ensurePlanExists(dateEpochDay)
             mealPlanDao.upsertItems(
@@ -418,6 +510,42 @@ class MealPlanGenerator(
             )
         }
         return true
+    }
+
+    /**
+     * 为一个槽位挑合规的替代菜：忌口与辣度上限为硬约束（过滤后为空返回 null，不回退），
+     * 高钠控制与「避开当天其他菜」为软约束。
+     */
+    private suspend fun pickReplacement(
+        dateEpochDay: Long,
+        slotKey: String,
+        currentRecipeId: Long,
+        fallbackProfile: UserProfile,
+        allRecipes: List<RecipeWithIngredients>,
+        sameDayOtherIds: Set<Long>,
+        household: HouseholdNutritionTarget?,
+        avoidTokens: List<String>?
+    ): RecipeWithIngredients? {
+        val candidates = when {
+            slotKey == "BREAKFAST" -> allRecipes.filter { it.recipe.mealType == "BREAKFAST" && it.recipe.id != currentRecipeId }
+            slotKey.endsWith("_SOUP") -> allRecipes.filter { it.recipe.dishRole == "SOUP" && it.recipe.id != currentRecipeId }
+                .ifEmpty { allRecipes.filter { it.recipe.mealType != "BREAKFAST" && it.recipe.id != currentRecipeId } }
+            else -> allRecipes.filter { it.recipe.mealType != "BREAKFAST" && it.recipe.id != currentRecipeId }
+        }
+        if (candidates.isEmpty()) return null
+
+        val tokens = avoidTokens ?: parseTokens(fallbackProfile.avoidIngredients)
+        val target = household ?: NutritionCalculator.calculateHouseholdTarget(familyMemberDao.getAll(), fallbackProfile)
+        val filtered = filterHardConstraints(candidates, tokens, target.effectiveSpiceLevel)
+        if (filtered.isEmpty()) return null
+
+        val sodiumFiltered = if (target.anyLimitCuredMeat) {
+            filtered.filter { !it.recipe.isCuredOrHighSodium }.ifEmpty { filtered }
+        } else {
+            filtered
+        }
+        val freshPool = sodiumFiltered.filter { it.recipe.id !in sameDayOtherIds }.ifEmpty { sodiumFiltered }
+        return freshPool.random(random)
     }
 
     /**
@@ -568,6 +696,14 @@ class MealPlanGenerator(
             val prefBonus = computePreferenceBonus(recipe, profile)
             calDiff - highProteinBonus - seasonalBonus - pantryExpiryBonus - needBonus - prefBonus +
                 random.nextDouble(0.0, RANDOM_JITTER_MAX)
+        }
+    }
+
+    /** 比对搭配应有槽位与实际生成结果，返回留空的槽位键 */
+    private object MissingSlotHelper {
+        fun missing(baseMeal: String, combo: MealComboPreset, produced: List<MealPlanItemEntity>): List<String> {
+            val present = produced.map { it.mealType }.toSet()
+            return MealSlotRules.expectedSlots(baseMeal, combo).filterNot { it in present }
         }
     }
 
