@@ -71,6 +71,7 @@ import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.data.remote.ImportedRecipeDraft
 import com.xiangmeal.planner.data.remote.RecipeWebImporter
+import com.xiangmeal.planner.domain.NutritionFillRules
 import com.xiangmeal.planner.ui.theme.SwissMetric
 import com.xiangmeal.planner.ui.theme.SwissMetricStrip
 import com.xiangmeal.planner.ui.theme.SwissPanel
@@ -471,7 +472,10 @@ private fun CatalogRecipeCard(
                     )
                     Text(
                         text = item.ingredients.joinToString("、") {
-                            "${it.ingredient.name} ${it.ref.grams.roundToInt()}${it.ingredient.unitLabel}"
+                            val tag = NutritionFillRules.displayTag(it.ingredient)
+                                ?.takeIf { t -> it.ingredient.nutritionSourceTag.isNotBlank() }
+                            "${it.ingredient.name} ${it.ref.grams.roundToInt()}${it.ingredient.unitLabel}" +
+                                if (tag != null) "（$tag）" else ""
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

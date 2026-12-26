@@ -59,6 +59,60 @@ class ProcurementEngineTest {
         planDao.items += planItem(date, "DINNER_SOUP", 107, servings)
     }
 
+    // ---------- 「明天需补买」提示行 ----------
+
+    @Test
+    fun `a lot expiring today that cannot cover tomorrow produces a restock hint`() = runTest {
+        oneFullDay()
+        pantryDao.items += pantry(CELERY, 10.0, expireInDays = 0, today = FIXTURE_TODAY)
+        val engine = engine()
+        engine.rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        val required = item(CELERY).requiredGrams
+        val hint = engine.computeTomorrowRestockHints(FIXTURE_TODAY + 1, 1).single { it.ingredientId == CELERY }
+        assertEquals(required, hint.requiredFromTomorrowGrams, 1e-9)
+        assertEquals(0.0, hint.availableFromTomorrowGrams, 1e-9)
+        assertEquals(required, hint.shortfallGrams, 1e-9)
+        assertEquals(TomorrowRestockRules.suggestedBuy(required, 5), hint.suggestedBuyGrams, 1e-9)
+    }
+
+    @Test
+    fun `no hint when tomorrow's own stock covers the demand`() = runTest {
+        oneFullDay()
+        pantryDao.items += pantry(CELERY, 10.0, expireInDays = 0, today = FIXTURE_TODAY)
+        pantryDao.items += pantry(CELERY, 100_000.0, expireInDays = 3, today = FIXTURE_TODAY)
+        val engine = engine()
+        engine.rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertTrue(engine.computeTomorrowRestockHints(FIXTURE_TODAY + 1, 1).none { it.ingredientId == CELERY })
+    }
+
+    @Test
+    fun `no hint when nothing is demanded from tomorrow on`() = runTest {
+        planDao.items += planItem(FIXTURE_TODAY, "LUNCH_VEG", 101)
+        pantryDao.items += pantry(CELERY, 10.0, expireInDays = 0, today = FIXTURE_TODAY)
+        val engine = engine()
+        assertTrue(engine.computeTomorrowRestockHints(FIXTURE_TODAY + 1, 1).isEmpty())
+    }
+
+    @Test
+    fun `no hint for an already expired lot`() = runTest {
+        oneFullDay()
+        pantryDao.items += pantry(CELERY, 10.0, expireInDays = -1, today = FIXTURE_TODAY)
+        val engine = engine()
+        engine.rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertTrue(engine.computeTomorrowRestockHints(FIXTURE_TODAY + 1, 1).none { it.ingredientId == CELERY })
+    }
+
+    @Test
+    fun `restock hints do not touch the shopping list or purchased marks`() = runTest {
+        oneFullDay()
+        pantryDao.items += pantry(CELERY, 10.0, expireInDays = 0, today = FIXTURE_TODAY)
+        val engine = engine()
+        engine.rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        val before = shoppingDao.items.map { it.ingredientId to it.toBuyGrams to it.isPurchased }
+        engine.computeTomorrowRestockHints(FIXTURE_TODAY + 1, 1)
+        assertEquals(before, shoppingDao.items.map { it.ingredientId to it.toBuyGrams to it.isPurchased })
+    }
+
     // ---------- 主食规格黄金值 ----------
 
     @Test
@@ -251,6 +305,28 @@ class ProcurementEngineTest {
         engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1, todayEpochDay = FIXTURE_TODAY)
         assertEquals(150.0, item(CELERY).availableGrams, 1e-9)
         assertFalse(item(CELERY).priorityNote.contains("已过期"))
+    }
+
+    @Test
+    fun `stock expiring today is deducted and the shopping row reminds the user it stops counting tomorrow`() = runTest {
+        // 需求 200（清炒芹菜 ×2 人）、今天到期 150 → 仍抵扣 150，待买 50；备注提醒今天到期
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101)
+        pantryDao.items += pantry(CELERY, grams = 150.0, expireInDays = 0, today = FIXTURE_TODAY)
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        val row = item(CELERY)
+        assertEquals(150.0, row.availableGrams, 1e-9)
+        assertEquals(50.0, row.toBuyGrams, 1e-9)
+        assertTrue(row.priorityNote.contains("150克今天到期"))
+        assertTrue(row.priorityNote.contains("明天起不能抵扣"))
+        assertFalse(row.priorityNote.contains("已过期"))
+    }
+
+    @Test
+    fun `stock expiring tomorrow does not get the expires-today reminder`() = runTest {
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101)
+        pantryDao.items += pantry(CELERY, grams = 150.0, expireInDays = 1, today = FIXTURE_TODAY)
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertFalse(item(CELERY).priorityNote.contains("今天到期"))
     }
 
     @Test

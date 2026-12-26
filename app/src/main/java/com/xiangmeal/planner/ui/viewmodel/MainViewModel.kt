@@ -34,7 +34,11 @@ import com.xiangmeal.planner.domain.MealGenerationOutcome
 import com.xiangmeal.planner.domain.MealSlotRules
 
 import com.xiangmeal.planner.domain.NutritionCalculator
+import com.xiangmeal.planner.domain.NutritionFillInput
+import com.xiangmeal.planner.domain.NutritionFillRules
 import com.xiangmeal.planner.domain.SolarTermHelper
+import com.xiangmeal.planner.domain.ThemeMode
+import com.xiangmeal.planner.domain.TomorrowRestockHint
 import com.xiangmeal.planner.domain.SolarTermInfo
 import com.xiangmeal.planner.reminder.NotificationHelper
 import com.xiangmeal.planner.reminder.ReminderScheduler
@@ -80,6 +84,8 @@ data class DailyPlanUiState(
     val totalSodiumMg: Double = 0.0,
     /** 当日菜单里有食材营养未知，合计只是已知部分，界面必须提示「含未知数据」 */
     val hasUnknownNutrition: Boolean = false,
+    /** 当日菜单里营养未知的食材（去重），「补全营养」入口据此列出可补的食材 */
+    val unknownNutritionIngredients: List<IngredientEntity> = emptyList(),
     /** 搭配里应有、但当前没有菜品的槽位（通常是忌口/辣度上限下没有候选菜），界面要说明原因 */
     val missingSlots: List<String> = emptyList()
 )
@@ -139,6 +145,10 @@ class MainViewModel(
     val shoppingItems: StateFlow<List<ShoppingItemWithIngredient>> = container.database.shoppingDao().observeAllWithIngredient()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // 「明天需补买」提示行：随采购清单重算一起刷新，只读提示，不影响已购标记与入库
+    private val _tomorrowRestockHints = MutableStateFlow<List<TomorrowRestockHint>>(emptyList())
+    val tomorrowRestockHints: StateFlow<List<TomorrowRestockHint>> = _tomorrowRestockHints
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val dailyPlanState: StateFlow<DailyPlanUiState> = _selectedDayTab.flatMapLatest { tab ->
         val date = LocalDate.now().plusDays(tab.offsetDays)
@@ -193,6 +203,7 @@ class MainViewModel(
             var sumFat = stapleFat
             var sumSodium = stapleSodium
             var hasUnknownNutrition = false
+            val unknownIngredients = linkedMapOf<Long, IngredientEntity>()
             for (meal in resolved) {
                 val factor = meal.servings
                 sumCalories += meal.recipe.totalCalories * factor
@@ -201,6 +212,7 @@ class MainViewModel(
                 sumFat += meal.recipe.totalFat * factor
                 sumSodium += meal.recipe.totalSodiumMg * factor
                 if (meal.recipe.hasUnknownNutrition) hasUnknownNutrition = true
+                meal.recipe.ingredients.forEach { detail -> if (detail.ingredient.isNutritionUnknown) unknownIngredients[detail.ingredient.id] = detail.ingredient }
             }
 
             DailyPlanUiState(
@@ -219,6 +231,7 @@ class MainViewModel(
                 totalFat = sumFat,
                 totalSodiumMg = sumSodium,
                 hasUnknownNutrition = hasUnknownNutrition,
+                unknownNutritionIngredients = unknownIngredients.values.toList(),
                 missingSlots = if (plan == null) emptyList() else MealSlotRules.expectedSlotsForDay(profile)
                     .filterNot { expected -> resolved.any { it.slotKey == expected } }
             )
@@ -371,14 +384,32 @@ class MainViewModel(
         } else 1.0
     }
 
+    /** 外观切换：立即保存并生效（跟随系统 / 浅色 / 深色） */
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch {
+            val current = userProfile.first()
+            if (current.themeMode == mode) return@launch
+            container.userPreferences.saveProfile(current.copy(themeMode = mode))
+            _statusMessage.value = "外观已切换为「${mode.label}」"
+        }
+    }
+
     fun rebuildShoppingList() {
         viewModelScope.launch {
             val tomorrow = LocalDate.now().plusDays(1).toEpochDay()
+            val ratio = computeStapleRiceRatio()
             container.procurementEngine.rebuildShoppingList(
                 startDay = tomorrow,
                 daysAhead = _shoppingDaysAhead.value,
-                stapleRiceRatio = computeStapleRiceRatio()
+                stapleRiceRatio = ratio
             )
+            _tomorrowRestockHints.value = runCatching {
+                container.procurementEngine.computeTomorrowRestockHints(
+                    startDay = tomorrow,
+                    daysAhead = _shoppingDaysAhead.value,
+                    stapleRiceRatio = ratio
+                )
+            }.getOrElse { emptyList() }
         }
     }
 
@@ -1044,6 +1075,29 @@ class MainViewModel(
             assignToCurrentPlan = assignToCurrentPlan
         )
         _aiRecipeSuggestions.value = _aiRecipeSuggestions.value.filterNot { it.name == suggestion.name }
+        }
+    }
+
+    /**
+     * 手动补全一种食材的营养（每 100 克）。数值必须带来源与出处，校验不通过整体拒绝；通过的写成「已核实」并记录更新时间。
+     */
+    fun fillIngredientNutrition(ingredientId: Long, input: NutritionFillInput) {
+        viewModelScope.launch {
+            val values = NutritionFillRules.validate(input).getOrElse { error ->
+                _statusMessage.value = "营养信息未保存：" + (error.message ?: "填写有误")
+                return@launch
+            }
+            val dao = container.database.ingredientDao()
+            val entity = dao.getById(ingredientId)
+            if (entity == null) {
+                _statusMessage.value = "营养信息未保存：找不到这种食材"
+                return@launch
+            }
+            val updated = NutritionFillRules.apply(
+                entity, values, input.source, input.reference, System.currentTimeMillis(), input.sourceTag
+            )
+            dao.update(updated)
+            _statusMessage.value = "已补全「${entity.name}」的营养信息（来源：${input.source.trim()}，标记：${updated.nutritionSourceTag}）"
         }
     }
 

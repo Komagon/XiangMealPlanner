@@ -9,6 +9,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
+import androidx.room.Update
 import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.data.local.entity.MealPlanEntity
@@ -80,6 +81,10 @@ interface IngredientDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: IngredientEntity)
+
+    /** 原位更新已有食材（不删行）：避免 REPLACE 的删除+插入触发菜谱用量/库存/采购项的外键级联删除 */
+    @Update
+    suspend fun update(item: IngredientEntity)
 
     @Query("SELECT MAX(id) FROM ingredients")
     suspend fun getMaxId(): Long?

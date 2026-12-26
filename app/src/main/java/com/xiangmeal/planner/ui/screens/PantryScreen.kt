@@ -47,6 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.xiangmeal.planner.ui.ExpiryLabels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -60,7 +61,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
+import com.xiangmeal.planner.domain.HomeSummaryRules
+import com.xiangmeal.planner.domain.LotExpiryStatus
 import com.xiangmeal.planner.domain.OnlineRecipeSearchHelper
+import com.xiangmeal.planner.domain.PantryLotRules
 import com.xiangmeal.planner.domain.RecipeSearchPreset
 import com.xiangmeal.planner.ui.theme.SwissMetric
 import com.xiangmeal.planner.ui.theme.SwissMetricStrip
@@ -71,7 +75,11 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 @Composable
-fun PantryScreen(viewModel: MainViewModel) {
+fun PantryScreen(
+    viewModel: MainViewModel,
+    openAddOnStart: Boolean = false,
+    onOpenAddHandled: () -> Unit = {}
+) {
     val pantryItems by viewModel.pantryItems.collectAsState()
     val allIngredients by viewModel.allIngredients.collectAsState()
     val unmatchedPantryNames by viewModel.unmatchedPantryNames.collectAsState()
@@ -84,12 +92,20 @@ fun PantryScreen(viewModel: MainViewModel) {
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     val today = remember { LocalDate.now().toEpochDay() }
-    val expiredCount = remember(pantryItems, today) {
-        pantryItems.count { it.lot.expireAtEpochDay < today }
+    // 临期/今天到期/已过期的口径统一在 [HomeSummaryRules]，与首页「今日任务」共用同一套判定
+    val homeSummary = remember(pantryItems, today) {
+        HomeSummaryRules.summarize(pantryItems, emptyList(), today)
     }
-    val expiringSoonCount = remember(pantryItems, today) {
-        // 临期只数未过期的批次（到期当天算可用，也算临期）
-        pantryItems.count { it.lot.expireAtEpochDay >= today && it.lot.expireAtEpochDay - today <= 2 }
+    val expiredCount = homeSummary.expiredCount
+    val expiresTodayCount = homeSummary.expiresTodayCount
+    val expiringSoonCount = homeSummary.expiringSoonCount
+
+    // 从首页「快速录入库存」跳转过来时，直接打开添加弹窗
+    LaunchedEffect(openAddOnStart) {
+        if (openAddOnStart) {
+            showAddDialog = true
+            onOpenAddHandled()
+        }
     }
 
     // 列表变化时剔除已不存在的勾选 ID
@@ -149,6 +165,11 @@ fun PantryScreen(viewModel: MainViewModel) {
                         value = "$expiringSoonCount",
                         label = "临期/过期",
                         accent = expiringSoonCount > 0
+                    ),
+                    SwissMetric(
+                        value = "$expiresTodayCount",
+                        label = ExpiryLabels.EXPIRES_TODAY_METRIC,
+                        accent = expiresTodayCount > 0
                     ),
                     SwissMetric(
                         value = "${unmatchedPantryNames.size}",
@@ -356,12 +377,11 @@ fun PantryScreen(viewModel: MainViewModel) {
                 val itemId = row.lot.id
                 val isSelected = itemId in selectedIds
                 val daysLeft = row.lot.expireAtEpochDay - today
-                val expireText = when {
-                    daysLeft < 0 -> "已过期 ${-daysLeft} 天"
-                    daysLeft == 0L -> "今日到期"
-                    else -> "约剩 $daysLeft 天"
-                }
-                val expireWarning = daysLeft <= 2
+                val expiryStatus = PantryLotRules.expiryStatus(row.lot, today)
+                val expireText = ExpiryLabels.lotLabel(expiryStatus, daysLeft)
+                // 临期/过期提醒与首页「今日任务」、库存页指标同一口径（临期只算仍有剩余的批次）
+                val expireWarning = HomeSummaryRules.isExpiringSoon(row.lot, today) || expiryStatus == LotExpiryStatus.EXPIRED
+                val expiresToday = ExpiryLabels.isUrgent(expiryStatus)
 
                 SwissPanel(
                     containerColor = if (isSelected) {
@@ -371,6 +391,7 @@ fun PantryScreen(viewModel: MainViewModel) {
                     },
                     borderColor = when {
                         isSelected -> MaterialTheme.colorScheme.primary
+                        expiresToday -> MaterialTheme.colorScheme.error
                         expireWarning -> MaterialTheme.colorScheme.primary
                         else -> MaterialTheme.colorScheme.outline
                     },
@@ -419,8 +440,8 @@ fun PantryScreen(viewModel: MainViewModel) {
                                 if (expireWarning) {
                                     Icon(
                                         imageVector = Icons.Default.WarningAmber,
-                                        contentDescription = "临期或过期提醒",
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        contentDescription = if (expiresToday) "今天到期提醒" else "临期或过期提醒",
+                                        tint = if (expiresToday) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -429,7 +450,19 @@ fun PantryScreen(viewModel: MainViewModel) {
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontWeight = if (expireWarning) FontWeight.Medium else FontWeight.Normal
                                     ),
-                                    color = if (expireWarning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                                    color = when {
+                                        expiresToday -> MaterialTheme.colorScheme.error
+                                        expireWarning -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.secondary
+                                    }
+                                )
+                            }
+                            if (expiresToday) {
+                                Text(
+                                    text = ExpiryLabels.EXPIRES_TODAY_HINT,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.error
                                 )
                             }
                         }

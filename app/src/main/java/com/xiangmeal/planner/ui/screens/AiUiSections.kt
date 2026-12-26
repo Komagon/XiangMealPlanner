@@ -56,6 +56,12 @@ import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.ai.AiPantryCommand
 import com.xiangmeal.planner.ai.AiProviderPreset
 import com.xiangmeal.planner.ai.AiRecipeSuggestion
+import com.xiangmeal.planner.domain.AiRecipeDraft
+import com.xiangmeal.planner.domain.AiRecipeValidator
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.material.icons.filled.Close
 import com.xiangmeal.planner.data.preferences.UserProfile
 import com.xiangmeal.planner.ui.theme.SwissPanel
 import com.xiangmeal.planner.ui.theme.SwissSectionHeader
@@ -326,12 +332,20 @@ fun AiRecipeAssistantCard(
     planTabLabel: String,
     onRequest: (String) -> Unit,
     onAdopt: (AiRecipeSuggestion, Boolean, Boolean) -> Unit,
-    onClear: () -> Unit
+    onClear: () -> Unit,
+    // 采纳前编辑草稿后重新校验所需的约束：忌口、家庭辣度上限、食材库里已有的食材名
+    avoidTokens: List<String> = emptyList(),
+    householdMaxSpice: Int = 3,
+    existingIngredientNames: List<String> = emptyList()
 ) {
     var expanded by remember { mutableStateOf(false) }
-    // 用户确认过「新建未匹配食材」的菜谱名集合；确认前采纳按钮不可点
-    var confirmedNew by remember { mutableStateOf(setOf<String>()) }
+    // 用户确认过「新建未匹配食材」的菜谱；确认前采纳按钮不可点
+    var confirmedNew by remember { mutableStateOf(setOf<AiRecipeSuggestion>()) }
     var prompt by remember { mutableStateOf("") }
+    // 正在编辑的草稿：未编辑的菜谱直接用原始推荐
+    val drafts = remember { mutableStateMapOf<AiRecipeSuggestion, AiRecipeDraft>() }
+    // 已完成编辑的内容：退出编辑后仍按改过的内容展示和采纳
+    val edited = remember { mutableStateMapOf<AiRecipeSuggestion, AiRecipeSuggestion>() }
 
     SwissPanel(
         modifier = Modifier.animateContentSize(),
@@ -386,7 +400,7 @@ fun AiRecipeAssistantCard(
                     ) {
                         Button(
                             onClick = { onRequest(prompt) },
-                            enabled = !aiLoading,
+                            enabled = !aiLoading && prompt.isNotBlank(),
                             shape = RoundedCornerShape(4.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -411,52 +425,162 @@ fun AiRecipeAssistantCard(
                             }
                         }
                     }
+                    if (prompt.isBlank()) {
+                        Text(
+                            text = "可以写：口味或忌口、想用掉的食材、能接受的烹饪时间、几个人吃。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
                     if (suggestions.isNotEmpty()) {
                         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
-                        suggestions.forEach { item ->
+                        suggestions.forEach { original ->
+                            val draft = drafts[original]
+                            val base = edited[original] ?: original
+                            // 编辑后用草稿重新校验；未编辑时沿用上一次的校验结果
+                            val item = if (draft == null) base else {
+                                val edited = draft.toSuggestion(base)
+                                val check = AiRecipeValidator.check(
+                                    edited, avoidTokens, householdMaxSpice, existingIngredientNames, exactFirst = true
+                                )
+                                edited.copy(validationIssues = check.issues, unmatchedIngredients = check.unmatchedIngredients)
+                            }
+                            val confirmed = original in confirmedNew
                             SwissPanel(containerColor = MaterialTheme.colorScheme.secondaryContainer) {
                                 Column(
                                     modifier = Modifier.padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Text(
-                                        text = "${item.name} · ${item.cuisine} · ${item.cookMinutes}分钟",
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Text(
-                                        text = item.reason,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                    if (item.ingredients.isNotEmpty()) {
+                                    if (draft == null) {
                                         Text(
-                                            text = "食材：" + item.ingredients.joinToString("、") {
-                                                "${it.name}${it.grams.roundToInt()}${it.unitLabel}"
-                                            },
-                                            style = MaterialTheme.typography.labelSmall.copy(
+                                            text = "${item.name} · ${item.cuisine} · ${item.cookMinutes}分钟",
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontWeight = FontWeight.Bold,
                                                 fontFeatureSettings = "tnum"
                                             ),
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                        Text(
+                                            text = item.reason,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                        if (item.ingredients.isNotEmpty()) {
+                                            Text(
+                                                text = "食材：" + item.ingredients.joinToString("、") {
+                                                    "${it.name}${it.grams.roundToInt()}${it.unitLabel}"
+                                                },
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        // 采纳前把做法和辣度展示出来，用户可以先检查再决定
+                                        Text(
+                                            text = "辣度：${AiRecipeValidator.spiceLabel(item.spiceLevel)} · " +
+                                                "${AiRecipeDraft.MEAL_TYPES.firstOrNull { it.first == item.mealType }?.second ?: "午餐"}" +
+                                                when (item.dishRole) { "SOUP" -> " · 汤"; "MAIN" -> " · 主食"; "MEAT" -> " · 荤菜"; "VEG" -> " · 素菜"; else -> "" },
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                        Text(
+                                            text = "做法：${item.steps}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    } else {
+                                        Text(
+                                            text = "正在编辑：改完点「完成编辑」，再采纳",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                        OutlinedTextField(
+                                            value = draft.name,
+                                            onValueChange = { drafts[original] = draft.copy(name = it) },
+                                            label = { Text("菜名") },
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        Text("辣度（家庭上限：${AiRecipeValidator.spiceLabel(householdMaxSpice)}）", style = MaterialTheme.typography.labelSmall)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            listOf("清淡", "微辣", "中辣", "重辣").forEachIndexed { level, label ->
+                                                FilterChip(
+                                                    selected = draft.spiceLevel == level,
+                                                    onClick = { drafts[original] = draft.copy(spiceLevel = level) },
+                                                    label = { Text(label) }
+                                                )
+                                            }
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            AiRecipeDraft.MEAL_TYPES.forEach { (value, label) ->
+                                                FilterChip(
+                                                    selected = draft.mealType == value,
+                                                    onClick = { drafts[original] = draft.copy(mealType = value) },
+                                                    label = { Text(label) }
+                                                )
+                                            }
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                                            AiRecipeDraft.DISH_ROLES.forEach { (value, label) ->
+                                                FilterChip(
+                                                    selected = draft.dishRole == value,
+                                                    onClick = { drafts[original] = draft.copy(dishRole = value) },
+                                                    label = { Text(label) }
+                                                )
+                                            }
+                                        }
+                                        Text("食材与克数（单位：克）", style = MaterialTheme.typography.labelSmall)
+                                        draft.ingredientNames.forEachIndexed { index, ingName ->
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                OutlinedTextField(
+                                                    value = ingName,
+                                                    onValueChange = { drafts[original] = draft.updateIngredient(index, name = it) },
+                                                    label = { Text("食材") },
+                                                    singleLine = true,
+                                                    modifier = Modifier.weight(2f)
+                                                )
+                                                OutlinedTextField(
+                                                    value = draft.ingredientGramsText[index],
+                                                    onValueChange = { drafts[original] = draft.updateIngredient(index, gramsText = it) },
+                                                    label = { Text("克数") },
+                                                    singleLine = true,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                IconButton(onClick = { drafts[original] = draft.withIngredientCount(draft.ingredientNames.size - 1) }) {
+                                                    Icon(Icons.Default.Close, contentDescription = "删除这一行食材")
+                                                }
+                                            }
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            TextButton(onClick = { drafts[original] = draft.withIngredientCount(draft.ingredientNames.size + 1) }) {
+                                                Text("加一行食材")
+                                            }
+                                        }
+                                        OutlinedTextField(
+                                            value = draft.steps,
+                                            onValueChange = { drafts[original] = draft.copy(steps = it) },
+                                            label = { Text("做法步骤") },
+                                            minLines = 3,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedButton(
+                                                onClick = { drafts.remove(original) },
+                                                shape = RoundedCornerShape(4.dp)
+                                            ) {
+                                                Text("放弃修改", maxLines = 1)
+                                            }
+                                            Button(
+                                                onClick = { edited[original] = item; drafts.remove(original) },
+                                                enabled = draft != null && item.validationIssues.isEmpty(),
+                                                shape = RoundedCornerShape(4.dp)
+                                            ) {
+                                                Text("完成编辑", maxLines = 1)
+                                            }
+                                        }
                                     }
-                                    // 采纳前把做法和辣度展示出来，用户可以先检查再决定
-                                    Text(
-                                        text = "辣度：${listOf("清淡", "微辣", "中辣", "重辣")[item.spiceLevel.coerceIn(0, 3)]} · " +
-                                            "${when (item.mealType) { "BREAKFAST" -> "早餐"; "DINNER" -> "晚餐"; else -> "午餐" }}" +
-                                            when (item.dishRole) { "SOUP" -> " · 汤"; "MAIN" -> " · 主食"; else -> "" },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = "做法：${item.steps}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
                                     if (item.validationIssues.isNotEmpty()) {
                                         Text(
                                             text = "不能采纳：" + item.validationIssues.joinToString("；"),
@@ -465,7 +589,6 @@ fun AiRecipeAssistantCard(
                                         )
                                     }
                                     if (item.unmatchedIngredients.isNotEmpty()) {
-                                        val confirmed = item.name in confirmedNew
                                         Text(
                                             text = "食材库里没有：${item.unmatchedIngredients.joinToString("、")}" +
                                                 if (confirmed) "（已确认新建，营养按未知处理）" else "（采纳会新建这些食材，营养未知，请确认）",
@@ -474,7 +597,7 @@ fun AiRecipeAssistantCard(
                                         )
                                         if (!confirmed) {
                                             TextButton(
-                                                onClick = { confirmedNew = confirmedNew + item.name },
+                                                onClick = { confirmedNew = confirmedNew + original },
                                                 shape = RoundedCornerShape(4.dp)
                                             ) {
                                                 Text("确认新建这些食材", maxLines = 1)
@@ -483,19 +606,26 @@ fun AiRecipeAssistantCard(
                                     }
                                     Spacer(modifier = Modifier.height(2.dp))
                                     val canAdopt = item.validationIssues.isEmpty() &&
-                                        (item.unmatchedIngredients.isEmpty() || item.name in confirmedNew)
+                                        (item.unmatchedIngredients.isEmpty() || confirmed)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(
+                                            onClick = { drafts[original] = AiRecipeDraft.from(base) },
+                                            enabled = draft == null,
+                                            shape = RoundedCornerShape(4.dp)
+                                        ) {
+                                            Text("编辑", maxLines = 1)
+                                        }
                                         Button(
-                                            onClick = { onAdopt(item, true, item.name in confirmedNew) },
-                                            enabled = canAdopt,
+                                            onClick = { onAdopt(item, true, confirmed) },
+                                            enabled = canAdopt && draft == null,
                                             shape = RoundedCornerShape(4.dp),
                                             modifier = Modifier.weight(1f)
                                         ) {
                                             Text("加入$planTabLabel", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         OutlinedButton(
-                                            onClick = { onAdopt(item, false, item.name in confirmedNew) },
-                                            enabled = canAdopt,
+                                            onClick = { onAdopt(item, false, confirmed) },
+                                            enabled = canAdopt && draft == null,
                                             shape = RoundedCornerShape(4.dp),
                                             modifier = Modifier.weight(1f)
                                         ) {

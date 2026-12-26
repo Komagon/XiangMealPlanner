@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 
 import androidx.compose.runtime.Composable
+import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +62,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.preferences.MealComboPreset
+import com.xiangmeal.planner.domain.AiRecipeValidator
 import com.xiangmeal.planner.domain.MealSlotRules
+import com.xiangmeal.planner.domain.HomeSummaryRules
+import com.xiangmeal.planner.domain.HomeTaskSummary
 import com.xiangmeal.planner.domain.NutritionCalculator
 import com.xiangmeal.planner.domain.SolarTermHelper
 import com.xiangmeal.planner.domain.SolarTermInfo
@@ -74,6 +78,7 @@ import com.xiangmeal.planner.ui.viewmodel.DailyPlanMealDisplay
 import com.xiangmeal.planner.ui.viewmodel.MainViewModel
 import com.xiangmeal.planner.ui.viewmodel.PlanDayTab
 import kotlin.math.roundToInt
+import java.time.LocalDate
 
 private val CUISINE_FILTERS = listOf(
     "全部", "湘菜", "川菜", "粤菜", "鲁菜", "苏菜", "浙菜", "闽菜", "徽菜",
@@ -81,11 +86,27 @@ private val CUISINE_FILTERS = listOf(
 )
 
 @Composable
-fun MealPlanScreen(viewModel: MainViewModel) {
+fun MealPlanScreen(
+    viewModel: MainViewModel,
+    onOpenPantry: () -> Unit = {},
+    onOpenShopping: () -> Unit = {},
+    onQuickAddStock: () -> Unit = onOpenPantry
+) {
     val context = LocalContext.current
     val state by viewModel.dailyPlanState.collectAsState()
     val allRecipes by viewModel.allRecipes.collectAsState()
     val household = state.householdTarget
+    var fillTarget by remember { mutableStateOf<IngredientEntity?>(null) }
+    fillTarget?.let { target ->
+        NutritionFillDialog(
+            ingredient = target,
+            onDismiss = { fillTarget = null },
+            onSave = { input ->
+                viewModel.fillIngredientNutrition(target.id, input)
+                fillTarget = null
+            }
+        )
+    }
     val spiceLabel = when (household.effectiveSpiceLevel) {
         0 -> "清淡"
         1 -> "微辣"
@@ -152,17 +173,39 @@ fun MealPlanScreen(viewModel: MainViewModel) {
             }
         }
 
+        // 今日任务：库存临期提醒、当前采购任务、快速录入库存入口（阶段 C 首页信息组织）
+        item {
+            val pantryLots by viewModel.pantryItems.collectAsState()
+            val shoppingRows by viewModel.shoppingItems.collectAsState()
+            val restockHints by viewModel.tomorrowRestockHints.collectAsState()
+            val today = remember { LocalDate.now().toEpochDay() }
+            val taskSummary = remember(pantryLots, shoppingRows, today, restockHints) {
+                HomeSummaryRules.summarize(pantryLots, shoppingRows, today, restockHints)
+            }
+            TodayTaskPanel(
+                summary = taskSummary,
+                onOpenPantry = onOpenPantry,
+                onOpenShopping = onOpenShopping,
+                onQuickAddStock = onQuickAddStock
+            )
+        }
+
         // AI 智能推荐菜谱
         item {
             val aiLoading by viewModel.aiLoading.collectAsState()
             val aiSuggestions by viewModel.aiRecipeSuggestions.collectAsState()
+            val profile by viewModel.userProfile.collectAsState()
+            val libraryIngredients by viewModel.allIngredients.collectAsState()
             AiRecipeAssistantCard(
                 aiLoading = aiLoading,
                 suggestions = aiSuggestions,
                 planTabLabel = state.selectedTab.label,
                 onRequest = { req -> viewModel.requestAiRecipeRecommendations(req) },
                 onAdopt = { sug, assign, confirmed -> viewModel.adoptAiRecipe(sug, assign, confirmed) },
-                onClear = { viewModel.clearAiRecipeSuggestions() }
+                onClear = { viewModel.clearAiRecipeSuggestions() },
+                avoidTokens = AiRecipeValidator.parseAvoidTokens(profile.avoidIngredients),
+                householdMaxSpice = household.effectiveSpiceLevel.coerceIn(0, 3),
+                existingIngredientNames = libraryIngredients.map { it.name }
             )
         }
 
@@ -271,6 +314,10 @@ fun MealPlanScreen(viewModel: MainViewModel) {
                             text = "含未知数据：菜单中有食材营养未知，以上合计仅为已知部分，实际值更高",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error
+                        )
+                        NutritionFillEntry(
+                            unknownIngredients = state.unknownNutritionIngredients,
+                            onFill = { fillTarget = it }
                         )
                     }
                 }
@@ -850,4 +897,105 @@ private fun RecipePickerDialog(
             TextButton(onClick = onDismiss) { Text("取消") }
         }
     )
+}
+
+/**
+ * 首页「今日任务」面板（阶段 C 首页信息组织）：把当天真正要做的事放在首屏顶部。
+ * 只展示库存页、采购页已有的口径并跳转过去处理，不新增业务规则、不堆积功能入口。
+ */
+@Composable
+private fun TodayTaskPanel(
+    summary: HomeTaskSummary,
+    onOpenPantry: () -> Unit,
+    onOpenShopping: () -> Unit,
+    onQuickAddStock: () -> Unit
+) {
+    SwissPanel {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "今日任务",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenPantry),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = when {
+                        summary.expiringSoonCount > 0 && summary.expiredCount > 0 ->
+                            "冰箱临期 ${summary.expiringSoonCount} 批（今天到期 ${summary.expiresTodayCount}）/ 已过期 ${summary.expiredCount} 批"
+                        summary.expiringSoonCount > 0 ->
+                            "冰箱临期 ${summary.expiringSoonCount} 批（今天到期 ${summary.expiresTodayCount}）"
+                        summary.expiredCount > 0 -> "冰箱有 ${summary.expiredCount} 批已过期待清理"
+                        else -> "冰箱暂无临期或过期食材"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (summary.hasPantryAlert) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (summary.hasPantryAlert) {
+                    Text(
+                        text = "去处理 →",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenShopping),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (summary.hasShoppingTask) "采购清单待买 ${summary.pendingShoppingCount} 项" else "采购清单已全部备齐",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (summary.hasShoppingTask) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (summary.hasShoppingTask) {
+                    Text(
+                        text = "去采购 →",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            if (summary.hasTomorrowRestock) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenShopping),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "明天需补买 ${summary.tomorrowRestockCount} 样（今天到期，不够明天用）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Text(
+                        text = "去采购 →",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            Text(
+                text = "刚买了菜？点这里快速录入库存 →",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onQuickAddStock)
+                    .padding(vertical = 4.dp)
+            )
+        }
+    }
 }

@@ -13,6 +13,7 @@ import com.xiangmeal.planner.data.local.entity.PantryLotEntity
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
+import com.xiangmeal.planner.domain.HomeSummaryRules
 import com.xiangmeal.planner.domain.ProcurementEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -98,6 +99,33 @@ class ProcurementRebuildTest {
     }
 
     @Test
+    fun lotExpiringTodayProducesATomorrowRestockHintWithoutTouchingTheList() = runBlocking {
+        val engine = engine()
+        // 150 克今天到期：今天仍算可用，明天起不能再抵扣，而明天要用 200 克
+        db.pantryDao().insert(PantryLotEntity(ingredientId = 21L, gramsAvailable = 150.0, updatedAtEpochDay = today, expireAtEpochDay = today))
+        engine.rebuildShoppingList(useDay, 1)
+        val hint = engine.computeTomorrowRestockHints(useDay, 1).single { it.ingredientId == 21L }
+        assertEquals(200.0, hint.requiredFromTomorrowGrams, 0.0)
+        assertEquals(0.0, hint.availableFromTomorrowGrams, 0.0)
+        assertEquals(200.0, hint.shortfallGrams, 0.0)
+        assertEquals(200.0, hint.suggestedBuyGrams, 0.0)
+        // 提示行只读：清单仍然只有原来那一行，已购标记不变
+        assertEquals(1, rows().size)
+        assertEquals(50.0, rows().single().shoppingItem.toBuyGrams, 0.0)
+    }
+
+    @Test
+    fun noRestockHintWhenNothingExpiresTodayOrTheLotIsExpired() = runBlocking {
+        val engine = engine()
+        // 明天才到期（不是今天到期）→ 不出提示行
+        db.pantryDao().insert(PantryLotEntity(ingredientId = 21L, gramsAvailable = 150.0, updatedAtEpochDay = today, expireAtEpochDay = useDay))
+        assertTrue(engine.computeTomorrowRestockHints(useDay, 1).isEmpty())
+        // 已过期 → 不出提示行
+        db.pantryDao().insert(PantryLotEntity(ingredientId = 21L, gramsAvailable = 50.0, updatedAtEpochDay = today - 6, expireAtEpochDay = today - 1))
+        assertTrue(engine.computeTomorrowRestockHints(useDay, 1).isEmpty())
+    }
+
+    @Test
     fun failedRebuildKeepsThePreviousList() = runBlocking {
         val engine = engine()
         assertEquals(1, engine.rebuildShoppingList(useDay, 1))
@@ -118,4 +146,29 @@ class ProcurementRebuildTest {
         assertTrue(failed.isFailure)
         assertEquals(before, rows().map { it.shoppingItem.ingredientId to it.shoppingItem.toBuyGrams })
     }
+
+    @Test
+    fun homeTaskSummaryUsesTheSameRowsAndHintsAsTheShoppingPage() = runBlocking {
+        val engine = engine()
+        // 今天到期 150 克（今天可用，明天不可用），明天菜单需 200 克 → 明天需补买 150 克
+        db.pantryDao().insert(
+            PantryLotEntity(ingredientId = 21L, gramsAvailable = 150.0, updatedAtEpochDay = today, expireAtEpochDay = today)
+        )
+        engine.rebuildShoppingList(useDay, 1)
+        db.shoppingDao().updatePurchased(21L, true)
+        val shopping = rows()
+        val pantry = db.pantryDao().observeAllWithIngredient().first()
+        val hints = engine.computeTomorrowRestockHints(startDay = useDay, daysAhead = 1, todayEpochDay = today)
+
+        assertEquals(1, hints.size)
+        assertEquals(200.0, hints.single().suggestedBuyGrams, 0.0)
+        // 首页面板、采购页指标、底部角标共用一个计数函数
+        assertEquals(shopping.count { !it.shoppingItem.isPurchased }, HomeSummaryRules.pendingShoppingCount(shopping))
+        val summary = HomeSummaryRules.summarize(pantry, shopping, today, hints)
+        assertEquals(0, summary.pendingShoppingCount)
+        assertEquals(1, summary.tomorrowRestockCount)
+        assertEquals(1, summary.expiringSoonCount)
+        assertEquals(1, summary.expiresTodayCount)
+    }
+
 }

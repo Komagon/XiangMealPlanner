@@ -53,6 +53,7 @@ class MigrationTest {
         helper.createDatabase("migration-empty.db", 6).close()
         helper.runMigrationsAndValidate("migration-empty.db", 7, true, AppDatabase.MIGRATION_6_7).close()
         helper.runMigrationsAndValidate("migration-empty.db", 8, true, AppDatabase.MIGRATION_7_8).close()
+        helper.runMigrationsAndValidate("migration-empty.db", 9, true, AppDatabase.MIGRATION_8_9).close()
     }
 
     /** 在 v6 库里写入「老用户数据」：种子食材 + 自建食材、菜谱与配方、库存、采购记录、家庭成员 */
@@ -156,6 +157,25 @@ class MigrationTest {
         db.execSQL("INSERT INTO pantry_lots (ingredientId, gramsAvailable, updatedAtEpochDay, expireAtEpochDay) VALUES (1, 200.0, 20000, 20005)")
         assertEquals(listOf("500|20100", "200|20005"), rows(db, "SELECT gramsAvailable, expireAtEpochDay FROM pantry_lots WHERE ingredientId = 1 ORDER BY id"))
         assertEquals("700", rows(db, "SELECT SUM(gramsAvailable) FROM pantry_lots WHERE ingredientId = 1").single())
+        db.close()
+    }
+
+    /** v8 -> v9：只追加来源标记列，旧行一律空串（默认的「已核实」），已有数据原样保留 */
+    @Test
+    fun migrate8To9AddsTheSourceTagColumnAndKeepsRows() {
+        helper.createDatabase("migration-8-9.db", 8).apply {
+            execSQL("INSERT INTO ingredients VALUES (1, '大米', '粮油干货', '克', 346.0, 7.4, 77.9, 0.8, 0.7, 4.0, 180, '常温', '中国食物成分表（第6版）', '第6版 第一册 表1-1', 'VERIFIED', 123)")
+            execSQL("INSERT INTO ingredients VALUES (2, '芹菜', '蔬菜', '克', 20.0, 1.2, 3.0, 0.2, 1.0, 80.0, 5, '冷藏', '未核实', NULL, 'UNVERIFIED', NULL)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migration-8-9.db", 9, true, AppDatabase.MIGRATION_8_9)
+        assertEquals(
+            listOf(
+                "1|中国食物成分表（第6版）|第6版 第一册 表1-1|VERIFIED|123|",
+                "2|未核实|null|UNVERIFIED|null|"
+            ),
+            rows(db, "SELECT id, nutritionSource, nutritionReference, nutritionVerificationStatus, nutritionUpdatedAt, nutritionSourceTag FROM ingredients ORDER BY id")
+        )
         db.close()
     }
 

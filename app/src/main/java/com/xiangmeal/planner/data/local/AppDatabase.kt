@@ -32,7 +32,7 @@ import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
         ShoppingItemEntity::class,
         FamilyMemberEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -149,10 +149,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v8 -> v9（阶段 C）：ingredients 新增 nutritionSourceTag（补全营养时的来源标记）。
+         * 只追加一列，旧数据一律空串（即默认的「已核实」），不改写、不重建任何已有数据。
+         */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `ingredients` ADD COLUMN `nutritionSourceTag` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         // 注意：必须声明在 MIGRATION_6_7 之后，否则伴生对象初始化顺序会报「must be initialized」
         private val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_6_7,
-            MIGRATION_7_8
+            MIGRATION_7_8,
+            MIGRATION_8_9
         )
 
         fun getInstance(context: Context): AppDatabase {
