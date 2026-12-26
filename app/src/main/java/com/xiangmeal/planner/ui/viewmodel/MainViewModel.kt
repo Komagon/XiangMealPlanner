@@ -1,6 +1,8 @@
 package com.xiangmeal.planner.ui.viewmodel
 
 import android.content.Context
+import android.net.Uri
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -13,6 +15,8 @@ import com.xiangmeal.planner.domain.AiRecipeValidator
 import com.xiangmeal.planner.ai.AiProviderPreset
 import com.xiangmeal.planner.ai.AiRecipeSuggestion
 import com.xiangmeal.planner.ai.AiShoppingInsight
+import com.xiangmeal.planner.data.backup.BackupFormat
+import com.xiangmeal.planner.data.local.SeedDataLoader
 import com.xiangmeal.planner.data.local.dao.PantryLotWithIngredient
 import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.local.dao.ShoppingItemWithIngredient
@@ -56,6 +60,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 enum class PlanDayTab(val label: String, val offsetDays: Long) {
@@ -126,6 +131,9 @@ class MainViewModel(
     private val _aiShoppingInsight = MutableStateFlow<AiShoppingInsight?>(null)
     private val _webImportLoading = MutableStateFlow(false)
     private val _importedRecipeDraft = MutableStateFlow<ImportedRecipeDraft?>(null)
+    // 备份导入待确认：解析校验通过后暂存，用户在摘要对话框确认才整包覆盖
+    private val _pendingBackupImport = MutableStateFlow<BackupFormat.BackupData?>(null)
+    private val _backupBusy = MutableStateFlow(false)
 
     val selectedDayTab: StateFlow<PlanDayTab> = _selectedDayTab
     val shoppingDaysAhead: StateFlow<Int> = _shoppingDaysAhead
@@ -137,6 +145,8 @@ class MainViewModel(
     val aiShoppingInsight: StateFlow<AiShoppingInsight?> = _aiShoppingInsight
     val webImportLoading: StateFlow<Boolean> = _webImportLoading
     val importedRecipeDraft: StateFlow<ImportedRecipeDraft?> = _importedRecipeDraft
+    val pendingBackupImport: StateFlow<BackupFormat.BackupData?> = _pendingBackupImport
+    val backupBusy: StateFlow<Boolean> = _backupBusy
 
     val userProfile: StateFlow<UserProfile> = container.userPreferences.userProfileFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserProfile())
@@ -1315,6 +1325,93 @@ class MainViewModel(
             "已保存「$recipeName」并替换了$where「$replacedName」，原汤不再保留"
         } else {
             "已保存「$recipeName」并加入$where$movedNote"
+        }
+    }
+
+
+    // ---- P0 备份与恢复（SAF 文件选择器在设置页，读写走 ContentResolver） ----
+
+    /** 导出备份 JSON 到用户选定的文件。aiApiKey 不进备份文件。 */
+    fun exportBackup(uri: Uri) {
+        if (_backupBusy.value) return
+        viewModelScope.launch {
+            _backupBusy.value = true
+            try {
+                val pkg = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
+                val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    pkg.longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    pkg.versionCode.toLong()
+                }
+                val json = container.backupRepository.exportJson(
+                    appVersionName = pkg.versionName ?: "",
+                    appVersionCode = versionCode
+                )
+                withContext(Dispatchers.IO) {
+                    appContext.contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                    } ?: error("无法打开所选文件")
+                }
+                _statusMessage.value = "备份已导出（不含 AI API Key，换机后需重新填写）"
+            } catch (e: Exception) {
+                _statusMessage.value = "备份导出失败：${e.message ?: "未知错误"}"
+            } finally {
+                _backupBusy.value = false
+            }
+        }
+    }
+
+    /** 读取并全量校验备份文件；通过后暂存，等待用户在摘要对话框确认覆盖。 */
+    fun prepareBackupImport(uri: Uri) {
+        if (_backupBusy.value) return
+        viewModelScope.launch {
+            _backupBusy.value = true
+            try {
+                val text = withContext(Dispatchers.IO) {
+                    appContext.contentResolver.openInputStream(uri)?.use { input ->
+                        input.readBytes().toString(Charsets.UTF_8)
+                    } ?: error("无法打开所选文件")
+                }
+                _pendingBackupImport.value = container.backupRepository.parseAndValidate(text)
+            } catch (e: BackupFormat.BackupException) {
+                _statusMessage.value = e.message
+            } catch (e: Exception) {
+                _statusMessage.value = "备份读取失败：${e.message ?: "未知错误"}"
+            } finally {
+                _backupBusy.value = false
+            }
+        }
+    }
+
+    fun cancelBackupImport() {
+        _pendingBackupImport.value = null
+    }
+
+    /** 用户确认后整包覆盖导入（事务回滚保护），随后补种检查并按新设置重排提醒。 */
+    fun confirmBackupImport() {
+        val data = _pendingBackupImport.value ?: return
+        if (_backupBusy.value) return
+        viewModelScope.launch {
+            _backupBusy.value = true
+            try {
+                container.backupRepository.importData(data)
+                _pendingBackupImport.value = null
+                // 种子补齐检查 + 至少一位默认成员；提醒按导入后的设置重排
+                runCatching {
+                    SeedDataLoader.populateIfNeeded(appContext, container.database, container.userPreferences)
+                }
+                val profile = container.userPreferences.userProfileFlow.first()
+                ReminderScheduler.scheduleDaily(
+                    appContext, profile.reminderHour, profile.reminderMinute, profile.reminderEnabled
+                )
+                _statusMessage.value = "备份已恢复：${data.summary.familyMemberCount} 位成员、" +
+                    "${data.summary.pantryLotCount} 个库存批次、${data.summary.customRecipeCount} 道私房菜"
+            } catch (e: Exception) {
+                _statusMessage.value = "备份恢复失败，原数据未改动：${e.message ?: "未知错误"}"
+            } finally {
+                _backupBusy.value = false
+            }
         }
     }
 
