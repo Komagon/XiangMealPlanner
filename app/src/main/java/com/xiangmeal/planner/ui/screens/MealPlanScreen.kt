@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 
 import androidx.compose.runtime.Composable
+import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +88,17 @@ fun MealPlanScreen(viewModel: MainViewModel) {
     val state by viewModel.dailyPlanState.collectAsState()
     val allRecipes by viewModel.allRecipes.collectAsState()
     val household = state.householdTarget
+    var fillTarget by remember { mutableStateOf<IngredientEntity?>(null) }
+    fillTarget?.let { target ->
+        NutritionFillDialog(
+            ingredient = target,
+            onDismiss = { fillTarget = null },
+            onSave = { input ->
+                viewModel.fillIngredientNutrition(target.id, input)
+                fillTarget = null
+            }
+        )
+    }
     val spiceLabel = when (household.effectiveSpiceLevel) {
         0 -> "清淡"
         1 -> "微辣"
@@ -277,6 +289,10 @@ fun MealPlanScreen(viewModel: MainViewModel) {
                             text = "含未知数据：菜单中有食材营养未知，以上合计仅为已知部分，实际值更高",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error
+                        )
+                        NutritionFillEntry(
+                            unknownIngredients = state.unknownNutritionIngredients,
+                            onFill = { fillTarget = it }
                         )
                     }
                 }
