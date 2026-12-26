@@ -1,5 +1,7 @@
 package com.xiangmeal.planner.data.local.dao
 
+import com.xiangmeal.planner.domain.PantryLotRules
+
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
@@ -11,7 +13,7 @@ import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.data.local.entity.MealPlanEntity
 import com.xiangmeal.planner.data.local.entity.MealPlanItemEntity
-import com.xiangmeal.planner.data.local.entity.PantryItemEntity
+import com.xiangmeal.planner.data.local.entity.PantryLotEntity
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
@@ -35,28 +37,32 @@ data class RecipeWithIngredients(
     )
     val ingredients: List<RecipeIngredientDetail>
 ) {
+    /**
+     * 整道菜（配方克重合计）的已知营养合计。食材营养未知（null）的项不计入，
+     * 因此只要 [hasUnknownNutrition] 为 true，这里的结果就是「已知部分的合计」，实际值只会更高，
+     * 界面必须同时提示「含未知数据」，不得把它当成精确值。
+     */
     val totalCalories: Double
-        get() = ingredients.sumOf { it.ingredient.caloriesPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.caloriesPer100g }
     val totalProtein: Double
-        get() = ingredients.sumOf { it.ingredient.proteinPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.proteinPer100g }
     val totalCarbs: Double
-        get() = ingredients.sumOf { it.ingredient.carbsPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.carbsPer100g }
     val totalFat: Double
-        get() = ingredients.sumOf { it.ingredient.fatPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.fatPer100g }
     val totalFiber: Double
-        get() = ingredients.sumOf { it.ingredient.fiberPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.fiberPer100g }
     val totalSodiumMg: Double
-        get() = ingredients.sumOf { it.ingredient.sodiumMgPer100g * it.ref.grams / 100.0 }
+        get() = sumKnown { it.sodiumMgPer100g }
+
+    /** 配方里是否有任一食材营养未知；有则所有营养合计都只是已知部分 */
+    val hasUnknownNutrition: Boolean
+        get() = ingredients.any { it.ingredient.caloriesPer100g == null }
+
+    private fun sumKnown(per100g: (IngredientEntity) -> Double?): Double =
+        ingredients.sumOf { detail -> (per100g(detail.ingredient) ?: 0.0) * detail.ref.grams / 100.0 }
 }
 
-data class PantryItemWithIngredient(
-    @Embedded val pantryItem: PantryItemEntity,
-    @Relation(
-        parentColumn = "ingredientId",
-        entityColumn = "id"
-    )
-    val ingredient: IngredientEntity
-)
 
 data class ShoppingItemWithIngredient(
     @Embedded val shoppingItem: ShoppingItemEntity,
@@ -120,6 +126,9 @@ interface RecipeDao {
     @Query("SELECT MAX(id) FROM recipes")
     suspend fun getMaxId(): Long?
 
+    @Query("SELECT name FROM recipes WHERE id = :id")
+    suspend fun getRecipeName(id: Long): String?
+
     @Query("DELETE FROM recipes WHERE id = :id")
     suspend fun deleteRecipe(id: Long)
 
@@ -176,31 +185,66 @@ interface MealPlanDao {
 
     @Query("DELETE FROM meal_plan_items WHERE dateEpochDay = :dateEpochDay AND mealType LIKE :prefix")
     suspend fun deleteItemsByPrefix(dateEpochDay: Long, prefix: String)
+
+    /** 删除某一餐段的一条菜目（用于找不到合规替代菜时把不合规的菜移出菜单） */
+    @Query("DELETE FROM meal_plan_items WHERE dateEpochDay = :dateEpochDay AND mealType = :mealType")
+    suspend fun deleteItem(dateEpochDay: Long, mealType: String)
 }
 
+/** 一个库存批次及其食材信息（库存页按批次逐行展示） */
+data class PantryLotWithIngredient(
+    @Embedded val lot: PantryLotEntity,
+    @Relation(parentColumn = "ingredientId", entityColumn = "id") val ingredient: IngredientEntity
+)
+
 @Dao
-interface PantryDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(item: PantryItemEntity)
+interface PantryLotDao {
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(lot: PantryLotEntity): Long
 
-    @Query("DELETE FROM pantry_items WHERE ingredientId = :ingredientId")
-    suspend fun delete(ingredientId: Long)
+    /** 修改某一批次的数量，到期日保持不变 */
+    @Query("UPDATE pantry_lots SET gramsAvailable = :grams, updatedAtEpochDay = :updatedAtEpochDay WHERE id = :lotId")
+    suspend fun updateGrams(lotId: Long, grams: Double, updatedAtEpochDay: Long)
 
-    @Query("DELETE FROM pantry_items WHERE ingredientId IN (:ingredientIds)")
-    suspend fun deleteByIds(ingredientIds: List<Long>)
+    @Query("DELETE FROM pantry_lots WHERE id = :lotId")
+    suspend fun delete(lotId: Long)
 
-    @Query("DELETE FROM pantry_items WHERE expireAtEpochDay < :thresholdEpochDay")
-    suspend fun deleteExpired(thresholdEpochDay: Long): Int
+    @Query("DELETE FROM pantry_lots WHERE id IN (:lotIds)")
+    suspend fun deleteByIds(lotIds: List<Long>)
 
-    @Query("DELETE FROM pantry_items")
+    /** 删除某种食材的全部批次（AI 指令的删除/覆盖类操作使用） */
+    @Query("DELETE FROM pantry_lots WHERE ingredientId = :ingredientId")
+    suspend fun deleteByIngredient(ingredientId: Long)
+
+    /** 统一口径：到期当天算可用，只删到期日早于 today 的批次 */
+    @Query("DELETE FROM pantry_lots WHERE expireAtEpochDay < :todayEpochDay")
+    suspend fun deleteExpired(todayEpochDay: Long): Int
+
+    @Query("DELETE FROM pantry_lots")
     suspend fun clearAll()
 
+    /** 临期排序：先到期的批次排在最前 */
     @Transaction
-    @Query("SELECT * FROM pantry_items ORDER BY expireAtEpochDay ASC")
-    fun observeAllWithIngredient(): Flow<List<PantryItemWithIngredient>>
+    @Query("SELECT * FROM pantry_lots ORDER BY expireAtEpochDay ASC, id ASC")
+    fun observeAllWithIngredient(): Flow<List<PantryLotWithIngredient>>
 
-    @Query("SELECT * FROM pantry_items")
-    suspend fun getAll(): List<PantryItemEntity>
+    @Query("SELECT * FROM pantry_lots ORDER BY expireAtEpochDay ASC, id ASC")
+    suspend fun getAll(): List<PantryLotEntity>
+
+    @Query("SELECT * FROM pantry_lots WHERE ingredientId = :ingredientId ORDER BY expireAtEpochDay ASC, id ASC")
+    suspend fun getByIngredient(ingredientId: Long): List<PantryLotEntity>
+
+    /**
+     * 按先到期先使用（FEFO）从某种食材的未过期批次里扣减数量，事务内完成。
+     * 返回实际扣减量（库存不足时只扣到 0，不会出现负库存）。
+     */
+    @Transaction
+    suspend fun consumeFefo(ingredientId: Long, grams: Double, todayEpochDay: Long): Double {
+        val plan = PantryLotRules.planFefo(getByIngredient(ingredientId), ingredientId, grams, todayEpochDay)
+        plan.updatedLots.forEach { updateGrams(it.id, it.gramsAvailable, todayEpochDay) }
+        plan.deletedLotIds.forEach { delete(it) }
+        return plan.consumedGrams
+    }
 }
 
 @Dao

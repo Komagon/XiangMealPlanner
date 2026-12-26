@@ -45,7 +45,18 @@ object SeedDataLoader {
                             fiberPer100g = obj.getDouble("fiberPer100g"),
                             sodiumMgPer100g = obj.getDouble("sodiumMgPer100g"),
                             shelfLifeDays = obj.getInt("shelfLifeDays"),
-                            storageType = obj.getString("storageType")
+                            storageType = obj.getString("storageType"),
+                            // 种子食材的数值随项目内置，当前没有可追溯出处：如实标注「未核实」，
+                            // 不编造来源。seed_data.json 可选提供 nutritionSource / nutritionReference，
+                            // 只有确实能给出处时才写入并标记 VERIFIED。
+                            nutritionSource = obj.optString("nutritionSource", IngredientEntity.NUTRITION_SOURCE_UNVERIFIED),
+                            nutritionReference = obj.optString("nutritionReference", "").ifBlank { null },
+                            nutritionVerificationStatus = if (obj.optString("nutritionVerificationStatus", "") == IngredientEntity.NUTRITION_STATUS_VERIFIED) {
+                                IngredientEntity.NUTRITION_STATUS_VERIFIED
+                            } else {
+                                IngredientEntity.NUTRITION_STATUS_UNVERIFIED
+                            },
+                            nutritionUpdatedAt = null
                         )
                     )
                 }

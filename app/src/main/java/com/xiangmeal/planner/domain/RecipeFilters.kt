@@ -31,7 +31,7 @@ internal fun filterHardConstraints(
     return notAvoided.filter { it.recipe.spiceLevel <= maxSpice }
 }
 
-private fun matchesAvoidToken(text: String, token: String): Boolean {
+internal fun matchesAvoidToken(text: String, token: String): Boolean {
     val exceptions = AVOID_TOKEN_EXCEPTIONS[token]
     var normalized = text
     if (!exceptions.isNullOrEmpty()) {

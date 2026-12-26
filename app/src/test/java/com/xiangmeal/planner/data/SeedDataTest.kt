@@ -1,6 +1,7 @@
 package com.xiangmeal.planner.data
 
 import com.xiangmeal.planner.data.local.SeedDataLoader
+import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -102,5 +103,26 @@ class SeedDataTest {
         val names = ingredients.associate { it.getLong("id") to it.getString("name") }
         assertEquals("大米", names[1L])
         assertEquals("糙米", names[2L])
+    }
+
+    @Test
+    fun `seed nutrition values are present and never carry a fabricated source`() {
+        // 种子食材的六项营养值必须齐全（播种时按非空数值写入）；
+        // 来源字段只有在同时给出可追溯引用时才允许标 VERIFIED，否则一律按「未核实」处理，不得编造出处。
+        val unknown = IngredientEntity.NUTRITION_STATUS_UNVERIFIED
+        ingredients.forEach { ing ->
+            val keys = listOf("caloriesPer100g", "proteinPer100g", "carbsPer100g", "fatPer100g", "fiberPer100g", "sodiumMgPer100g")
+            keys.forEach { k -> assertTrue("ingredient ${ing.getString("name")} missing $k", ing.has(k) && !ing.isNull(k)) }
+            val source = ing.optString("nutritionSource", "")
+            val reference = ing.optString("nutritionReference", "")
+            val status = ing.optString("nutritionVerificationStatus", unknown)
+            if (status != unknown) {
+                assertTrue("verified ingredient ${ing.getString("name")} needs a reference", reference.isNotBlank() && source.isNotBlank())
+            }
+        }
+        val loaderStatuses = ingredients.map {
+            if (it.optString("nutritionVerificationStatus", "") == IngredientEntity.NUTRITION_STATUS_VERIFIED) "VERIFIED" else "UNVERIFIED"
+        }
+        assertTrue("default must be UNVERIFIED when the seed carries no source", loaderStatuses.all { it == unknown })
     }
 }

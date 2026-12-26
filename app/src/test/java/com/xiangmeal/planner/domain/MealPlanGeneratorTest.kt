@@ -8,7 +8,7 @@ import com.xiangmeal.planner.testutil.FIXTURE_RECIPES
 import com.xiangmeal.planner.testutil.FIXTURE_TODAY
 import com.xiangmeal.planner.testutil.FakeFamilyMemberDao
 import com.xiangmeal.planner.testutil.FakeMealPlanDao
-import com.xiangmeal.planner.testutil.FakePantryDao
+import com.xiangmeal.planner.testutil.FakePantryLotDao
 import com.xiangmeal.planner.testutil.FakeRecipeDao
 import com.xiangmeal.planner.testutil.member
 import com.xiangmeal.planner.testutil.pantry
@@ -31,7 +31,7 @@ class MealPlanGeneratorTest {
     private val day = FIXTURE_TODAY + 1
     private val planDao = FakeMealPlanDao()
     private val recipeDao = FakeRecipeDao(FIXTURE_RECIPES)
-    private val pantryDao = FakePantryDao()
+    private val pantryDao = FakePantryLotDao()
     private val memberDao = FakeFamilyMemberDao(listOf(member()))
     private val recipeById = FIXTURE_RECIPES.associateBy { it.recipe.id }
 
@@ -44,7 +44,9 @@ class MealPlanGeneratorTest {
     )
 
     private fun lock(date: Long) {
-        planDao.plans += MealPlanEntity(dateEpochDay = date, isLocked = true)
+        // 当天已有菜单时只改锁定位，不能再追加一条同日记录（否则 getPlan 仍返回未锁定的那条）
+        planDao.plans.replaceAll { if (it.dateEpochDay == date) it.copy(isLocked = true) else it }
+        if (planDao.plans.none { it.dateEpochDay == date }) planDao.plans += MealPlanEntity(dateEpochDay = date, isLocked = true)
     }
 
     private fun roles(items: List<MealPlanItemEntity>) = items.map { recipeById.getValue(it.recipeId).recipe.dishRole }
@@ -73,9 +75,15 @@ class MealPlanGeneratorTest {
         assertEquals(listOf(109L), planDao.items.map { it.recipeId })
         assertEquals(0, planDao.writeCount)
 
+        val writesBefore = planDao.writeCount
         assertTrue(generator().generateForDate(day, profile(), forceRegenerate = true))
-        assertTrue(planDao.writeCount > 0)
-        assertTrue(planDao.items.size > 1)
+        assertTrue(planDao.writeCount > writesBefore)
+        // 强制重排后应正好是默认搭配的 6 个槽位，且原来的手选菜不是唯一内容
+        assertEquals(
+            setOf("BREAKFAST", "LUNCH_1", "LUNCH_2", "DINNER_1", "DINNER_2", "DINNER_SOUP"),
+            planDao.items.map { it.mealType }.toSet()
+        )
+        assertEquals(6, planDao.items.size)
         assertTrue(planDao.items.all { it.dateEpochDay == day })
     }
 
@@ -106,11 +114,19 @@ class MealPlanGeneratorTest {
     }
 
     @Test
-    fun `servings follow the household multiplier for every slot`() = runTest {
-        generator().generateForDate(day, profile())
-        val expected = NutritionCalculator.calculateHouseholdTarget(memberDao.members, profile()).servingMultiplier
-        assertTrue(planDao.items.isNotEmpty())
-        assertTrue(planDao.items.all { it.servings == expected })
+    fun `servings scale linearly with active members for every slot`() = runTest {
+        // 期望值按「份量系数 = 各就餐成员系数之和」独立推导：两人就餐 = 单人就餐 × 2，停用成员不计入
+        val one = FakeFamilyMemberDao(listOf(member()))
+        MealPlanGenerator(recipeDao, planDao, one, pantryDao, random = Random(42L))
+            .generateForDate(day, profile())
+        val singleServings = planDao.items.map { it.servings }.distinct().single()
+        assertTrue("single=$singleServings", singleServings > 0.0)
+
+        val twoWithOnePaused = FakeFamilyMemberDao(listOf(member(), member(), member(isActive = false)))
+        MealPlanGenerator(recipeDao, planDao, twoWithOnePaused, pantryDao, random = Random(42L))
+            .generateForDate(day, profile(), forceRegenerate = true)
+        assertEquals(6, planDao.items.size)
+        planDao.items.forEach { assertEquals(singleServings * 2, it.servings, 1e-9) }
     }
 
     @Test
@@ -215,7 +231,12 @@ class MealPlanGeneratorTest {
         val noPantryDao = MealPlanGenerator(recipeDao, planDao, memberDao, pantryDao = null, random = Random(3L))
         val result = noPantryDao.adjustPlanForPantry(day, profile(), emptySet())
         assertFalse(result.blockedByLock)
-        assertTrue(planDao.items.isNotEmpty())
+        assertEquals(0, result.matchedIngredientCount)
+        // 没有库存时回退为按搭配生成完整一天：早餐 + 午餐 2 道 + 晚餐 2 道 1 汤
+        assertEquals(
+            setOf("BREAKFAST", "LUNCH_1", "LUNCH_2", "DINNER_1", "DINNER_2", "DINNER_SOUP"),
+            planDao.items.filter { it.dateEpochDay == day }.map { it.mealType }.toSet()
+        )
     }
 
     // ---------- swapSingleMeal ----------
@@ -294,13 +315,16 @@ class MealPlanGeneratorTest {
     }
 
     @Test
-    fun `selecting a specific dish fills the slot with household servings`() = runTest {
+    fun `selecting a specific dish fills the slot with the same servings as generation`() = runTest {
+        generator().generateForDate(day, profile())
+        val generatedServings = planDao.items.first { it.mealType == "LUNCH_1" }.servings
         assertTrue(generator().selectSpecificMeal(day, "DINNER_1", 113, profile()))
         val item = planDao.items.first { it.mealType == "DINNER_1" }
         assertEquals(113L, item.recipeId)
         assertEquals(day, item.dateEpochDay)
-        val expected = NutritionCalculator.calculateHouseholdTarget(memberDao.members, profile()).servingMultiplier
-        assertEquals(expected, item.servings, 1e-9)
+        // 手选菜与自动排菜使用同一份量系数，菜单内份量一致
+        assertEquals(generatedServings, item.servings, 1e-9)
+        assertEquals(6, planDao.items.size)
         assertTrue(planDao.plans.any { it.dateEpochDay == day })
     }
 
@@ -310,6 +334,105 @@ class MealPlanGeneratorTest {
         gen.selectSpecificMeal(day, "LUNCH_1", 102, profile())
         gen.selectSpecificMeal(day, "LUNCH_1", 113, profile())
         assertEquals(listOf(113L), planDao.items.filter { it.mealType == "LUNCH_1" }.map { it.recipeId })
+    }
+
+    // ---------- generateForDateDetailed：无法满足条件时的留空报告 ----------
+
+    @Test
+    fun `slots with no compliant candidate are reported instead of being filled loosely`() = runTest {
+        // 非早餐菜里全部含忌口词：午餐/晚餐 5 个槽位都必须留空，只有早餐（燕麦牛奶碗）可填
+        val outcome = generator().generateForDateDetailed(
+            day, profile(avoid = "猪,芹菜,豆腐,番茄,蛋,冬瓜,菜心", maxSpice = 0)
+        )
+        assertTrue(outcome.written)
+        assertEquals(listOf("LUNCH_1", "LUNCH_2", "DINNER_1", "DINNER_2", "DINNER_SOUP"), outcome.emptySlots)
+        assertEquals(listOf("BREAKFAST"), planDao.items.map { it.mealType })
+    }
+
+    @Test
+    fun `full plan reports no empty slots and skipped or locked plans report none either`() = runTest {
+        assertEquals(emptyList<String>(), generator().generateForDateDetailed(day, profile()).emptySlots)
+        assertEquals(GenerationStatus.SKIPPED_EXISTING, generator().generateForDateDetailed(day, profile()).status)
+        lock(day)
+        val locked = generator().generateForDateDetailed(day, profile(), forceRegenerate = true)
+        assertEquals(GenerationStatus.BLOCKED_BY_LOCK, locked.status)
+        assertFalse(locked.written)
+    }
+
+    @Test
+    fun `switching combos reports only the slots that could not be filled`() = runTest {
+        val outcome = generator().regenerateMealComboDetailed(day, "DINNER", MealComboPreset.TWO_ONE_SOUP, profile(avoid = "冬瓜,蛋"))
+        // 汤类候选只剩 107 冬瓜排骨汤 / 108 紫菜蛋花汤，均被忌口：DINNER_SOUP 留空，两道菜照常
+        assertTrue(outcome.written)
+        assertEquals(listOf("DINNER_SOUP"), outcome.emptySlots)
+        assertEquals(setOf("DINNER_1", "DINNER_2"), planDao.items.map { it.mealType }.toSet())
+    }
+
+    // ---------- enforceHardConstraints：忌口 / 辣度变化后处理已有菜单 ----------
+
+    @Test
+    fun `violating unlocked dishes are replaced by compliant ones and others stay`() = runTest {
+        planDao.items += planItem(day, "BREAKFAST", 109)
+        planDao.items += planItem(day, "LUNCH_1", 102)   // 芹菜炒猪肉：含忌口「猪」
+        planDao.items += planItem(day, "LUNCH_2", 101)   // 清炒芹菜：合规
+        planDao.items += planItem(day, "DINNER_SOUP", 107) // 冬瓜排骨汤：含「猪」
+        val report = generator().enforceHardConstraints(day, profile(avoid = "猪"))
+        assertEquals(listOf("LUNCH_1", "DINNER_SOUP"), report.replacedSlots)
+        assertTrue(report.removedSlots.isEmpty())
+        assertTrue(report.lockedViolations.isEmpty())
+        val bySlot = planDao.items.associateBy { it.mealType }
+        assertEquals(setOf("BREAKFAST", "LUNCH_1", "LUNCH_2", "DINNER_SOUP"), bySlot.keys)
+        assertEquals(109L, bySlot.getValue("BREAKFAST").recipeId)
+        assertEquals(101L, bySlot.getValue("LUNCH_2").recipeId)
+        // 汤位换成唯一不含猪肉的汤：紫菜蛋花汤
+        assertEquals(108L, bySlot.getValue("DINNER_SOUP").recipeId)
+        val lunch = recipeById.getValue(bySlot.getValue("LUNCH_1").recipeId)
+        assertFalse(lunch.recipe.name.contains("猪") || lunch.ingredients.any { it.ingredient.name.contains("猪") })
+        assertEquals("LUNCH", lunch.recipe.mealType)
+    }
+
+    @Test
+    fun `violating dish without compliant replacement is removed from the menu`() = runTest {
+        planDao.items += planItem(day, "BREAKFAST", 109)
+        planDao.items += planItem(day, "LUNCH_1", 102)
+        val report = generator().enforceHardConstraints(day, profile(avoid = "猪,芹菜,豆腐,番茄,蛋,冬瓜,菜心"))
+        assertEquals(listOf("LUNCH_1"), report.removedSlots)
+        assertTrue(report.replacedSlots.isEmpty())
+        assertEquals(listOf("BREAKFAST"), planDao.items.map { it.mealType })
+    }
+
+    @Test
+    fun `member spice limit lower than the dish replaces the dish`() = runTest {
+        planDao.items += planItem(day, "DINNER_1", 114) // 红烧肉，辣度 2
+        val strict = FakeFamilyMemberDao(listOf(member(maxSpice = 0)))
+        val report = MealPlanGenerator(recipeDao, planDao, strict, pantryDao, random = Random(42L))
+            .enforceHardConstraints(day, profile())
+        assertEquals(listOf("DINNER_1"), report.replacedSlots)
+        val replacement = recipeById.getValue(planDao.items.single { it.mealType == "DINNER_1" }.recipeId)
+        assertTrue(replacement.recipe.spiceLevel <= 0)
+        assertFalse(replacement.recipe.name.contains("猪"))
+    }
+
+    @Test
+    fun `locked menu is reported but never modified`() = runTest {
+        lock(day)
+        planDao.items += planItem(day, "LUNCH_1", 102)
+        val report = generator().enforceHardConstraints(day, profile(avoid = "猪"))
+        assertEquals(listOf("LUNCH_1"), report.lockedViolations)
+        assertFalse(report.hasAction)
+        assertEquals(listOf(102L), planDao.items.map { it.recipeId })
+        assertEquals(0, planDao.writeCount)
+    }
+
+    @Test
+    fun `compliant menu is left untouched`() = runTest {
+        planDao.items += planItem(day, "BREAKFAST", 109)
+        planDao.items += planItem(day, "LUNCH_1", 101)
+        val report = generator().enforceHardConstraints(day, profile(avoid = "猪"))
+        assertFalse(report.hasAction)
+        assertTrue(report.lockedViolations.isEmpty())
+        assertEquals(2, planDao.items.size)
+        assertEquals(0, planDao.writeCount)
     }
 
     // ---------- 事务边界 ----------

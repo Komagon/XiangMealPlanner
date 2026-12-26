@@ -47,6 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.preferences.MealComboPreset
+import com.xiangmeal.planner.domain.MealSlotRules
 import com.xiangmeal.planner.domain.NutritionCalculator
 import com.xiangmeal.planner.domain.SolarTermHelper
 import com.xiangmeal.planner.domain.SolarTermInfo
@@ -159,7 +161,7 @@ fun MealPlanScreen(viewModel: MainViewModel) {
                 suggestions = aiSuggestions,
                 planTabLabel = state.selectedTab.label,
                 onRequest = { req -> viewModel.requestAiRecipeRecommendations(req) },
-                onAdopt = { sug, assign -> viewModel.adoptAiRecipe(sug, assign) },
+                onAdopt = { sug, assign, confirmed -> viewModel.adoptAiRecipe(sug, assign, confirmed) },
                 onClear = { viewModel.clearAiRecipeSuggestions() }
             )
         }
@@ -264,6 +266,13 @@ fun MealPlanScreen(viewModel: MainViewModel) {
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (state.hasUnknownNutrition) {
+                        Text(
+                            text = "含未知数据：菜单中有食材营养未知，以上合计仅为已知部分，实际值更高",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         }
@@ -306,6 +315,36 @@ fun MealPlanScreen(viewModel: MainViewModel) {
                 Icon(Icons.Default.Share, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("分享菜单与食材", maxLines = 1)
+            }
+        }
+
+        // 搭配里应有、却没有候选菜的槽位：说明原因并提供手动选菜入口
+        if (state.missingSlots.isNotEmpty()) {
+            item {
+                Spacer(modifier = Modifier.height(4.dp))
+                SwissPanel(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    borderColor = MaterialTheme.colorScheme.error
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "以下位置暂无菜品：${state.missingSlots.joinToString("、") { MealSlotRules.slotLabel(it) }}",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = "在当前忌口食材和辣度上限下没有可选的菜谱，这些位置已留空，不会放入不合规的菜。" +
+                                "可以放宽「我的 → 饮食偏好」，或直接手动选菜。",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            state.missingSlots.take(3).forEach { slotKey ->
+                                OutlinedButton(onClick = { pickerSlotKey = slotKey }) {
+                                    Text("为${MealSlotRules.slotLabel(slotKey)}选菜")
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -617,7 +656,8 @@ private fun MealRecipeCard(
             }
 
             Text(
-                text = "${(recipe.totalCalories * servings).roundToInt()} kcal  |  蛋白 ${(recipe.totalProtein * servings).roundToInt()}g  |  碳水 ${(recipe.totalCarbs * servings).roundToInt()}g  |  脂肪 ${(recipe.totalFat * servings).roundToInt()}g",
+                text = "${(recipe.totalCalories * servings).roundToInt()} kcal  |  蛋白 ${(recipe.totalProtein * servings).roundToInt()}g  |  碳水 ${(recipe.totalCarbs * servings).roundToInt()}g  |  脂肪 ${(recipe.totalFat * servings).roundToInt()}g" +
+                    if (recipe.hasUnknownNutrition) "  |  含未知数据（仅已知食材合计）" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -788,7 +828,8 @@ private fun RecipePickerDialog(
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = "$spice · ${item.totalCalories.roundToInt()} kcal · 蛋白 ${item.totalProtein.roundToInt()}g · ${item.recipe.flavorTag}",
+                                    text = "$spice · ${item.totalCalories.roundToInt()} kcal · 蛋白 ${item.totalProtein.roundToInt()}g · ${item.recipe.flavorTag}" +
+                                        if (item.hasUnknownNutrition) " · 含未知数据" else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

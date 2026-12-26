@@ -6,7 +6,7 @@ import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.data.local.entity.MealPlanItemEntity
-import com.xiangmeal.planner.data.local.entity.PantryItemEntity
+import com.xiangmeal.planner.data.local.entity.PantryLotEntity
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
 import com.xiangmeal.planner.data.preferences.ActivityLevel
@@ -23,13 +23,24 @@ fun ingredient(
     proteinPer100g: Double = 10.0,
     category: String = "测试",
     unitLabel: String = "克",
-    storageType: String = "冷藏"
-) = IngredientEntity(
-    id = id, name = name, category = category, unitLabel = unitLabel,
-    caloriesPer100g = caloriesPer100g, proteinPer100g = proteinPer100g,
-    carbsPer100g = 20.0, fatPer100g = 5.0, fiberPer100g = 2.0, sodiumMgPer100g = 100.0,
-    shelfLifeDays = shelfLifeDays, storageType = storageType
-)
+    storageType: String = "冷藏",
+    unknownNutrition: Boolean = false
+) = if (unknownNutrition) {
+    // 营养全部未知的食材（网页导入 / 自创菜谱 / AI 库存指令新建的食材都是这种形态）
+    IngredientEntity(
+        id = id, name = name, category = category, unitLabel = unitLabel,
+        caloriesPer100g = null, proteinPer100g = null, carbsPer100g = null, fatPer100g = null,
+        fiberPer100g = null, sodiumMgPer100g = null,
+        shelfLifeDays = shelfLifeDays, storageType = storageType
+    )
+} else {
+    IngredientEntity(
+        id = id, name = name, category = category, unitLabel = unitLabel,
+        caloriesPer100g = caloriesPer100g, proteinPer100g = proteinPer100g,
+        carbsPer100g = 20.0, fatPer100g = 5.0, fiberPer100g = 2.0, sodiumMgPer100g = 100.0,
+        shelfLifeDays = shelfLifeDays, storageType = storageType
+    )
+}
 
 /**
  * 构造一份食谱：每种食材固定 100g，营养由 [calories]/[protein] 均摊到各食材的 per100g 上，
@@ -83,11 +94,13 @@ fun member(
     maxSpice: Int = 2,
     limitCured: Boolean = true,
     specialNeed: String = "常规均衡",
-    isActive: Boolean = true
+    isActive: Boolean = true,
+    pregnancyStage: String = ""
 ) = FamilyMemberEntity(
     id = 0, name = name, gender = gender.name, age = age, heightCm = heightCm, weightKg = weightKg,
     activityLevel = activityLevel.name, fitnessGoal = goal.name, maxSpiceLevel = maxSpice,
-    limitCuredMeat = limitCured, specialNeed = specialNeed, isActive = isActive
+    limitCuredMeat = limitCured, specialNeed = specialNeed, isActive = isActive,
+    pregnancyStage = pregnancyStage
 )
 
 fun profile(
@@ -102,8 +115,8 @@ fun profile(
     flavorPreferences = flavor, preferredCuisines = cuisine
 )
 
-fun pantry(ingredientId: Long, grams: Double, expireInDays: Int, today: Long) = PantryItemEntity(
-    ingredientId = ingredientId, gramsAvailable = grams, updatedAtEpochDay = today, expireAtEpochDay = today + expireInDays
+fun pantry(ingredientId: Long, grams: Double, expireInDays: Int, today: Long, lotId: Long = 0L) = PantryLotEntity(
+    id = lotId, ingredientId = ingredientId, gramsAvailable = grams, updatedAtEpochDay = today, expireAtEpochDay = today + expireInDays
 )
 
 fun planItem(date: Long, mealType: String, recipeId: Long, servings: Double = 2.0) =

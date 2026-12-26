@@ -63,6 +63,7 @@ import com.xiangmeal.planner.data.preferences.ActivityLevel
 import com.xiangmeal.planner.data.preferences.FitnessGoal
 import com.xiangmeal.planner.data.preferences.Gender
 import com.xiangmeal.planner.domain.NutritionCalculator
+import com.xiangmeal.planner.data.local.entity.PregnancyStage
 import com.xiangmeal.planner.domain.SPECIAL_NEED_OPTIONS
 import com.xiangmeal.planner.ui.theme.SwissMetric
 import com.xiangmeal.planner.ui.theme.SwissMetricStrip
@@ -271,7 +272,8 @@ fun ProfileSettingsScreen(viewModel: MainViewModel) {
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = if (member.isActive) member.specialNeed else "已暂停",
+                                    text = (if (member.isActive) member.specialNeed else "已暂停") +
+                                        if (member.pregnancyStage.isNotBlank()) "（${member.pregnancyStage}）" else "",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Medium,
                                     color = if (member.isActive) {
@@ -321,6 +323,14 @@ fun ProfileSettingsScreen(viewModel: MainViewModel) {
                                 Icon(Icons.Default.Delete, contentDescription = "删除成员")
                             }
                         }
+                    }
+                    // 计算依据与未核实之处原样展示，避免把经验规则当成精确结论
+                    if (mTarget.basisNote.isNotBlank()) {
+                        Text(
+                            text = "计算依据：${mTarget.basisNote}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -733,6 +743,7 @@ private fun FamilyMemberEditorDialog(
     var spiceSlider by remember { mutableFloatStateOf((initial?.maxSpiceLevel ?: 1).toFloat()) }
     var limitCured by remember { mutableStateOf(initial?.limitCuredMeat ?: true) }
     var specialNeed by remember { mutableStateOf(initial?.specialNeed ?: "常规均衡") }
+    var pregnancyStage by remember { mutableStateOf(initial?.pregnancyStage ?: "") }
     var showErrors by remember { mutableStateOf(false) }
 
     val parsedAge = ageText.toIntOrNull()
@@ -857,6 +868,25 @@ private fun FamilyMemberEditorDialog(
                         )
                     }
                 }
+                if (specialNeed.contains("孕妇")) {
+                    Text("孕期阶段（决定热量与蛋白质增量）", style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        PregnancyStage.OPTIONS.forEach { stage ->
+                            FilterChip(
+                                selected = pregnancyStage == stage,
+                                onClick = { pregnancyStage = stage },
+                                shape = RoundedCornerShape(4.dp),
+                                label = { Text(stage) }
+                            )
+                        }
+                    }
+                    if (pregnancyStage.isBlank()) {
+                        Text("未选择时按孕中期估算，建议补全", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
                 val spiceName = listOf("清淡不辣", "微辣", "中辣", "重辣")[spiceSlider.roundToInt().coerceIn(0, 3)]
                 Text("个人辣度上限：$spiceName", style = MaterialTheme.typography.bodySmall)
                 Slider(
@@ -893,7 +923,8 @@ private fun FamilyMemberEditorDialog(
                                 maxSpiceLevel = spiceSlider.roundToInt().coerceIn(0, 3),
                                 limitCuredMeat = limitCured,
                                 specialNeed = specialNeed,
-                                isActive = initial?.isActive ?: true
+                                isActive = initial?.isActive ?: true,
+                                pregnancyStage = if (specialNeed.contains("孕妇")) pregnancyStage else ""
                             )
                         )
                     }

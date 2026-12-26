@@ -1,25 +1,48 @@
 package com.xiangmeal.planner.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/**
+ * 营养成分（每 100g）允许为 null：null 表示「营养未知」，任何估算都不得把 null 当作 0。
+ * 网页导入、自创菜谱、AI 库存指令新建的食材一律写入 null；种子食材的现有数值查不到出处，
+ * 统一标注为「未核实」。
+ */
 @Entity(tableName = "ingredients")
 data class IngredientEntity(
     @PrimaryKey val id: Long,
     val name: String,
     val category: String,
     val unitLabel: String,
-    val caloriesPer100g: Double,
-    val proteinPer100g: Double,
-    val carbsPer100g: Double,
-    val fatPer100g: Double,
-    val fiberPer100g: Double,
-    val sodiumMgPer100g: Double,
+    val caloriesPer100g: Double? = null,
+    val proteinPer100g: Double? = null,
+    val carbsPer100g: Double? = null,
+    val fatPer100g: Double? = null,
+    val fiberPer100g: Double? = null,
+    val sodiumMgPer100g: Double? = null,
     val shelfLifeDays: Int,
-    val storageType: String
-)
+    val storageType: String,
+    /** 营养数据来源描述，例如「中国食物成分表」；查不到出处时为「未核实」 */
+    val nutritionSource: String = NUTRITION_SOURCE_UNVERIFIED,
+    /** 来源的具体出处（书名/版本/页码或链接），未知时为 null */
+    val nutritionReference: String? = null,
+    /** 核实状态：UNVERIFIED（未核实）/ VERIFIED（已核实） */
+    val nutritionVerificationStatus: String = NUTRITION_STATUS_UNVERIFIED,
+    /** 营养数据最近一次更新时间（epoch 毫秒），未知时为 null */
+    val nutritionUpdatedAt: Long? = null
+) {
+    val isNutritionUnknown: Boolean
+        get() = caloriesPer100g == null
+
+    companion object {
+        const val NUTRITION_SOURCE_UNVERIFIED = "未核实"
+        const val NUTRITION_STATUS_UNVERIFIED = "UNVERIFIED"
+        const val NUTRITION_STATUS_VERIFIED = "VERIFIED"
+    }
+}
 
 @Entity(tableName = "recipes")
 data class RecipeEntity(
@@ -95,8 +118,12 @@ data class MealPlanItemEntity(
     val servings: Double = 1.0
 )
 
+/**
+ * 库存批次（v8 起）：同一种食材可以有多条批次，各自记录数量、入库/更新日与到期日，互不覆盖。
+ * 数量统一用克保存（界面按食材的 unitLabel 展示），消耗与抵扣按先到期先使用。
+ */
 @Entity(
-    tableName = "pantry_items",
+    tableName = "pantry_lots",
     foreignKeys = [
         ForeignKey(
             entity = IngredientEntity::class,
@@ -104,10 +131,12 @@ data class MealPlanItemEntity(
             childColumns = ["ingredientId"],
             onDelete = ForeignKey.CASCADE
         )
-    ]
+    ],
+    indices = [Index("ingredientId")]
 )
-data class PantryItemEntity(
-    @PrimaryKey val ingredientId: Long,
+data class PantryLotEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val ingredientId: Long,
     val gramsAvailable: Double,
     val updatedAtEpochDay: Long,
     val expireAtEpochDay: Long
@@ -149,5 +178,28 @@ data class FamilyMemberEntity(
     val maxSpiceLevel: Int = 2, // 0 清淡, 1 微辣, 2 中辣, 3 重辣
     val limitCuredMeat: Boolean = true,
     val specialNeed: String = "常规均衡", // 如：控糖减脂 / 老人少盐软烂 / 儿童补钙 / 孕妇营养 / 增肌高蛋白 / 胃肠偏弱少辣
-    val isActive: Boolean = true
+    val isActive: Boolean = true,
+    /** 孕期阶段：孕早期 / 孕中期 / 孕晚期；空串表示不适用。v7 新增，旧数据默认空串 */
+    @ColumnInfo(defaultValue = "''") val pregnancyStage: String = ""
 )
+
+/** 孕期阶段选项与营养增量（《中国孕期妇女膳食指南 2022》/ DRIs 2013：孕早期 +0/+0，孕中期 +300 kcal/+15 g，孕晚期 +450 kcal/+30 g） */
+object PregnancyStage {
+    const val FIRST = "孕早期"
+    const val SECOND = "孕中期"
+    const val THIRD = "孕晚期"
+    val OPTIONS = listOf(FIRST, SECOND, THIRD)
+    fun extraKcal(stage: String): Double = when (stage) {
+        SECOND -> 300.0
+        THIRD -> 450.0
+        FIRST -> 0.0
+        else -> 300.0 // 旧数据未填阶段：按孕中期取值，界面会提示补全
+    }
+    fun extraProteinG(stage: String): Double = when (stage) {
+        SECOND -> 15.0
+        THIRD -> 30.0
+        FIRST -> 0.0
+        else -> 15.0
+    }
+    fun label(stage: String): String = if (stage.isBlank()) "孕中期（未填阶段，按孕中期估算）" else stage
+}

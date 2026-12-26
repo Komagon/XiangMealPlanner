@@ -6,7 +6,7 @@ import com.xiangmeal.planner.testutil.FIXTURE_RECIPES
 import com.xiangmeal.planner.testutil.FIXTURE_TODAY
 import com.xiangmeal.planner.testutil.FakeIngredientDao
 import com.xiangmeal.planner.testutil.FakeMealPlanDao
-import com.xiangmeal.planner.testutil.FakePantryDao
+import com.xiangmeal.planner.testutil.FakePantryLotDao
 import com.xiangmeal.planner.testutil.FakeRecipeDao
 import com.xiangmeal.planner.testutil.FakeShoppingDao
 import com.xiangmeal.planner.testutil.RICE_BROWN
@@ -33,7 +33,7 @@ class ProcurementEngineTest {
 
     private val planDao = FakeMealPlanDao()
     private val recipeDao = FakeRecipeDao(FIXTURE_RECIPES)
-    private val pantryDao = FakePantryDao()
+    private val pantryDao = FakePantryLotDao()
     private val ingredientDao = FakeIngredientDao(FIXTURE_INGREDIENTS)
     private val shoppingDao = FakeShoppingDao()
     private var inTransaction = false
@@ -331,20 +331,45 @@ class ProcurementEngineTest {
     }
 
     @Test
-    fun `moving onto fresh stock adds grams and refreshes expiry`() = runTest {
+    fun `moving onto fresh stock adds a new lot and keeps the old lot untouched`() = runTest {
         shoppingDao.items += com.xiangmeal.planner.testutil.shoppingItem(OAT, 200.0, purchased = true)
-        pantryDao.items += pantry(OAT, grams = 100.0, expireInDays = 10, today = FIXTURE_TODAY)
+        pantryDao.items += pantry(OAT, grams = 100.0, expireInDays = 10, today = FIXTURE_TODAY, lotId = 7L)
         engine().movePurchasedToPantry()
-        assertEquals(300.0, pantryDao.items.single().gramsAvailable, 1e-9)
-        assertEquals(FIXTURE_TODAY + 180, pantryDao.items.single().expireAtEpochDay)
+        // 旧批次原样保留（100g，到期日不变），新入库的是另一条批次（200g，今天 + 180 天）
+        assertEquals(2, pantryDao.items.size)
+        val oldLot = pantryDao.items.first { it.id == 7L }
+        assertEquals(100.0, oldLot.gramsAvailable, 1e-9)
+        assertEquals(FIXTURE_TODAY + 10, oldLot.expireAtEpochDay)
+        val newLot = pantryDao.items.first { it.id != 7L }
+        assertEquals(200.0, newLot.gramsAvailable, 1e-9)
+        assertEquals(FIXTURE_TODAY + 180, newLot.expireAtEpochDay)
+        val stock = PantryLotRules.aggregate(pantryDao.items, FIXTURE_TODAY).getValue(OAT)
+        assertEquals(300.0, stock.gramsAvailable, 1e-9)
+        assertEquals(0.0, stock.expiredGrams, 1e-9)
     }
 
     @Test
-    fun `moving onto expired stock replaces instead of adding`() = runTest {
+    fun `moving onto expired stock keeps it expired and only the new lot is available`() = runTest {
         shoppingDao.items += com.xiangmeal.planner.testutil.shoppingItem(OAT, 200.0, purchased = true)
-        pantryDao.items += pantry(OAT, grams = 100.0, expireInDays = -1, today = FIXTURE_TODAY)
+        pantryDao.items += pantry(OAT, grams = 100.0, expireInDays = -1, today = FIXTURE_TODAY, lotId = 8L)
         engine().movePurchasedToPantry()
-        assertEquals(200.0, pantryDao.items.single().gramsAvailable, 1e-9)
+        assertEquals(2, pantryDao.items.size)
+        assertEquals(100.0, pantryDao.items.first { it.id == 8L }.gramsAvailable, 1e-9)
+        val stock = PantryLotRules.aggregate(pantryDao.items, FIXTURE_TODAY).getValue(OAT)
+        assertEquals(200.0, stock.gramsAvailable, 1e-9)
+        assertEquals(100.0, stock.expiredGrams, 1e-9)
+    }
+
+    @Test
+    fun `two lots of the same ingredient are summed for the deduction and an expired lot stays out`() = runTest {
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101) // 芹菜 200g
+        pantryDao.items += pantry(CELERY, grams = 50.0, expireInDays = 1, today = FIXTURE_TODAY)
+        pantryDao.items += pantry(CELERY, grams = 100.0, expireInDays = 5, today = FIXTURE_TODAY)
+        pantryDao.items += pantry(CELERY, grams = 500.0, expireInDays = -1, today = FIXTURE_TODAY)
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertEquals(150.0, item(CELERY).availableGrams, 1e-9)   // 50 + 100，过期批次不计
+        assertEquals(50.0, item(CELERY).toBuyGrams, 1e-9)
+        assertTrue(item(CELERY).priorityNote.contains("已过期未抵扣"))
     }
 
     @Test
@@ -379,5 +404,88 @@ class ProcurementEngineTest {
                 assertEquals(item.toBuyGrams / step, ceil(item.toBuyGrams / step), 1e-9)
             }
         }
+    }
+
+    // ---------- 阶段 B 第 4 项：多菜合并、人数、按用菜日分配库存、已购不重复计入 ----------
+
+    @Test
+    fun `same ingredient in several dishes and days is merged into one row`() = runTest {
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101, servings = 2.0)   // 芹菜 100×2
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_MAIN", 102, servings = 2.0)  // 芹菜 100×2 + 猪里脊 100×2
+        planDao.items += planItem(FIXTURE_TODAY + 2, "DINNER_VEG", 112, servings = 1.0)  // 芹菜 100×1
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, daysAhead = 2)
+        assertEquals(500.0, item(CELERY).requiredGrams, 1e-9)
+        assertEquals(500.0, item(CELERY).toBuyGrams, 1e-9)   // 保质期 5 天 → 50 克取整
+        assertEquals(200.0, item(PORK).requiredGrams, 1e-9)
+        assertEquals(1, shoppingDao.items.count { it.ingredientId == CELERY })
+    }
+
+    @Test
+    fun `more eaters scale the requirement proportionally`() = runTest {
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101, servings = 2.0)
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertEquals(200.0, item(CELERY).requiredGrams, 1e-9)
+        planDao.items.clear()
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101, servings = 3.0)
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertEquals(300.0, item(CELERY).requiredGrams, 1e-9)
+        assertEquals(300.0, item(CELERY).toBuyGrams, 1e-9)
+    }
+
+    @Test
+    fun `lot expiring yesterday is not deducted and the note says so`() = runTest {
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101, servings = 2.0)   // 明天用 200 克
+        pantryDao.items += pantry(CELERY, grams = 200.0, expireInDays = -1, today = FIXTURE_TODAY) // 昨天到期
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertEquals(0.0, item(CELERY).availableGrams, 1e-9)
+        assertEquals(200.0, item(CELERY).toBuyGrams, 1e-9)
+        assertTrue(item(CELERY).priorityNote.contains("已过期未抵扣"))
+    }
+
+    @Test
+    fun `lot expiring on the use day is deducted and later lots are counted too`() = runTest {
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101, servings = 2.0)   // 明天用 200 克
+        pantryDao.items += pantry(CELERY, grams = 150.0, expireInDays = 1, today = FIXTURE_TODAY) // 明天到期
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertEquals(150.0, item(CELERY).availableGrams, 1e-9)
+        assertEquals(50.0, item(CELERY).toBuyGrams, 1e-9)
+        assertFalse(item(CELERY).priorityNote.contains("未抵扣"))
+    }
+
+    @Test
+    fun `several lots of one ingredient are summed and expired ones stay out`() = runTest {
+        // 明天用 200 克；三批：昨天到期 60 克、明天到期 60 克、很久才到期 60 克 → 只抵扣 120 克，还差 80 克 → 买 100 克
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101, servings = 2.0)
+        pantryDao.items += pantry(CELERY, grams = 60.0, expireInDays = -1, today = FIXTURE_TODAY, lotId = 1L)
+        pantryDao.items += pantry(CELERY, grams = 60.0, expireInDays = 1, today = FIXTURE_TODAY, lotId = 2L)
+        pantryDao.items += pantry(CELERY, grams = 60.0, expireInDays = 10, today = FIXTURE_TODAY, lotId = 3L)
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertEquals(120.0, item(CELERY).availableGrams, 1e-9)
+        assertEquals(100.0, item(CELERY).toBuyGrams, 1e-9)
+        assertTrue(item(CELERY).priorityNote.contains("60克 已过期未抵扣"))
+    }
+
+    @Test
+    fun `item moved to pantry after purchase is not bought again`() = runTest {
+        oneFullDay()
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertEquals(400.0, item(CELERY).toBuyGrams, 1e-9)   // 101 和 102 各 100 克 × 2 人
+        shoppingDao.updatePurchased(CELERY, true)
+        assertEquals(1, engine().movePurchasedToPantry())
+        assertEquals(1, pantryDao.items.count { it.ingredientId == CELERY && it.gramsAvailable == 400.0 })
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertFalse(shoppingDao.items.any { it.ingredientId == CELERY })   // 已入库的 400 克抵掉全部需求，不会再买一次
+    }
+
+    @Test
+    fun `quantities stay in grams whatever the unit label says`() = runTest {
+        val byLabel = FakeIngredientDao(FIXTURE_INGREDIENTS.map { if (it.id == CELERY) it.copy(unitLabel = "把") else it })
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101, servings = 1.0)
+        pantryDao.items += pantry(CELERY, grams = 40.0, expireInDays = -1, today = FIXTURE_TODAY)
+        val engine = ProcurementEngine(planDao, recipeDao, pantryDao, byLabel, shoppingDao, runInTransaction = { it() }, todayProvider = { FIXTURE_TODAY })
+        engine.rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertEquals(100.0, item(CELERY).requiredGrams, 1e-9)   // 数量一律按克计算，不做单位换算
+        assertEquals(100.0, item(CELERY).toBuyGrams, 1e-9)
+        assertTrue(item(CELERY).priorityNote.contains("40把 已过期未抵扣")) // 单位标签只用于显示
     }
 }

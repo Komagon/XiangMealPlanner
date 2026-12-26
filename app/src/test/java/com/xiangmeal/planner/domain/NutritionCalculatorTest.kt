@@ -70,24 +70,116 @@ class NutritionCalculatorTest {
     }
 
     @Test
-    fun `calories never go below 1100`() {
-        // 2 岁幼儿减脂：BMR = 120 + 562.5 − 10 + 5 = 677.5；×1.25 − 300 = 546.875 → 下限 1100
+    fun `adult calories never go below 1100`() {
+        // 成人极端低需求：小个子老年女性减脂也会被 1100 kcal 下限托住
         val t = NutritionCalculator.calculateTarget(
-            UserProfile(age = 2, heightCm = 90.0, weightKg = 12.0, fitnessGoal = FitnessGoal.LOSE)
+            UserProfile(age = 90, heightCm = 150.0, weightKg = 45.0, gender = Gender.FEMALE, fitnessGoal = FitnessGoal.LOSE)
         )
+        // BMR = 450 + 937.5 − 450 − 161 = 776.5；×1.25 − 300 = 670.6 → 下限 1100
         assertEquals(1100.0, t.caloriesKcal, delta)
-        assertEquals(55.0, t.proteinGrams, delta)         // max(12×1.1, 1100×0.20/4)，按热量比例兜底
     }
 
     @Test
-    fun `carbs never go below 110`() {
-        // 极端身材让余量为负：蛋白按体重兜底 220g，碳水落到下限
+    fun `absurd adult measurements are clamped before computing`() {
+        // 120 岁 / 30cm 已超出输入范围，按 105 岁 / 40cm 计算：BMR = 2000 + 250 − 525 + 5 = 1730；×1.25 − 300 = 1862.5 → 1863
         val t = NutritionCalculator.calculateTarget(
             UserProfile(age = 120, heightCm = 30.0, weightKg = 200.0, fitnessGoal = FitnessGoal.LOSE)
         )
-        assertEquals(1691.0, t.caloriesKcal, delta)
-        assertEquals(220.0, t.proteinGrams, delta)
-        assertEquals(110.0, t.carbsGrams, delta)
+        assertEquals(1863.0, t.caloriesKcal, delta)
+        assertEquals(220.0, t.proteinGrams, delta)          // 体重兜底 200×1.1
+        assertTrue(t.carbsGrams >= 110.0)
+    }
+
+    // ---------- 阶段 B A-03：特殊人群单独公式 ----------
+
+    @Test
+    fun `child under 3 uses schofield weight formula instead of adult floor`() {
+        // 2 岁男童 12 kg：Schofield 0~ 段 BMR = 60.9×12 − 54 = 676.8 kcal；×1.25 = 846 kcal
+        val t = NutritionCalculator.calculateTarget(
+            UserProfile(age = 2, heightCm = 90.0, weightKg = 12.0)
+        )
+        assertEquals(846.0, t.caloriesKcal, delta)
+        assertTrue(t.caloriesKcal < 1100.0)                 // 不再套用成人 1100 kcal 下限
+        assertTrue(t.basisNote.contains("Schofield"))
+        assertTrue(t.basisNote.contains("未对照儿童参考值核实"))
+    }
+
+    @Test
+    fun `child calories never go below the schofield bmr when losing weight`() {
+        // 同一名 2 岁男童减脂：846 − 300 = 546 低于基础代谢，按基础代谢 676.8 托底
+        val t = NutritionCalculator.calculateTarget(
+            UserProfile(age = 2, heightCm = 90.0, weightKg = 12.0, fitnessGoal = FitnessGoal.LOSE)
+        )
+        assertEquals(676.8, t.caloriesKcal, delta)
+        assertEquals(33.84, t.proteinGrams, delta)          // max(12×1.1, 676.8×0.20/4)
+    }
+
+    @Test
+    fun `child age bands follow schofield table`() {
+        // 3~ 段：男 22.7W + 495；10~ 段：女 12.2W + 746
+        val boy6 = NutritionCalculator.calculateTargetForMember(member(age = 6, gender = Gender.MALE, weightKg = 20.0))
+        assertEquals(1186.0, boy6.caloriesKcal, delta)        // 949×1.25=1186.25，输出按产品规则取整
+        val girl14 = NutritionCalculator.calculateTargetForMember(member(age = 14, gender = Gender.FEMALE, weightKg = 45.0, activityLevel = ActivityLevel.MODERATE))
+        assertEquals(1878.0, girl14.caloriesKcal, delta)        // 1295×1.45=1877.75 → 取整
+        // 带「儿童补钙」标签的真实儿童同样以公式为准，不再被 1400 kcal 经验下限抬高
+        val tagged = NutritionCalculator.calculateTargetForMember(member(age = 6, gender = Gender.MALE, weightKg = 20.0, specialNeed = "儿童补钙"))
+        assertEquals(1186.0, tagged.caloriesKcal, delta)
+        assertEquals(1500.0, tagged.maxSodiumMg, delta)
+    }
+
+    @Test
+    fun `18th birthday switches from schofield to mifflin st jeor`() {
+        val at17 = NutritionCalculator.calculateTargetForMember(member(age = 17, weightKg = 60.0))
+        assertEquals(2126.0, at17.caloriesKcal, delta)        // (17.5×60 + 651) × 1.25 = 2126.25 → 2126
+        val at18 = NutritionCalculator.calculateTargetForMember(member(age = 18, weightKg = 60.0))
+        // BMR = 600 + 1068.75 − 90 + 5 = 1583.75；×1.25 = 1979.69 → 1980
+        assertEquals(1980.0, at18.caloriesKcal, delta)
+        assertTrue(at18.basisNote.startsWith("成人"))
+    }
+
+    @Test
+    fun `pregnancy uses chinese guideline second trimester increments`() {
+        val t = targetFor("孕妇高蛋白叶酸")
+        assertEquals(2305.0, t.caloriesKcal, delta)          // 2005 + 300（孕中期）
+        assertEquals(1800.0, t.maxSodiumMg, delta)
+        assertEquals(28.0, t.fiberGrams, delta)
+        // max(67×1.1=73.7, 2305×0.23/4=132.5375) + 15 = 147.5375
+        assertEquals(147.5375, t.proteinGrams, 1e-4)
+        assertTrue(t.basisNote.contains("未填阶段，按孕中期估算"))
+    }
+
+    @Test
+    fun `pregnancy stage decides energy and protein increments`() {
+        // 《中国孕期妇女膳食指南（2022）》/ DRIs 2013：孕早期 +0/+0，孕中期 +300 kcal/+15 g，孕晚期 +450 kcal/+30 g
+        fun target(stage: String) =
+            NutritionCalculator.calculateTargetForMember(member(specialNeed = "孕妇营养", pregnancyStage = stage))
+        val first = target("孕早期")
+        assertEquals(2005.0, first.caloriesKcal, delta)
+        assertEquals(115.2875, first.proteinGrams, 1e-4)      // 2005×0.23/4，无额外蛋白
+        val second = target("孕中期")
+        assertEquals(2305.0, second.caloriesKcal, delta)
+        assertEquals(147.5375, second.proteinGrams, 1e-4)
+        val third = target("孕晚期")
+        assertEquals(2455.0, third.caloriesKcal, delta)
+        assertEquals(171.1625, third.proteinGrams, 1e-4)     // 2455×0.23/4=141.1625 + 30
+        assertTrue(third.basisNote.contains("孕晚期"))
+        assertTrue(third.basisNote.contains("+450"))
+        assertTrue(third.basisNote.contains("+30"))
+    }
+
+    @Test
+    fun `extreme and non finite inputs stay finite and positive`() {
+        val t = NutritionCalculator.calculateTarget(
+            UserProfile(age = Int.MAX_VALUE, heightCm = Double.NaN, weightKg = Double.POSITIVE_INFINITY)
+        )
+        // 年龄按 105、身高 170、体重 65 回退：BMR = 650 + 1062.5 − 525 + 5 = 1192.5；×1.25 = 1490.6 → 1491
+        assertEquals(1491.0, t.caloriesKcal, delta)
+        assertTrue(t.proteinGrams.isFinite() && t.proteinGrams > 0)
+        assertTrue(t.carbsGrams.isFinite() && t.carbsGrams > 0)
+        assertTrue(t.waterMl in 1200..3200)
+        val neg = NutritionCalculator.calculateTarget(UserProfile(age = 0, heightCm = 10.0, weightKg = 0.5, gender = Gender.FEMALE))
+        assertTrue(neg.caloriesKcal.isFinite() && neg.caloriesKcal > 0)
+        assertTrue(neg.basisNote.contains("边界"))
     }
 
     @Test
@@ -128,19 +220,12 @@ class NutritionCalculatorTest {
     }
 
     @Test
-    fun `child keeps at least 1400 kcal and sodium 1500`() {
+    fun `adult tagged as child keeps at least 1400 kcal and sodium 1500`() {
+        // 成人身材被标成「儿童补钙」时保留原有 1400 kcal 经验下限（真实儿童见下方 Schofield 用例）
         val t = targetFor("儿童补钙")
         assertEquals(2005.0, t.caloriesKcal, delta)        // 成人身材已高于 1400，不改动
         assertEquals(1500.0, t.maxSodiumMg, delta)
         assertEquals(110.275, t.proteinGrams, delta)      // 2005×0.22/4
-    }
-
-    @Test
-    fun `pregnancy adds 250 kcal and fiber 28`() {
-        val t = targetFor("孕妇高蛋白叶酸")
-        assertEquals(2255.0, t.caloriesKcal, delta)
-        assertEquals(1800.0, t.maxSodiumMg, delta)
-        assertEquals(28.0, t.fiberGrams, delta)
     }
 
     @Test
@@ -405,7 +490,9 @@ class NutritionCalculatorTest {
                 specialNeed = SPECIAL_NEED_OPTIONS[rng.nextInt(SPECIAL_NEED_OPTIONS.size)]
             )
             val t = NutritionCalculator.calculateTargetForMember(m)
-            assertTrue("calories floor at $m", t.caloriesKcal >= 1100.0 - delta)
+            // 成人 1100 kcal 下限；儿童（<18 岁）改用 Schofield 公式，下限为其基础代谢，不再套成人下限
+            assertTrue("calories floor at $m", t.caloriesKcal >= (if (m.age < NutritionCalculator.CHILD_AGE_LIMIT) 1.0 else 1100.0) - delta)
+            assertTrue("calories finite at $m", t.caloriesKcal.isFinite())
             assertTrue(t.carbsGrams >= 110.0 - delta)
             assertTrue("water clamp", t.waterMl in 1200..3200)
             assertTrue("protein floor", t.proteinGrams >= m.weightKg * 1.1 - delta)

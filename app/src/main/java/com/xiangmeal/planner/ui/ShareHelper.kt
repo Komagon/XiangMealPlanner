@@ -59,7 +59,7 @@ object ShareHelper {
         appendMainMealSection(sb, "晚餐", dinner, StapleRiceSpec.DINNER_WHITE_PER_PERSON, StapleRiceSpec.DINNER_BROWN_PER_PERSON)
 
         sb.appendLine(
-            "全员营养预计：${state.totalCalories.roundToInt()} kcal" +
+            "全员营养预计：${state.totalCalories.roundToInt()} kcal" + (if (state.hasUnknownNutrition) "（含未知数据，仅为已知部分）" else "") +
                 " | 蛋白 ${state.totalProtein.roundToInt()}g" +
                 " | 碳水 ${state.totalCarbs.roundToInt()}g" +
                 " | 脂肪 ${state.totalFat.roundToInt()}g"

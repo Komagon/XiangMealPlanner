@@ -3,8 +3,8 @@ package com.xiangmeal.planner.testutil
 import com.xiangmeal.planner.data.local.dao.FamilyMemberDao
 import com.xiangmeal.planner.data.local.dao.IngredientDao
 import com.xiangmeal.planner.data.local.dao.MealPlanDao
-import com.xiangmeal.planner.data.local.dao.PantryDao
-import com.xiangmeal.planner.data.local.dao.PantryItemWithIngredient
+import com.xiangmeal.planner.data.local.dao.PantryLotDao
+import com.xiangmeal.planner.data.local.dao.PantryLotWithIngredient
 import com.xiangmeal.planner.data.local.dao.RecipeDao
 import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
 import com.xiangmeal.planner.data.local.dao.RecipeIngredientDetail
@@ -15,7 +15,8 @@ import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.data.local.entity.MealPlanEntity
 import com.xiangmeal.planner.data.local.entity.MealPlanItemEntity
-import com.xiangmeal.planner.data.local.entity.PantryItemEntity
+import com.xiangmeal.planner.data.local.entity.PantryLotEntity
+import com.xiangmeal.planner.domain.PantryLotRules
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
 import kotlinx.coroutines.flow.emptyFlow
@@ -81,6 +82,11 @@ class FakeMealPlanDao : MealPlanDao {
         items.removeAll { it.dateEpochDay == dateEpochDay && it.mealType.startsWith(prefixText) }
     }
 
+    override suspend fun deleteItem(dateEpochDay: Long, mealType: String) {
+        writeCount++
+        items.removeAll { it.dateEpochDay == dateEpochDay && it.mealType == mealType }
+    }
+
     override fun observePlan(dateEpochDay: Long) = emptyFlow<MealPlanEntity?>()
     override fun observePlanItems(dateEpochDay: Long) = emptyFlow<List<MealPlanItemEntity>>()
 }
@@ -127,6 +133,8 @@ class FakeRecipeDao(initial: List<RecipeWithIngredients> = emptyList()) : Recipe
         }
     }
 
+    override suspend fun getRecipeName(id: Long): String? = library.firstOrNull { it.recipe.id == id }?.recipe?.name
+
     override suspend fun deleteRecipe(id: Long) {
         library.removeAll { it.recipe.id == id }
     }
@@ -134,29 +142,43 @@ class FakeRecipeDao(initial: List<RecipeWithIngredients> = emptyList()) : Recipe
     override fun observeAllRecipesWithIngredients() = emptyFlow<List<RecipeWithIngredients>>()
 }
 
-class FakePantryDao : PantryDao {
-    val items = mutableListOf<PantryItemEntity>()
+/** 批次库存的假 DAO：[items] 直接可读写，id 由 insert 自动分配（手工 += 的批次 id 为 0） */
+class FakePantryLotDao : PantryLotDao {
+    val items = mutableListOf<PantryLotEntity>()
     var writeCount = 0
         private set
+    private var nextId = 1L
 
-    override suspend fun upsert(item: PantryItemEntity) {
+    override suspend fun insert(lot: PantryLotEntity): Long {
         writeCount++
-        items.replaceWhere({ it.ingredientId == item.ingredientId }, item)
+        val id = nextId++
+        items += lot.copy(id = id)
+        return id
     }
 
-    override suspend fun delete(ingredientId: Long) {
+    override suspend fun updateGrams(lotId: Long, grams: Double, updatedAtEpochDay: Long) {
+        writeCount++
+        items.replaceWhere({ it.id == lotId }, items.first { it.id == lotId }.copy(gramsAvailable = grams, updatedAtEpochDay = updatedAtEpochDay))
+    }
+
+    override suspend fun delete(lotId: Long) {
+        writeCount++
+        items.removeAll { it.id == lotId }
+    }
+
+    override suspend fun deleteByIds(lotIds: List<Long>) {
+        writeCount++
+        items.removeAll { it.id in lotIds }
+    }
+
+    override suspend fun deleteByIngredient(ingredientId: Long) {
         writeCount++
         items.removeAll { it.ingredientId == ingredientId }
     }
 
-    override suspend fun deleteByIds(ingredientIds: List<Long>) {
-        writeCount++
-        items.removeAll { it.ingredientId in ingredientIds }
-    }
-
-    // 与真库 SQL 一致：expireAtEpochDay < threshold 即删除
-    override suspend fun deleteExpired(thresholdEpochDay: Long): Int {
-        val expired = items.filter { it.expireAtEpochDay < thresholdEpochDay }
+    // 与真库 SQL 一致：到期日早于 today 才删除，到期当天仍保留
+    override suspend fun deleteExpired(todayEpochDay: Long): Int {
+        val expired = items.filter { it.expireAtEpochDay < todayEpochDay }
         items.removeAll(expired)
         return expired.size
     }
@@ -166,8 +188,16 @@ class FakePantryDao : PantryDao {
         items.clear()
     }
 
-    override suspend fun getAll(): List<PantryItemEntity> = items.sortedBy { it.expireAtEpochDay }
-    override fun observeAllWithIngredient() = emptyFlow<List<PantryItemWithIngredient>>()
+    override suspend fun consumeFefo(ingredientId: Long, grams: Double, todayEpochDay: Long): Double {
+        val plan = PantryLotRules.planFefo(items, ingredientId, grams, todayEpochDay)
+        plan.updatedLots.forEach { updated -> items.replaceWhere({ it.id == updated.id }, updated) }
+        items.removeAll { it.id in plan.deletedLotIds }
+        return plan.consumedGrams
+    }
+
+    override suspend fun getAll(): List<PantryLotEntity> = items.sortedWith(compareBy({ it.expireAtEpochDay }, { it.id }))
+    override suspend fun getByIngredient(ingredientId: Long): List<PantryLotEntity> = getAll().filter { it.ingredientId == ingredientId }
+    override fun observeAllWithIngredient() = emptyFlow<List<PantryLotWithIngredient>>()
 }
 
 class FakeShoppingDao : ShoppingDao {

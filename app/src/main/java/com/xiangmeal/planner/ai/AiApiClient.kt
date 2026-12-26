@@ -4,6 +4,7 @@ import com.xiangmeal.planner.data.preferences.UserProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -83,7 +84,7 @@ class AiApiClient {
                             add(
                                 AiRecipeIngredient(
                                     name = ingName,
-                                    grams = ing.optDouble("grams", 150.0).coerceAtLeast(1.0),
+                                    grams = ing.optDouble("grams", Double.NaN), // 缺失时保持 NaN，由采纳前的校验拦下，不替 AI 编一个克数
                                     unitLabel = ing.optString("unitLabel", "克").ifBlank { "克" }
                                 )
                             )
@@ -110,7 +111,7 @@ class AiApiClient {
                     )
                 }
             }
-        }
+        }.withReadableParseError()
     }
 
     suspend fun parsePantryCommands(
@@ -170,7 +171,7 @@ class AiApiClient {
                     )
                 }
             }
-        }
+        }.withReadableParseError()
     }
 
     suspend fun optimizeShoppingList(
@@ -207,6 +208,13 @@ class AiApiClient {
             )
         }
     }
+
+    /** AI 返回内容不是合法 JSON 时，给用户一句能看懂的话，而不是 JSON 解析器的原始报错 */
+    private fun <T> Result<T>.withReadableParseError(): Result<T> =
+        recoverCatching { err ->
+            if (err is JSONException) throw IllegalStateException("AI 返回的内容不是有效的数据格式，请重试或换个说法", err)
+            throw err
+        }
 
     private fun resolveEndpoint(rawBaseUrl: String): String {
         val trimmed = rawBaseUrl.trim().trimEnd('/')
