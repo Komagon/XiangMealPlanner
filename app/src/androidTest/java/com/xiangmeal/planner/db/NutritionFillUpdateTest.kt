@@ -11,6 +11,7 @@ import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
 import com.xiangmeal.planner.domain.NutritionFillInput
 import com.xiangmeal.planner.domain.NutritionFillRules
+import com.xiangmeal.planner.domain.NutritionSourceTags
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -97,10 +98,21 @@ class NutritionFillUpdateTest {
 
     @Test
     fun chosenSourceTagIsStoredAndDisplayed() = runBlocking {
-        fill(tag = "手动录入")
+        val option = NutritionSourceTags.OPTIONS.first()
+        fill(tag = option)
         val ingredient = db.ingredientDao().getById(31L)!!
-        assertEquals("手动录入", ingredient.nutritionSourceTag)
-        assertEquals("手动录入", NutritionFillRules.displayTag(ingredient))
+        assertEquals(option, ingredient.nutritionSourceTag)
+        assertEquals(option, NutritionFillRules.displayTag(ingredient))
         assertEquals(1, db.recipeDao().getAllRecipesWithIngredients().single().ingredients.size)
+    }
+
+    @Test
+    fun freeFormSourceTagIsRejected() = runBlocking {
+        val entity = db.ingredientDao().getById(31L)!!
+        assertTrue(NutritionFillRules.validate(input("手动录入")).isFailure)
+        assertTrue(NutritionFillRules.validate(input("未核实")).isFailure)
+        // 校验失败不写库，食材仍为未核实
+        assertEquals(IngredientEntity.NUTRITION_STATUS_UNVERIFIED, db.ingredientDao().getById(31L)!!.nutritionVerificationStatus)
+        assertEquals(entity, db.ingredientDao().getById(31L))
     }
 }

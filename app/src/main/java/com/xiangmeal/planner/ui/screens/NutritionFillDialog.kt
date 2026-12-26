@@ -2,6 +2,8 @@ package com.xiangmeal.planner.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -24,11 +26,13 @@ import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.domain.NutritionFillInput
 import com.xiangmeal.planner.domain.NutritionFillRules
+import com.xiangmeal.planner.domain.NutritionSourceTags
 
 /**
  * 「补全营养」对话框：按每 100 克手动录入，来源和出处必填。
  * 数值由 NutritionFillRules 校验，不合法时整体拒绝，未填的保持未知。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NutritionFillDialog(
     ingredient: IngredientEntity,
@@ -43,8 +47,10 @@ fun NutritionFillDialog(
     var sodium by remember(ingredient.id) { mutableStateOf(ingredient.sodiumMgPer100g?.toString().orEmpty()) }
     var source by remember(ingredient.id) { mutableStateOf(if (ingredient.nutritionSource == IngredientEntity.NUTRITION_SOURCE_UNVERIFIED) "" else ingredient.nutritionSource) }
     var reference by remember(ingredient.id) { mutableStateOf(ingredient.nutritionReference.orEmpty()) }
-    // 来源标记：留空 = 默认的「已核实」；也可以点下面的选项或自己填
-    var sourceTag by remember(ingredient.id) { mutableStateOf(ingredient.nutritionSourceTag) }
+    // 来源标记：留空 = 默认的「已核实」；只能从固定枚举里点选（历史自由填写值不回显为选中）
+    var sourceTag by remember(ingredient.id) {
+        mutableStateOf(ingredient.nutritionSourceTag.takeIf { NutritionSourceTags.isOption(it) }.orEmpty())
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -73,12 +79,15 @@ fun NutritionFillDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    text = "来源标记（可留空，留空按「${IngredientEntity.NUTRITION_TAG_VERIFIED_DEFAULT}」记录；当前记录：${NutritionFillRules.displayTag(ingredient) ?: "未核实"}）",
+                    text = "来源标记（固定选项，可留空；不选按「${IngredientEntity.NUTRITION_TAG_VERIFIED_DEFAULT}」记录。当前记录：${NutritionFillRules.displayTag(ingredient) ?: "未核实"}）",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("手动录入", "包装标签", "商家提供").forEach { option ->
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    NutritionSourceTags.OPTIONS.forEach { option ->
                         FilterChip(
                             selected = sourceTag.trim() == option,
                             onClick = { sourceTag = if (sourceTag.trim() == option) "" else option },
@@ -87,13 +96,6 @@ fun NutritionFillDialog(
                         )
                     }
                 }
-                OutlinedTextField(
-                    value = sourceTag,
-                    onValueChange = { sourceTag = it },
-                    label = { Text("来源标记（如：手动录入，可留空）") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
                 OutlinedTextField(
                     value = reference,
                     onValueChange = { reference = it },
