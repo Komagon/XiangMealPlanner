@@ -6,7 +6,7 @@ import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.data.local.entity.MealPlanItemEntity
-import com.xiangmeal.planner.data.local.entity.PantryItemEntity
+import com.xiangmeal.planner.data.local.entity.PantryLotEntity
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
 import com.xiangmeal.planner.data.preferences.ActivityLevel
@@ -115,8 +115,8 @@ fun profile(
     flavorPreferences = flavor, preferredCuisines = cuisine
 )
 
-fun pantry(ingredientId: Long, grams: Double, expireInDays: Int, today: Long) = PantryItemEntity(
-    ingredientId = ingredientId, gramsAvailable = grams, updatedAtEpochDay = today, expireAtEpochDay = today + expireInDays
+fun pantry(ingredientId: Long, grams: Double, expireInDays: Int, today: Long, lotId: Long = 0L) = PantryLotEntity(
+    id = lotId, ingredientId = ingredientId, gramsAvailable = grams, updatedAtEpochDay = today, expireAtEpochDay = today + expireInDays
 )
 
 fun planItem(date: Long, mealType: String, recipeId: Long, servings: Double = 2.0) =

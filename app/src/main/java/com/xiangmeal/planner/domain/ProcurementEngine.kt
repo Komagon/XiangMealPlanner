@@ -2,10 +2,10 @@ package com.xiangmeal.planner.domain
 
 import com.xiangmeal.planner.data.local.dao.IngredientDao
 import com.xiangmeal.planner.data.local.dao.MealPlanDao
-import com.xiangmeal.planner.data.local.dao.PantryDao
+import com.xiangmeal.planner.data.local.dao.PantryLotDao
 import com.xiangmeal.planner.data.local.dao.RecipeDao
 import com.xiangmeal.planner.data.local.dao.ShoppingDao
-import com.xiangmeal.planner.data.local.entity.PantryItemEntity
+import com.xiangmeal.planner.data.local.entity.PantryLotEntity
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
 import java.time.LocalDate
 import kotlin.math.ceil
@@ -24,7 +24,7 @@ object StapleRiceSpec {
 class ProcurementEngine(
     private val mealPlanDao: MealPlanDao,
     private val recipeDao: RecipeDao,
-    private val pantryDao: PantryDao,
+    private val pantryDao: PantryLotDao,
     private val ingredientDao: IngredientDao,
     private val shoppingDao: ShoppingDao,
     private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
@@ -44,7 +44,8 @@ class ProcurementEngine(
         val planItems = mealPlanDao.getPlanItemsInRange(startDay, endDay)
         val recipeMap = recipeDao.getAllRecipesWithIngredients().associateBy { it.recipe.id }
         val ingredientMap = ingredientDao.getAll().associateBy { it.id }
-        val pantryMap = pantryDao.getAll().associateBy { it.ingredientId }
+        // 批次按食材汇总：未过期批次才计入可用量，过期批次单独记数用于提示
+        val pantryMap = PantryLotRules.aggregate(pantryDao.getAll(), todayEpochDay)
 
         val requiredByIngredient = mutableMapOf<Long, Double>()
         for (item in planItems) {
@@ -90,10 +91,10 @@ class ProcurementEngine(
 
         for ((ingredientId, requiredGrams) in requiredByIngredient) {
             val ingredient = ingredientMap[ingredientId] ?: continue
-            val pantryItem = pantryMap[ingredientId]
-            val isExpired = pantryItem != null && pantryItem.expireAtEpochDay < todayEpochDay
-            // 过期库存不参与抵扣，避免采购清单漏提醒
-            val available = if (pantryItem != null && !isExpired) pantryItem.gramsAvailable else 0.0
+            val pantryStock = pantryMap[ingredientId]
+            // 只有已过期批次时视为「有过期库存」；过期批次不参与抵扣，避免采购清单漏提醒
+            val isExpired = pantryStock != null && pantryStock.gramsAvailable <= 0.0 && pantryStock.expiredGrams > 0.0
+            val available = pantryStock?.gramsAvailable ?: 0.0
             val diff = requiredGrams - available
             if (diff <= 0.5) continue
 
@@ -108,8 +109,8 @@ class ProcurementEngine(
                 ingredient.shelfLifeDays <= 7 -> "短保食材·可提前1-2天备好（${ingredient.storageType}）"
                 else -> "耐放常备·可按周一次买足（${ingredient.storageType}）"
             }
-            val expiredNote = if (isExpired && pantryItem != null && pantryItem.gramsAvailable > 0.0) {
-                " · 库内 ${pantryItem.gramsAvailable.toInt()}${ingredient.unitLabel} 已过期未抵扣"
+            val expiredNote = if (pantryStock != null && pantryStock.expiredGrams > 0.0) {
+                " · 库内 ${pantryStock.expiredGrams.toInt()}${ingredient.unitLabel} 已过期未抵扣"
             } else {
                 ""
             }
@@ -145,21 +146,15 @@ class ProcurementEngine(
             if (purchased.isEmpty()) return@runInTransaction
 
             val today = todayProvider()
-            val pantryMap = pantryDao.getAll().associateBy { it.ingredientId }
             val ingredientMap = ingredientDao.getAll().associateBy { it.id }
 
             for (item in purchased) {
                 val ingredient = ingredientMap[item.ingredientId] ?: continue
-                val existingItem = pantryMap[item.ingredientId]
-                val existing = if (existingItem != null && existingItem.expireAtEpochDay >= today) {
-                    existingItem.gramsAvailable
-                } else {
-                    0.0
-                }
-                pantryDao.upsert(
-                    PantryItemEntity(
+                // 已购买食材入库为一条新批次：不改旧批次的数量和到期日，过期批次留在原处等用户清理
+                pantryDao.insert(
+                    PantryLotEntity(
                         ingredientId = item.ingredientId,
-                        gramsAvailable = existing + item.toBuyGrams,
+                        gramsAvailable = item.toBuyGrams,
                         updatedAtEpochDay = today,
                         expireAtEpochDay = today + ingredient.shelfLifeDays
                     )

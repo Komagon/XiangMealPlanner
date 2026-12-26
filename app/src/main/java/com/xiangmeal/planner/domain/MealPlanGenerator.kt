@@ -2,11 +2,11 @@ package com.xiangmeal.planner.domain
 
 import com.xiangmeal.planner.data.local.dao.FamilyMemberDao
 import com.xiangmeal.planner.data.local.dao.MealPlanDao
-import com.xiangmeal.planner.data.local.dao.PantryDao
+import com.xiangmeal.planner.data.local.dao.PantryLotDao
 import com.xiangmeal.planner.data.local.dao.RecipeDao
 import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.local.entity.MealPlanItemEntity
-import com.xiangmeal.planner.data.local.entity.PantryItemEntity
+import com.xiangmeal.planner.data.local.entity.PantryLotEntity
 import com.xiangmeal.planner.data.preferences.MealComboPreset
 import com.xiangmeal.planner.data.preferences.UserProfile
 import java.time.LocalDate
@@ -45,7 +45,7 @@ class MealPlanGenerator(
     private val recipeDao: RecipeDao,
     private val mealPlanDao: MealPlanDao,
     private val familyMemberDao: FamilyMemberDao,
-    private val pantryDao: PantryDao? = null,
+    private val pantryDao: PantryLotDao? = null,
     private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
     private val random: Random = Random.Default
 ) {
@@ -223,7 +223,7 @@ class MealPlanGenerator(
         dateEpochDay: Long,
         fallbackProfile: UserProfile,
         pantryIngredientIds: Set<Long>,
-        pantryItems: List<PantryItemEntity>? = null
+        pantryItems: List<PantryLotEntity>? = null
     ): PantryAdjustResult {
         if (mealPlanDao.getPlan(dateEpochDay)?.isLocked == true) {
             return PantryAdjustResult(0, emptySet(), blockedByLock = true)
@@ -239,10 +239,8 @@ class MealPlanGenerator(
         val servings = household.servingMultiplier
         val avoidTokens = parseTokens(fallbackProfile.avoidIngredients)
 
-        val rawPantry = pantryItems ?: pantryDao?.getAll().orEmpty()
-        val activePantryMap = rawPantry
-            .filter { it.gramsAvailable > 0.0 && it.expireAtEpochDay >= dateEpochDay }
-            .associateBy { it.ingredientId }
+        // 批次按食材汇总，只有未过期批次计入（到期当天算可用）
+        val activePantryMap = PantryLotRules.aggregate(pantryItems ?: pantryDao?.getAll().orEmpty(), dateEpochDay)
 
         val newItems = mutableListOf<MealPlanItemEntity>()
         val usedRecipeIds = mutableSetOf<Long>()
@@ -402,7 +400,7 @@ class MealPlanGenerator(
         servings: Double,
         specialNeeds: List<String>,
         profile: UserProfile,
-        pantryMap: Map<Long, PantryItemEntity>
+        pantryMap: Map<Long, PantryStock>
     ): List<MealPlanItemEntity> {
         val mealPool = allRecipes.filter { it.recipe.mealType == "LUNCH" || it.recipe.mealType == "DINNER" }
         val meats = mealPool.filter { it.recipe.dishRole == "MEAT" }
@@ -582,16 +580,13 @@ class MealPlanGenerator(
         return recentCuredCount >= 1
     }
 
-    private suspend fun loadActivePantryMap(referenceEpochDay: Long): Map<Long, PantryItemEntity> {
-        val all = pantryDao?.getAll().orEmpty()
-        return all
-            .filter { it.gramsAvailable > 0.0 && it.expireAtEpochDay >= referenceEpochDay }
-            .associateBy { it.ingredientId }
+    private suspend fun loadActivePantryMap(referenceEpochDay: Long): Map<Long, PantryStock> {
+        return PantryLotRules.aggregate(pantryDao?.getAll().orEmpty(), referenceEpochDay)
     }
 
     private fun computePantryExpiryBonus(
         recipe: RecipeWithIngredients,
-        pantryMap: Map<Long, PantryItemEntity>,
+        pantryMap: Map<Long, PantryStock>,
         referenceEpochDay: Long
     ): Double {
         if (pantryMap.isEmpty()) return 0.0
@@ -664,7 +659,7 @@ class MealPlanGenerator(
         solarTerm: SolarTermInfo,
         specialNeeds: List<String>,
         profile: UserProfile,
-        pantryMap: Map<Long, PantryItemEntity> = emptyMap(),
+        pantryMap: Map<Long, PantryStock> = emptyMap(),
         referenceEpochDay: Long = 0L
     ): RecipeWithIngredients? {
         if (candidates.isEmpty()) return null

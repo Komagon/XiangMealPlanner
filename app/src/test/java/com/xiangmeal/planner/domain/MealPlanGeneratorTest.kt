@@ -8,7 +8,7 @@ import com.xiangmeal.planner.testutil.FIXTURE_RECIPES
 import com.xiangmeal.planner.testutil.FIXTURE_TODAY
 import com.xiangmeal.planner.testutil.FakeFamilyMemberDao
 import com.xiangmeal.planner.testutil.FakeMealPlanDao
-import com.xiangmeal.planner.testutil.FakePantryDao
+import com.xiangmeal.planner.testutil.FakePantryLotDao
 import com.xiangmeal.planner.testutil.FakeRecipeDao
 import com.xiangmeal.planner.testutil.member
 import com.xiangmeal.planner.testutil.pantry
@@ -31,7 +31,7 @@ class MealPlanGeneratorTest {
     private val day = FIXTURE_TODAY + 1
     private val planDao = FakeMealPlanDao()
     private val recipeDao = FakeRecipeDao(FIXTURE_RECIPES)
-    private val pantryDao = FakePantryDao()
+    private val pantryDao = FakePantryLotDao()
     private val memberDao = FakeFamilyMemberDao(listOf(member()))
     private val recipeById = FIXTURE_RECIPES.associateBy { it.recipe.id }
 

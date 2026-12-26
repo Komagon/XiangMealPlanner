@@ -85,15 +85,16 @@ fun PantryScreen(viewModel: MainViewModel) {
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     val today = remember { LocalDate.now().toEpochDay() }
     val expiredCount = remember(pantryItems, today) {
-        pantryItems.count { it.pantryItem.expireAtEpochDay < today }
+        pantryItems.count { it.lot.expireAtEpochDay < today }
     }
     val expiringSoonCount = remember(pantryItems, today) {
-        pantryItems.count { it.pantryItem.expireAtEpochDay - today <= 2 }
+        // 临期只数未过期的批次（到期当天算可用，也算临期）
+        pantryItems.count { it.lot.expireAtEpochDay >= today && it.lot.expireAtEpochDay - today <= 2 }
     }
 
     // 列表变化时剔除已不存在的勾选 ID
     LaunchedEffect(pantryItems) {
-        val validIds = pantryItems.map { it.pantryItem.ingredientId }.toSet()
+        val validIds = pantryItems.map { it.lot.id }.toSet()
         selectedIds = selectedIds.intersect(validIds)
         if (pantryItems.isEmpty()) {
             selectionMode = false
@@ -143,7 +144,7 @@ fun PantryScreen(viewModel: MainViewModel) {
             Spacer(modifier = Modifier.height(10.dp))
             SwissMetricStrip(
                 metrics = listOf(
-                    SwissMetric(value = "${pantryItems.size}", label = "库存食材"),
+                    SwissMetric(value = "${pantryItems.size}", label = "库存批次"),
                     SwissMetric(
                         value = "$expiringSoonCount",
                         label = "临期/过期",
@@ -224,7 +225,7 @@ fun PantryScreen(viewModel: MainViewModel) {
                             selectedIds = if (allSelected) {
                                 emptySet()
                             } else {
-                                pantryItems.map { it.pantryItem.ingredientId }.toSet()
+                                pantryItems.map { it.lot.id }.toSet()
                             }
                         },
                         shape = RoundedCornerShape(4.dp)
@@ -234,7 +235,7 @@ fun PantryScreen(viewModel: MainViewModel) {
                     }
                     Button(
                         onClick = {
-                            viewModel.deletePantryItems(selectedIds)
+                            viewModel.deletePantryLots(selectedIds)
                             selectedIds = emptySet()
                             selectionMode = false
                         },
@@ -351,10 +352,10 @@ fun PantryScreen(viewModel: MainViewModel) {
                 }
             }
         } else {
-            items(pantryItems, key = { it.pantryItem.ingredientId }) { row ->
-                val itemId = row.pantryItem.ingredientId
+            items(pantryItems, key = { it.lot.id }) { row ->
+                val itemId = row.lot.id
                 val isSelected = itemId in selectedIds
-                val daysLeft = row.pantryItem.expireAtEpochDay - today
+                val daysLeft = row.lot.expireAtEpochDay - today
                 val expireText = when {
                     daysLeft < 0 -> "已过期 ${-daysLeft} 天"
                     daysLeft == 0L -> "今日到期"
@@ -403,7 +404,7 @@ fun PantryScreen(viewModel: MainViewModel) {
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "${row.pantryItem.gramsAvailable.roundToInt()}${row.ingredient.unitLabel}",
+                                    text = "${row.lot.gramsAvailable.roundToInt()}${row.ingredient.unitLabel}",
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
                                         fontFeatureSettings = "tnum"
@@ -435,17 +436,13 @@ fun PantryScreen(viewModel: MainViewModel) {
                         if (!selectionMode) {
                             OutlinedButton(
                                 onClick = {
-                                    viewModel.upsertPantryItem(
-                                        row.ingredient.id,
-                                        row.pantryItem.gramsAvailable + 100.0,
-                                        row.ingredient.shelfLifeDays
-                                    )
+                                    viewModel.addPantryLotGrams(row.lot.id, 100.0)
                                 },
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text("+100")
                             }
-                            IconButton(onClick = { viewModel.deletePantryItem(itemId) }) {
+                            IconButton(onClick = { viewModel.deletePantryLot(itemId) }) {
                                 Icon(Icons.Default.Delete, contentDescription = "移除库存")
                             }
                         }
@@ -507,7 +504,7 @@ fun PantryScreen(viewModel: MainViewModel) {
             ingredients = allIngredients,
             onDismiss = { showAddDialog = false },
             onConfirmExisting = { ingredient, grams ->
-                viewModel.upsertPantryItem(ingredient.id, grams, ingredient.shelfLifeDays)
+                viewModel.addPantryLot(ingredient.id, grams, ingredient.shelfLifeDays)
                 showAddDialog = false
             },
             onConfirmCustom = { name, category, unitLabel, grams, shelfLifeDays, storageType ->
@@ -528,7 +525,7 @@ fun PantryScreen(viewModel: MainViewModel) {
         OnlineRecipeSearchDialog(
             initialQuery = onlineSearchPrefill,
             planTabLabel = dailyPlanState.selectedTab.label,
-            pantryIngredients = pantryItems.map { it.ingredient },
+            pantryIngredients = pantryItems.map { it.ingredient }.distinct(),
             onDismiss = { showOnlineSearchDialog = false },
             onSaveRecipe = { name, cuisine, mealType, dishRole, cookMinutes, steps, linkedIds, assignToPlan ->
                 viewModel.saveCustomRecipeFromOnline(
