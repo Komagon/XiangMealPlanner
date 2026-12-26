@@ -13,7 +13,9 @@ data class NutritionFillInput(
     /** 来源名称，例如「中国食物成分表」 */
     val source: String,
     /** 具体出处：书名/版本/页码或链接 */
-    val reference: String
+    val reference: String,
+    /** 来源标记：可留空（留空按默认的「已核实」记录），也可以另选/填写，如「手动录入」 */
+    val sourceTag: String = ""
 )
 
 /** 校验通过后的营养数值（每 100 克），纤维和钠允许仍为未知 */
@@ -61,6 +63,11 @@ object NutritionFillRules {
             errors += "出处不能是 AI 生成、猜测或估计的内容"
         }
 
+        val tag = input.sourceTag.trim()
+        if (tag.isNotEmpty() && forbiddenSourceTokens.any { tag.contains(it) }) {
+            errors += "来源标记不能是未核实、AI 生成、猜测或估计的内容"
+        }
+
         if (errors.isNotEmpty()) return Result.failure(IllegalArgumentException(errors.joinToString("；")))
         return Result.success(NutritionFillValues(calories!!, protein!!, carbs!!, fat!!, fiber, sodium))
     }
@@ -83,8 +90,27 @@ object NutritionFillRules {
         return v
     }
 
+    /** 没有另选标记时按默认的「已核实」记录 */
+    fun normalizeSourceTag(tag: String): String =
+        tag.trim().ifEmpty { IngredientEntity.NUTRITION_TAG_VERIFIED_DEFAULT }
+
+    /** 展示用的标记：只有已核实的食材才展示，另选过就展示所选标记，否则展示默认的「已核实」 */
+    fun displayTag(entity: IngredientEntity): String? =
+        if (entity.nutritionVerificationStatus == IngredientEntity.NUTRITION_STATUS_VERIFIED) {
+            normalizeSourceTag(entity.nutritionSourceTag)
+        } else {
+            null
+        }
+
     /** 把校验通过的数值写回食材：来源与出处一并记录，状态标为已核实，更新时间取当前时间 */
-    fun apply(entity: IngredientEntity, values: NutritionFillValues, source: String, reference: String, nowMillis: Long): IngredientEntity =
+    fun apply(
+        entity: IngredientEntity,
+        values: NutritionFillValues,
+        source: String,
+        reference: String,
+        nowMillis: Long,
+        sourceTag: String = ""
+    ): IngredientEntity =
         entity.copy(
             caloriesPer100g = values.caloriesPer100g,
             proteinPer100g = values.proteinPer100g,
@@ -95,6 +121,7 @@ object NutritionFillRules {
             nutritionSource = source.trim(),
             nutritionReference = reference.trim(),
             nutritionVerificationStatus = IngredientEntity.NUTRITION_STATUS_VERIFIED,
-            nutritionUpdatedAt = nowMillis
+            nutritionUpdatedAt = nowMillis,
+            nutritionSourceTag = normalizeSourceTag(sourceTag)
         )
 }

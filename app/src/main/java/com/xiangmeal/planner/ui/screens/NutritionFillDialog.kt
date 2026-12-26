@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,9 +19,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.domain.NutritionFillInput
+import com.xiangmeal.planner.domain.NutritionFillRules
 
 /**
  * 「补全营养」对话框：按每 100 克手动录入，来源和出处必填。
@@ -40,6 +43,8 @@ fun NutritionFillDialog(
     var sodium by remember(ingredient.id) { mutableStateOf(ingredient.sodiumMgPer100g?.toString().orEmpty()) }
     var source by remember(ingredient.id) { mutableStateOf(if (ingredient.nutritionSource == IngredientEntity.NUTRITION_SOURCE_UNVERIFIED) "" else ingredient.nutritionSource) }
     var reference by remember(ingredient.id) { mutableStateOf(ingredient.nutritionReference.orEmpty()) }
+    // 来源标记：留空 = 默认的「已核实」；也可以点下面的选项或自己填
+    var sourceTag by remember(ingredient.id) { mutableStateOf(ingredient.nutritionSourceTag) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -67,6 +72,28 @@ fun NutritionFillDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text(
+                    text = "来源标记（可留空，留空按「${IngredientEntity.NUTRITION_TAG_VERIFIED_DEFAULT}」记录；当前记录：${NutritionFillRules.displayTag(ingredient) ?: "未核实"}）",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("手动录入", "包装标签", "商家提供").forEach { option ->
+                        FilterChip(
+                            selected = sourceTag.trim() == option,
+                            onClick = { sourceTag = if (sourceTag.trim() == option) "" else option },
+                            shape = RoundedCornerShape(4.dp),
+                            label = { Text(option) }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = sourceTag,
+                    onValueChange = { sourceTag = it },
+                    label = { Text("来源标记（如：手动录入，可留空）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(
                     value = reference,
                     onValueChange = { reference = it },
@@ -80,7 +107,8 @@ fun NutritionFillDialog(
                 onSave(
                     NutritionFillInput(
                         calories = calories, protein = protein, carbs = carbs, fat = fat,
-                        fiber = fiber, sodiumMg = sodium, source = source, reference = reference
+                        fiber = fiber, sodiumMg = sodium, source = source, reference = reference,
+                        sourceTag = sourceTag
                     )
                 )
             }) { Text("保存") }

@@ -143,6 +143,7 @@ class MainViewModel(
     val shoppingItems: StateFlow<List<ShoppingItemWithIngredient>> = container.database.shoppingDao().observeAllWithIngredient()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val dailyPlanState: StateFlow<DailyPlanUiState> = _selectedDayTab.flatMapLatest { tab ->
         val date = LocalDate.now().plusDays(tab.offsetDays)
@@ -1069,9 +1070,11 @@ class MainViewModel(
                 _statusMessage.value = "营养信息未保存：找不到这种食材"
                 return@launch
             }
-            val updated = NutritionFillRules.apply(entity, values, input.source, input.reference, System.currentTimeMillis())
+            val updated = NutritionFillRules.apply(
+                entity, values, input.source, input.reference, System.currentTimeMillis(), input.sourceTag
+            )
             dao.insert(updated)
-            _statusMessage.value = "已补全「${entity.name}」的营养信息（来源：${input.source.trim()}）"
+            _statusMessage.value = "已补全「${entity.name}」的营养信息（来源：${input.source.trim()}，标记：${updated.nutritionSourceTag}）"
         }
     }
 
