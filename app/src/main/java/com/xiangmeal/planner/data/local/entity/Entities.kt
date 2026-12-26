@@ -32,7 +32,12 @@ data class IngredientEntity(
     /** 核实状态：UNVERIFIED（未核实）/ VERIFIED（已核实） */
     val nutritionVerificationStatus: String = NUTRITION_STATUS_UNVERIFIED,
     /** 营养数据最近一次更新时间（epoch 毫秒），未知时为 null */
-    val nutritionUpdatedAt: Long? = null
+    val nutritionUpdatedAt: Long? = null,
+    /**
+     * 来源标记：手动补全营养时用户另选/填写的信息来源标记（如「手动录入」）。
+     * 留空表示没有另选标记，按默认的「已核实」记录与展示。v9 新增，旧数据默认空串。
+     */
+    @ColumnInfo(defaultValue = "''") val nutritionSourceTag: String = ""
 ) {
     val isNutritionUnknown: Boolean
         get() = caloriesPer100g == null
@@ -41,6 +46,8 @@ data class IngredientEntity(
         const val NUTRITION_SOURCE_UNVERIFIED = "未核实"
         const val NUTRITION_STATUS_UNVERIFIED = "UNVERIFIED"
         const val NUTRITION_STATUS_VERIFIED = "VERIFIED"
+        /** 没有另选来源标记时的默认标记 */
+        const val NUTRITION_TAG_VERIFIED_DEFAULT = "已核实"
     }
 }
 

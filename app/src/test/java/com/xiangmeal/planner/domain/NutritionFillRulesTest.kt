@@ -13,8 +13,9 @@ class NutritionFillRulesTest {
     private fun input(
         calories: String = "20", protein: String = "1.2", carbs: String = "3", fat: String = "0.2",
         fiber: String = "", sodium: String = "",
-        source: String = "中国食物成分表（第6版）", reference: String = "第6版 第一册 表1-1 芹菜茎"
-    ) = NutritionFillInput(calories, protein, carbs, fat, fiber, sodium, source, reference)
+        source: String = "中国食物成分表（第6版）", reference: String = "第6版 第一册 表1-1 芹菜茎",
+        sourceTag: String = ""
+    ) = NutritionFillInput(calories, protein, carbs, fat, fiber, sodium, source, reference, sourceTag)
 
     @Test
     fun `a complete input with a real source is accepted and fiber and sodium stay unknown when blank`() {
@@ -63,6 +64,44 @@ class NutritionFillRulesTest {
         val error = NutritionFillRules.validate(input(reference = "")).exceptionOrNull()!!.message!!
         assertTrue(error.contains("具体出处"))
         assertTrue(NutritionFillRules.validate(input(reference = "随便写的")).isFailure)
+    }
+
+    @Test
+    fun `no source tag selected records the default verified tag`() {
+        val unknown = ingredient(21, name = "芹菜", unknownNutrition = true)
+        val values = NutritionFillRules.validate(input()).getOrThrow()
+        val updated = NutritionFillRules.apply(unknown, values, input().source, input().reference, nowMillis = 1L)
+        assertEquals(IngredientEntity.NUTRITION_TAG_VERIFIED_DEFAULT, updated.nutritionSourceTag)
+        assertEquals("已核实", updated.nutritionSourceTag)
+        assertEquals(IngredientEntity.NUTRITION_STATUS_VERIFIED, updated.nutritionVerificationStatus)
+        assertEquals("已核实", NutritionFillRules.displayTag(updated))
+    }
+
+    @Test
+    fun `a chosen source tag is recorded and displayed`() {
+        val unknown = ingredient(21, name = "芹菜", unknownNutrition = true)
+        val tagged = input(sourceTag = "手动录入")
+        val values = NutritionFillRules.validate(tagged).getOrThrow()
+        val updated = NutritionFillRules.apply(unknown, values, tagged.source, tagged.reference, nowMillis = 1L, sourceTag = tagged.sourceTag)
+        assertEquals("手动录入", updated.nutritionSourceTag)
+        assertEquals("手动录入", NutritionFillRules.displayTag(updated))
+        // 另选标记不影响原有的拒绝规则：来源与出处仍然必填且不能是未核实/AI/猜测
+        assertTrue(NutritionFillRules.validate(input(sourceTag = "手动录入", source = "未核实")).isFailure)
+        assertTrue(NutritionFillRules.validate(input(sourceTag = "手动录入", reference = "")).isFailure)
+    }
+
+    @Test
+    fun `an unverified or guessed source tag is rejected`() {
+        assertTrue(NutritionFillRules.validate(input(sourceTag = "未核实")).isFailure)
+        assertTrue(NutritionFillRules.validate(input(sourceTag = "AI生成")).isFailure)
+        assertTrue(NutritionFillRules.validate(input(sourceTag = "我猜的")).isFailure)
+        assertTrue(NutritionFillRules.validate(input(sourceTag = "估计")).isFailure)
+    }
+
+    @Test
+    fun `an unverified ingredient has no tag to display`() {
+        val unknown = ingredient(21, name = "芹菜", unknownNutrition = true)
+        assertNull(NutritionFillRules.displayTag(unknown))
     }
 
     @Test
