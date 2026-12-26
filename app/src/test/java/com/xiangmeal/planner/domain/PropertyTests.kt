@@ -140,6 +140,10 @@ class PropertyTests {
             }
             for ((id, grams) in expected) {
                 val stocked = pantryItems.filter { it.ingredientId == id && it.expireAtEpochDay >= day }.sumOf { it.gramsAvailable }
+                // 抵扣量 = 该食材未过期批次之和（到期当天算可用），与需求多少无关
+                shoppingDao.items.firstOrNull { it.ingredientId == id }?.let { row ->
+                    assertEquals("#$iteration available $id", stocked, row.availableGrams, 1e-6)
+                }
                 if (id !in setOf(1L, 2L) && grams - stocked > 0.5) {
                     assertTrue("#$iteration missing ingredient $id", shoppingDao.items.any { it.ingredientId == id })
                 }

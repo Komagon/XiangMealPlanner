@@ -32,7 +32,12 @@ class ProcurementEngine(
 ) {
     /**
      * 汇总 [startDay, startDay + daysAhead - 1] 的食谱需求 + 按人数与控糖主食系数统一计算的主食（大米/糙米），
-     * 跳过已过期库存，在事务内原子更新采购决策清单。
+     * 同一食材在多道菜、多天的需求合并成一行，单位统一为克；需求量 = 菜谱克数 × 份数（份数随就餐人数变化）。
+     *
+     * 待采购量 = max(需求量 - 可用库存, 0)，再按保质期取整到 50/100 克。可用库存 = 该食材未过期批次之和（到期当天算可用，
+     * 以 [todayEpochDay] 判断），已过期批次不抵扣，只在备注里提示。
+     * 已勾选「已购买」但尚未入库的项目保持原样（标记保留、不计入待买数量），其抵扣规则待确认，本次不改。
+     * 清单在事务内原子更新。
      */
     suspend fun rebuildShoppingList(
         startDay: Long,
@@ -92,8 +97,6 @@ class ProcurementEngine(
         for ((ingredientId, requiredGrams) in requiredByIngredient) {
             val ingredient = ingredientMap[ingredientId] ?: continue
             val pantryStock = pantryMap[ingredientId]
-            // 只有已过期批次时视为「有过期库存」；过期批次不参与抵扣，避免采购清单漏提醒
-            val isExpired = pantryStock != null && pantryStock.gramsAvailable <= 0.0 && pantryStock.expiredGrams > 0.0
             val available = pantryStock?.gramsAvailable ?: 0.0
             val diff = requiredGrams - available
             if (diff <= 0.5) continue
@@ -137,7 +140,7 @@ class ProcurementEngine(
     }
 
     /**
-     * 将已勾选“已购买”的清单项在事务内原子入库到冰箱/库存表，并更新保质期。
+     * 将已勾选“已购买”的清单项在事务内原子入库：每项作为一条新批次（到期日 = 今天 + 保质期），已有批次不变。
      */
     suspend fun movePurchasedToPantry(): Int {
         var movedCount = 0
