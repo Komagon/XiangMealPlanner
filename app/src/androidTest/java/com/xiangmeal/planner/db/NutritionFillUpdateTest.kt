@@ -18,6 +18,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,6 +81,8 @@ class NutritionFillUpdateTest {
         assertEquals(IngredientEntity.NUTRITION_STATUS_VERIFIED, ingredient.nutritionVerificationStatus)
         assertEquals(100.0, ingredient.caloriesPer100g!!, 0.0)
         assertEquals("中国食物成分表", ingredient.nutritionSource)
+        assertEquals("第6版 第88页", ingredient.nutritionReference)
+        assertEquals(1234L, ingredient.nutritionUpdatedAt)
         // 不选标记 → 默认记「已核实」
         assertEquals(IngredientEntity.NUTRITION_TAG_VERIFIED_DEFAULT, ingredient.nutritionSourceTag)
 
@@ -92,8 +95,8 @@ class NutritionFillUpdateTest {
 
         // 补全后的营养立即进入菜谱合计，不再标「含未知数据」
         assertFalse(recipe.hasUnknownNutrition)
-        assertEquals(250.0, recipe.totalCalories, 0.001)
-        assertEquals(25.0, recipe.totalProtein, 0.001)
+        assertEquals(250.0, recipe.verifiedTotalCalories, 0.001)
+        assertEquals(25.0, recipe.verifiedTotalProtein, 0.001)
     }
 
     @Test
@@ -114,5 +117,30 @@ class NutritionFillUpdateTest {
         // 校验失败不写库，食材仍为未核实
         assertEquals(IngredientEntity.NUTRITION_STATUS_UNVERIFIED, db.ingredientDao().getById(31L)!!.nutritionVerificationStatus)
         assertEquals(entity, db.ingredientDao().getById(31L))
+    }
+
+    @Test
+    fun unverifiedNutritionRemainsAvailableAsReferenceButIsExcludedFromVerifiedRecipeTotals() = runBlocking {
+        val dao = db.ingredientDao()
+        val existing = dao.getById(31L)!!
+        dao.update(
+            existing.copy(
+                caloriesPer100g = 100.0,
+                proteinPer100g = 10.0,
+                carbsPer100g = 15.0,
+                fatPer100g = 2.0,
+                nutritionSource = IngredientEntity.NUTRITION_SOURCE_UNVERIFIED,
+                nutritionReference = null,
+                nutritionVerificationStatus = IngredientEntity.NUTRITION_STATUS_UNVERIFIED
+            )
+        )
+
+        val recipe = db.recipeDao().getAllRecipesWithIngredients().single()
+
+        assertTrue(recipe.hasUnverifiedReferenceNutrition)
+        assertTrue(recipe.hasIncompleteNutrition)
+        assertEquals(0.0, recipe.verifiedTotalCalories, 0.0)
+        assertEquals(250.0, recipe.unverifiedReferenceCalories, 0.001)
+        assertEquals(1, recipe.ingredients.size)
     }
 }

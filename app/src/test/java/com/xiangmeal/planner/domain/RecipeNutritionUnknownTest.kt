@@ -4,6 +4,7 @@ import com.xiangmeal.planner.data.local.dao.RecipeIngredientDetail
 import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
+import com.xiangmeal.planner.data.local.entity.IngredientNutritionState
 import com.xiangmeal.planner.data.preferences.ActivityLevel
 import com.xiangmeal.planner.data.preferences.Gender
 import com.xiangmeal.planner.testutil.ingredient
@@ -33,17 +34,59 @@ class RecipeNutritionUnknownTest {
         val unknown = ingredient(id = 2, unknownNutrition = true)
         val r = recipeWith(known, unknown)
         assertTrue(r.hasUnknownNutrition)
-        assertEquals(200.0, r.totalCalories, 1e-9)   // 只是已知部分合计，必须配合「含未知数据」提示展示
-        assertEquals(20.0, r.totalProtein, 1e-9)
-        assertEquals(100.0, r.totalSodiumMg, 1e-9)
+        assertTrue(r.hasIncompleteNutrition)
+        assertEquals(200.0, r.verifiedTotalCalories, 1e-9)
+        assertEquals(20.0, r.verifiedTotalProtein, 1e-9)
+        assertEquals(100.0, r.verifiedTotalSodiumMg, 1e-9)
+        assertEquals(0.0, r.unverifiedReferenceCalories, 1e-9)
     }
 
     @Test
     fun `fully known recipe is not flagged`() {
         val r = recipeWith(ingredient(id = 1, caloriesPer100g = 200.0), ingredient(id = 2, caloriesPer100g = 100.0))
         assertFalse(r.hasUnknownNutrition)
-        assertEquals(300.0, r.totalCalories, 1e-9)
-        assertEquals(200.0, r.totalSodiumMg, 1e-9)
+        assertFalse(r.hasIncompleteNutrition)
+        assertEquals(300.0, r.verifiedTotalCalories, 1e-9)
+        assertEquals(200.0, r.verifiedTotalSodiumMg, 1e-9)
+    }
+
+    @Test
+    fun `unverified numeric values are kept as references but excluded from verified totals`() {
+        val unverified = ingredient(id = 8, caloriesPer100g = 180.0, proteinPer100g = 12.0).copy(
+            nutritionVerificationStatus = "UNVERIFIED",
+            nutritionSource = "未核实",
+            nutritionReference = null
+        )
+        val verified = ingredient(id = 9, caloriesPer100g = 100.0, proteinPer100g = 8.0)
+        val recipe = recipeWith(unverified, verified)
+
+        assertEquals(IngredientNutritionState.UNVERIFIED_REFERENCE, unverified.nutritionState)
+        assertTrue(recipe.hasUnverifiedReferenceNutrition)
+        assertTrue(recipe.hasIncompleteNutrition)
+        assertEquals(100.0, recipe.verifiedTotalCalories, 1e-9)
+        assertEquals(8.0, recipe.verifiedTotalProtein, 1e-9)
+        assertEquals(180.0, recipe.unverifiedReferenceCalories, 1e-9)
+        assertEquals(12.0, recipe.unverifiedReferenceProtein, 1e-9)
+        assertEquals(280.0, recipe.estimatedTotalCalories, 1e-9)
+    }
+
+    @Test
+    fun `a verified flag without complete nutrients and provenance is not trusted`() {
+        val partial = ingredient(id = 10).copy(
+            carbsPer100g = null,
+            nutritionVerificationStatus = "VERIFIED",
+            nutritionSource = "可信来源",
+            nutritionReference = "可追溯出处"
+        )
+        val missingProvenance = ingredient(id = 11).copy(
+            nutritionVerificationStatus = "VERIFIED",
+            nutritionSource = "未核实",
+            nutritionReference = null
+        )
+
+        assertEquals(IngredientNutritionState.UNVERIFIED_REFERENCE, partial.nutritionState)
+        assertEquals(IngredientNutritionState.UNVERIFIED_REFERENCE, missingProvenance.nutritionState)
+        assertEquals(0.0, recipeWith(partial, missingProvenance).verifiedTotalCalories, 1e-9)
     }
 
     @Test
@@ -57,14 +100,14 @@ class RecipeNutritionUnknownTest {
         val adultFactor = NutritionCalculator.estimateMemberPortionFactor(adult)
         val childFactor = NutritionCalculator.estimateMemberPortionFactor(child)
         assertEquals(adultFactor + childFactor, household.servingMultiplier, 1e-9)
-        val perPersonAdult = dish.totalCalories * adultFactor
-        val perPersonChild = dish.totalCalories * childFactor
+        val perPersonAdult = dish.estimatedTotalCalories * adultFactor
+        val perPersonChild = dish.estimatedTotalCalories * childFactor
         // 整桌做出来的量 = 整道菜 × 全员份数；分到每个人手里仍按各自份量系数
-        assertEquals(dish.totalCalories * household.servingMultiplier, perPersonAdult + perPersonChild, 1e-9)
+        assertEquals(dish.estimatedTotalCalories * household.servingMultiplier, perPersonAdult + perPersonChild, 1e-9)
         // 再加一位成人：每人摄入量不变，总用量按新成员的份量系数增加
         val bigger = NutritionCalculator.calculateHouseholdTarget(listOf(adult, child, adult.copy(id = 3, name = "成人2")), com.xiangmeal.planner.data.preferences.UserProfile())
         assertEquals(household.servingMultiplier + adultFactor, bigger.servingMultiplier, 1e-9)
-        assertEquals(dish.totalCalories * bigger.servingMultiplier, perPersonAdult * 2 + perPersonChild, 1e-9)
+        assertEquals(dish.estimatedTotalCalories * bigger.servingMultiplier, perPersonAdult * 2 + perPersonChild, 1e-9)
         // ActivityLevel 枚举参与家庭目标，确保成员活动量不同也只影响各自的份量系数
         assertTrue(NutritionCalculator.calculateTargetForMember(adult.copy(activityLevel = ActivityLevel.HIGH.name)).caloriesKcal > adult.let { NutritionCalculator.calculateTargetForMember(it).caloriesKcal })
     }

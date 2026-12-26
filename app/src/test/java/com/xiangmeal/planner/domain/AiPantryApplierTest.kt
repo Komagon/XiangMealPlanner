@@ -85,10 +85,10 @@ class AiPantryApplierTest {
     }
 
     @Test
-    fun `UPDATE to zero clears every lot of the ingredient`() = runTest {
+    fun `explicit DELETE clears every lot of the ingredient`() = runTest {
         pantryDao.insert(pantry(21, 100.0, 2, today))
         pantryDao.insert(pantry(21, 50.0, 9, today))
-        applier().apply(listOf(normalized("UPDATE", "芹菜", 0.0)))
+        applier().apply(listOf(normalized("DELETE", "芹菜", 0.0)))
         assertTrue(lots(21).isEmpty())
     }
 
@@ -136,9 +136,16 @@ class AiPantryApplierTest {
 
     @Test
     fun `an unrecognised action is skipped instead of writing`() = runTest {
-        val outcome = applier().apply(listOf(AiPantryCommand(action = "MERGE", name = "芹菜", grams = 10.0)))
+        pantryDao.insert(pantry(21, 100.0, 2, today))
+        val before = pantryDao.items.toList()
+        val outcome = applier().apply(
+            listOf(
+                AiPantryCommand(action = "ADD", name = "芹菜", grams = 10.0),
+                AiPantryCommand(action = "MERGE", name = "芹菜", grams = 10.0)
+            )
+        )
         assertEquals(0, outcome.appliedCount)
-        assertTrue(pantryDao.items.isEmpty())
+        assertEquals(before, pantryDao.items)
         assertEquals(1, outcome.skipped.size)
     }
 }

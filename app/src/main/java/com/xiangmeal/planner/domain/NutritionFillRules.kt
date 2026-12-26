@@ -1,6 +1,7 @@
 package com.xiangmeal.planner.domain
 
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
+import com.xiangmeal.planner.data.local.entity.IngredientNutritionState
 
 /**
  * 营养来源标记的固定枚举（阶段 C 收尾）：只允许从下列 4 个权威来源中选，不接受自由填写。
@@ -120,7 +121,7 @@ object NutritionFillRules {
 
     /** 展示用的标记：只有已核实的食材才展示，另选过就展示所选标记，否则展示默认的「已核实」 */
     fun displayTag(entity: IngredientEntity): String? =
-        if (entity.nutritionVerificationStatus == IngredientEntity.NUTRITION_STATUS_VERIFIED) {
+        if (entity.nutritionState == IngredientNutritionState.VERIFIED) {
             normalizeSourceTag(entity.nutritionSourceTag)
         } else {
             null

@@ -66,31 +66,35 @@ object AiDataRules {
     /**
      * 库存指令落地前的整理：
      * 1. 名称优先关联食材库（原名 → 标准化名），关联结果写进 [AiPantryCommand.matchedName]，新食材为 null；
-     * 2. 非 DELETE 指令的单位必须能换算成克，换算后统一为克；不能换算或数量异常的指令拒绝并说明原因；
-     * 3. 同一批里同一食材的多条指令合并：ADD + ADD 数量相加，其它情况后一条覆盖前一条。
+     * 2. action 必须明确为 ADD / UPDATE / DELETE；ADD / UPDATE 必须提供合法数量和重量单位；
+     * 3. DELETE 必须是明确 action，不从缺失数量或 UPDATE 0 推断；
+     * 4. 同一批里同一食材的多条指令合并：ADD + ADD 数量相加，其它情况后一条覆盖前一条。
      */
     fun normalizePantryCommands(raw: List<AiPantryCommand>, existingIngredients: List<IngredientEntity>): PantryNormalization {
-        val accepted = LinkedHashMap<Long, AiPantryCommand>() // key = 关联到的食材 id，新食材用负序号
+        val accepted = LinkedHashMap<String, AiPantryCommand>()
         val rejected = mutableListOf<String>()
-        var newKey = -1L
+        val blockedKeys = mutableSetOf<String>()
         raw.forEach { cmd ->
             val name = cmd.name.trim()
-            // 「改成 0 / 没有了」与 DELETE 等价：AI 给 UPDATE 0 时按删除处理，而不是拒绝
-            val isDelete = cmd.action.equals("DELETE", ignoreCase = true) ||
-                (cmd.action.equals("UPDATE", ignoreCase = true) && cmd.grams == 0.0 && isKnownWeightUnit(cmd.unitLabel))
-            val action = if (isDelete) "DELETE" else cmd.action.uppercase()
+            val action = cmd.action.trim().uppercase()
+            if (action !in setOf("ADD", "UPDATE", "DELETE")) {
+                rejected += "${name.ifEmpty { "未知食材" }}：无法识别的操作「${cmd.action}」"
+                return@forEach
+            }
             if (name.isEmpty()) {
                 rejected += "食材名为空，已跳过"
                 return@forEach
             }
             val matched = findByName(existingIngredients, name) { it.name }
-            val grams = if (isDelete) {
+            val key = matched?.let { "id:${it.id}" } ?: "name:${normalizeName(name)}"
+            if (key in blockedKeys) return@forEach
+            val grams = if (action == "DELETE") {
                 0.0
             } else {
                 val g = toGrams(cmd.grams, cmd.unitLabel)
                 if (g == null) {
                     val reason = if (isKnownWeightUnit(cmd.unitLabel)) {
-                        "数量 ${cmd.grams}${cmd.unitLabel} 不在 0～${MAX_COMMAND_GRAMS.toInt()} 克之间"
+                        "数量 ${cmd.grams}${cmd.unitLabel} 必须大于 0 且不超过 ${MAX_COMMAND_GRAMS.toInt()} 克"
                     } else {
                         "单位「${cmd.unitLabel}」无法换算成克"
                     }
@@ -100,18 +104,22 @@ object AiDataRules {
                 g
             }
             val normalized = cmd.copy(
-                action = action,
                 name = matched?.name ?: name,
                 matchedName = matched?.name,
+                action = action,
                 grams = grams,
                 unitLabel = "克"
             )
-            val key = matched?.id ?: newKey--
             val previous = accepted[key]
-            accepted[key] = if (previous != null &&
-                previous.action.equals("ADD", ignoreCase = true) && normalized.action.equals("ADD", ignoreCase = true)
-            ) {
-                previous.copy(grams = previous.grams + normalized.grams, shelfLifeDays = normalized.shelfLifeDays)
+            accepted[key] = if (previous?.action == "ADD" && normalized.action == "ADD") {
+                val combinedGrams = previous.grams + normalized.grams
+                if (!combinedGrams.isFinite() || combinedGrams > MAX_COMMAND_GRAMS) {
+                    accepted.remove(key)
+                    blockedKeys += key
+                    rejected += "$name：同批增加后的总量超过 ${MAX_COMMAND_GRAMS.toInt()} 克，请拆分后手动录入"
+                    return@forEach
+                }
+                previous.copy(grams = combinedGrams, shelfLifeDays = normalized.shelfLifeDays)
             } else {
                 normalized
             }

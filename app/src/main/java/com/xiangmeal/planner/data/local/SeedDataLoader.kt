@@ -19,6 +19,23 @@ object SeedDataLoader {
      */
     const val SEED_DATA_VERSION = 2
 
+    private fun hasVerifiableNutritionSource(obj: JSONObject): Boolean {
+        if (obj.optString("nutritionVerificationStatus") != IngredientEntity.NUTRITION_STATUS_VERIFIED) return false
+        if (obj.isNull("nutritionSource") || obj.isNull("nutritionReference")) return false
+        val source = obj.optString("nutritionSource").trim()
+        val reference = obj.optString("nutritionReference").trim()
+        if (
+            source.isEmpty() || source.equals("null", ignoreCase = true) ||
+            source == IngredientEntity.NUTRITION_SOURCE_UNVERIFIED ||
+            reference.isEmpty() || reference.equals("null", ignoreCase = true)
+        ) return false
+        if (listOf("AI", "猜", "估").any { source.contains(it, ignoreCase = true) || reference.contains(it, ignoreCase = true) }) return false
+        return listOf("caloriesPer100g", "proteinPer100g", "carbsPer100g", "fatPer100g").all { key ->
+            val value = obj.optDouble(key, Double.NaN)
+            obj.has(key) && !obj.isNull(key) && value.isFinite() && value >= 0.0
+        }
+    }
+
     suspend fun populateIfNeeded(
         context: Context,
         db: AppDatabase,
@@ -51,7 +68,7 @@ object SeedDataLoader {
                             // 只有确实能给出处时才写入并标记 VERIFIED。
                             nutritionSource = obj.optString("nutritionSource", IngredientEntity.NUTRITION_SOURCE_UNVERIFIED),
                             nutritionReference = obj.optString("nutritionReference", "").ifBlank { null },
-                            nutritionVerificationStatus = if (obj.optString("nutritionVerificationStatus", "") == IngredientEntity.NUTRITION_STATUS_VERIFIED) {
+                            nutritionVerificationStatus = if (hasVerifiableNutritionSource(obj)) {
                                 IngredientEntity.NUTRITION_STATUS_VERIFIED
                             } else {
                                 IngredientEntity.NUTRITION_STATUS_UNVERIFIED

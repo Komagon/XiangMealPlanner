@@ -72,6 +72,7 @@ class AiDataRulesTest {
         assertNull(AiDataRules.toGrams(-5.0, "克"))
         assertNull(AiDataRules.toGrams(6000.0, "克"))
         assertNull(AiDataRules.toGrams(Double.NaN, "克"))
+        assertNull(AiDataRules.toGrams(Double.POSITIVE_INFINITY, "克"))
     }
 
     @Test
@@ -87,7 +88,30 @@ class AiDataRulesTest {
     fun `a command with an absurd quantity is rejected with the range in the reason`() {
         val result = AiDataRules.normalizePantryCommands(listOf(cmd("ADD", "芹菜", 9000.0)), existing)
         assertTrue(result.accepted.isEmpty())
-        assertTrue(result.rejected.single().contains("0～5000"))
+        assertTrue(result.rejected.single().contains("不超过 5000"))
+    }
+
+    @Test
+    fun `missing and unsupported actions are rejected instead of becoming ADD`() {
+        listOf("", "MERGE", "ADD_NOW").forEach { action ->
+            val result = AiDataRules.normalizePantryCommands(listOf(cmd(action, "芹菜", 100.0)), existing)
+            assertTrue(result.accepted.isEmpty())
+            assertTrue(result.rejected.single().contains("无法识别的操作"))
+        }
+    }
+
+    @Test
+    fun `missing or unsupported units and invalid quantities are rejected`() {
+        listOf(
+            cmd("ADD", "芹菜", 100.0, ""),
+            cmd("UPDATE", "芹菜", 100.0, "个"),
+            cmd("ADD", "芹菜", Double.NEGATIVE_INFINITY),
+            cmd("ADD", "芹菜", Double.NaN)
+        ).forEach { command ->
+            val result = AiDataRules.normalizePantryCommands(listOf(command), existing)
+            assertTrue(result.accepted.isEmpty())
+            assertEquals(1, result.rejected.size)
+        }
     }
 
     @Test
@@ -106,12 +130,10 @@ class AiDataRulesTest {
     }
 
     @Test
-    fun `UPDATE to zero is turned into DELETE instead of being rejected`() {
+    fun `UPDATE to zero is rejected and never inferred as DELETE`() {
         val result = AiDataRules.normalizePantryCommands(listOf(cmd("UPDATE", "芹菜", 0.0)), existing)
-        val c = result.accepted.single()
-        assertEquals("DELETE", c.action)
-        assertEquals(0.0, c.grams, 1e-9)
-        assertTrue(result.rejected.isEmpty())
+        assertTrue(result.accepted.isEmpty())
+        assertTrue(result.rejected.single().contains("必须大于 0"))
     }
 
     // ---------- 同批合并 ----------
@@ -141,6 +163,36 @@ class AiDataRulesTest {
             listOf(cmd("ADD", "芹菜", 100.0), cmd("ADD", "燕麦片", 40.0)), existing
         )
         assertEquals(2, result.accepted.size)
+    }
+
+    @Test
+    fun `new ingredient names normalize and mixed explicit actions remain distinct`() {
+        val result = AiDataRules.normalizePantryCommands(
+            listOf(
+                cmd("ADD", "秋葵", 100.0),
+                cmd("ADD", "秋 葵", 50.0),
+                cmd("UPDATE", "芹菜", 80.0),
+                cmd("DELETE", "燕麦片", 0.0)
+            ),
+            existing
+        )
+
+        assertTrue(result.rejected.isEmpty())
+        assertEquals(3, result.accepted.size)
+        assertEquals(150.0, result.accepted[0].grams, 1e-9)
+        assertEquals("UPDATE", result.accepted[1].action)
+        assertEquals("DELETE", result.accepted[2].action)
+    }
+
+    @Test
+    fun `combined ADD quantity above the limit rejects the whole ingredient key`() {
+        val result = AiDataRules.normalizePantryCommands(
+            listOf(cmd("ADD", "芹菜", 3000.0), cmd("ADD", "芹菜", 2500.0)),
+            existing
+        )
+
+        assertTrue(result.accepted.isEmpty())
+        assertTrue(result.rejected.single().contains("总量超过"))
     }
 
     // ---------- 草稿闸门（A-05） ----------

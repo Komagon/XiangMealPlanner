@@ -59,11 +59,19 @@ object ShareHelper {
         appendMainMealSection(sb, "晚餐", dinner, StapleRiceSpec.DINNER_WHITE_PER_PERSON, StapleRiceSpec.DINNER_BROWN_PER_PERSON)
 
         sb.appendLine(
-            "全员营养预计：${state.totalCalories.roundToInt()} kcal" + (if (state.hasUnknownNutrition) "（含未知数据，仅为已知部分）" else "") +
+            "全员已核实营养小计：${state.totalCalories.roundToInt()} kcal" +
+                (if (state.hasIncompleteNutrition) "（未核实参考值与未知数据未计入，不是完整总量）" else "") +
                 " | 蛋白 ${state.totalProtein.roundToInt()}g" +
                 " | 碳水 ${state.totalCarbs.roundToInt()}g" +
                 " | 脂肪 ${state.totalFat.roundToInt()}g"
         )
+        if (state.hasUnverifiedReferenceNutrition) {
+            sb.appendLine(
+                "未核实参考值（不计入小计）：${state.unverifiedReferenceCalories.roundToInt()} kcal、" +
+                    "蛋白 ${state.unverifiedReferenceProtein.roundToInt()}g、碳水 ${state.unverifiedReferenceCarbs.roundToInt()}g、" +
+                    "脂肪 ${state.unverifiedReferenceFat.roundToInt()}g"
+            )
+        }
         sb.append("大家看看有没有想换的菜？确认后我就按这个准备食材啦～")
         return sb.toString()
     }

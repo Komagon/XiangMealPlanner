@@ -296,7 +296,7 @@ fun MealPlanScreen(
             SwissPanel {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "全员营养达成度（${household.activeMemberCount}人合计）",
+                        text = "全员已核实营养（${household.activeMemberCount}人合计）",
                         style = MaterialTheme.typography.titleSmall
                     )
                     NutrientBar("热量", state.totalCalories, household.totalTarget.caloriesKcal, "kcal")
@@ -309,14 +309,28 @@ fun MealPlanScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (state.hasUnknownNutrition) {
+                    if (state.hasIncompleteNutrition) {
                         Text(
-                            text = "含未知数据：菜单中有食材营养未知，以上合计仅为已知部分，实际值更高",
+                            text = "以下达成度只计入已核实数据；参考值和未知数据未计入，不能视为完整营养总量。",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error
                         )
+                        if (state.hasUnverifiedReferenceNutrition) {
+                            Text(
+                                text = "未核实参考值（不计入）：热量 ${state.unverifiedReferenceCalories.roundToInt()} kcal · 蛋白 ${state.unverifiedReferenceProtein.roundToInt()}g · 碳水 ${state.unverifiedReferenceCarbs.roundToInt()}g · 脂肪 ${state.unverifiedReferenceFat.roundToInt()}g",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (state.hasUnknownNutrition) {
+                            Text(
+                                text = "完全未知营养的食材：" + state.unknownNutritionIngredients.joinToString("、") { it.name },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                         NutritionFillEntry(
-                            unknownIngredients = state.unknownNutritionIngredients,
+                            reviewIngredients = state.nutritionReviewIngredients,
                             onFill = { fillTarget = it }
                         )
                     }
@@ -703,11 +717,24 @@ private fun MealRecipeCard(
             }
 
             Text(
-                text = "${(recipe.totalCalories * servings).roundToInt()} kcal  |  蛋白 ${(recipe.totalProtein * servings).roundToInt()}g  |  碳水 ${(recipe.totalCarbs * servings).roundToInt()}g  |  脂肪 ${(recipe.totalFat * servings).roundToInt()}g" +
-                    if (recipe.hasUnknownNutrition) "  |  含未知数据（仅已知食材合计）" else "",
+                text = "已核实部分：${(recipe.verifiedTotalCalories * servings).roundToInt()} kcal · 蛋白 ${(recipe.verifiedTotalProtein * servings).roundToInt()}g · 碳水 ${(recipe.verifiedTotalCarbs * servings).roundToInt()}g · 脂肪 ${(recipe.verifiedTotalFat * servings).roundToInt()}g",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (recipe.hasUnverifiedReferenceNutrition) {
+                Text(
+                    text = "未核实参考值（不计入已核实合计）：${(recipe.unverifiedReferenceCalories * servings).roundToInt()} kcal · 蛋白 ${(recipe.unverifiedReferenceProtein * servings).roundToInt()}g · 碳水 ${(recipe.unverifiedReferenceCarbs * servings).roundToInt()}g · 脂肪 ${(recipe.unverifiedReferenceFat * servings).roundToInt()}g",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            if (recipe.hasUnknownNutrition) {
+                Text(
+                    text = "配方中有完全未知营养的食材；以上数值不完整。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
 
             HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
 
@@ -875,8 +902,8 @@ private fun RecipePickerDialog(
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = "$spice · ${item.totalCalories.roundToInt()} kcal · 蛋白 ${item.totalProtein.roundToInt()}g · ${item.recipe.flavorTag}" +
-                                        if (item.hasUnknownNutrition) " · 含未知数据" else "",
+                                    text = "$spice · 已核实 ${item.verifiedTotalCalories.roundToInt()} kcal · 蛋白 ${item.verifiedTotalProtein.roundToInt()}g · ${item.recipe.flavorTag}" +
+                                        if (item.hasIncompleteNutrition) " · 营养不完整" else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

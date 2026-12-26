@@ -301,7 +301,7 @@ fun AiSettingsCard(
                         }
 
                         Text(
-                            text = "隐私说明：API Key 经 Android Keystore 加密保存在设备本地 DataStore，调用时直接发往你填写的接口地址。",
+                            text = "隐私说明：API Key 经 Android Keystore 加密保存在设备本地 DataStore。AI 为可选功能；主动调用时，相关家庭概况、忌口/口味偏好、库存与本次输入会按功能发送到你填写的接口地址，第三方服务按其隐私政策处理。",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
