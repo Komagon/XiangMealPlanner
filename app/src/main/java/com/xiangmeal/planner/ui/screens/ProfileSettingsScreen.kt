@@ -63,6 +63,7 @@ import com.xiangmeal.planner.data.preferences.ActivityLevel
 import com.xiangmeal.planner.data.preferences.FitnessGoal
 import com.xiangmeal.planner.data.preferences.Gender
 import com.xiangmeal.planner.domain.NutritionCalculator
+import com.xiangmeal.planner.domain.ThemeMode
 import com.xiangmeal.planner.data.local.entity.PregnancyStage
 import com.xiangmeal.planner.domain.SPECIAL_NEED_OPTIONS
 import com.xiangmeal.planner.ui.theme.SwissMetric
@@ -458,6 +459,37 @@ fun ProfileSettingsScreen(viewModel: MainViewModel) {
         }
 
         // 提前一天提醒设置
+        // 外观：默认跟随系统，也可手动指定浅色 / 深色（阶段 C 收尾）
+        item {
+            SwissSectionHeader(
+                title = "外观",
+                trailing = savedProfile.themeMode.label
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            SwissPanel {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "默认跟随系统深浅色；也可以固定为浅色或深色，选择后立即生效并记住。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ThemeMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = savedProfile.themeMode == mode,
+                                onClick = { viewModel.setThemeMode(mode) },
+                                shape = RoundedCornerShape(4.dp),
+                                label = { Text(mode.label, maxLines = 1) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             val parsedHour = reminderHourText.toIntOrNull()
             val parsedMinute = reminderMinuteText.toIntOrNull()

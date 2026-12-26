@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.xiangmeal.planner.ai.AiProviderPreset
+import com.xiangmeal.planner.domain.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -57,7 +58,9 @@ data class UserProfile(
     val aiBaseUrl: String = AiProviderPreset.OPENAI_COMPATIBLE.defaultBaseUrl,
     val aiApiKey: String = "",
     val aiModel: String = AiProviderPreset.OPENAI_COMPATIBLE.defaultModel,
-    val apiKeyEncryptFailed: Boolean = false
+    val apiKeyEncryptFailed: Boolean = false,
+    /** 外观模式：默认跟随系统，可手动指定浅色/深色 */
+    val themeMode: ThemeMode = ThemeMode.SYSTEM
 ) {
     val isAiConfigured: Boolean
         get() = aiEnabled &&
@@ -92,6 +95,7 @@ class UserPreferencesRepository(private val context: Context) {
         val AI_API_KEY = stringPreferencesKey("ai_api_key")
         val AI_MODEL = stringPreferencesKey("ai_model")
         val API_KEY_ENCRYPT_FAILED = booleanPreferencesKey("api_key_encrypt_failed")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
         val SEED_VERSION = intPreferencesKey("seed_version")
     }
 
@@ -122,7 +126,8 @@ class UserPreferencesRepository(private val context: Context) {
             aiBaseUrl = prefs[Keys.AI_BASE_URL] ?: provider.defaultBaseUrl,
             aiApiKey = ApiKeyCrypto.decrypt(prefs[Keys.AI_API_KEY] ?: ""),
             aiModel = prefs[Keys.AI_MODEL] ?: provider.defaultModel,
-            apiKeyEncryptFailed = prefs[Keys.API_KEY_ENCRYPT_FAILED] ?: false
+            apiKeyEncryptFailed = prefs[Keys.API_KEY_ENCRYPT_FAILED] ?: false,
+            themeMode = ThemeMode.fromStored(prefs[Keys.THEME_MODE])
         )
     }
 
@@ -158,6 +163,7 @@ class UserPreferencesRepository(private val context: Context) {
                 prefs[Keys.API_KEY_ENCRYPT_FAILED] = true
             }
             prefs[Keys.AI_MODEL] = profile.aiModel
+            prefs[Keys.THEME_MODE] = profile.themeMode.name
         }
     }
 
