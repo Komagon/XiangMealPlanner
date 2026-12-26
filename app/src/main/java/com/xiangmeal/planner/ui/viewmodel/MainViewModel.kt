@@ -37,6 +37,7 @@ import com.xiangmeal.planner.domain.NutritionCalculator
 import com.xiangmeal.planner.domain.NutritionFillInput
 import com.xiangmeal.planner.domain.NutritionFillRules
 import com.xiangmeal.planner.domain.SolarTermHelper
+import com.xiangmeal.planner.domain.TomorrowRestockHint
 import com.xiangmeal.planner.domain.SolarTermInfo
 import com.xiangmeal.planner.reminder.NotificationHelper
 import com.xiangmeal.planner.reminder.ReminderScheduler
@@ -143,6 +144,9 @@ class MainViewModel(
     val shoppingItems: StateFlow<List<ShoppingItemWithIngredient>> = container.database.shoppingDao().observeAllWithIngredient()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // 「明天需补买」提示行：随采购清单重算一起刷新，只读提示，不影响已购标记与入库
+    private val _tomorrowRestockHints = MutableStateFlow<List<TomorrowRestockHint>>(emptyList())
+    val tomorrowRestockHints: StateFlow<List<TomorrowRestockHint>> = _tomorrowRestockHints
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val dailyPlanState: StateFlow<DailyPlanUiState> = _selectedDayTab.flatMapLatest { tab ->
@@ -382,11 +386,19 @@ class MainViewModel(
     fun rebuildShoppingList() {
         viewModelScope.launch {
             val tomorrow = LocalDate.now().plusDays(1).toEpochDay()
+            val ratio = computeStapleRiceRatio()
             container.procurementEngine.rebuildShoppingList(
                 startDay = tomorrow,
                 daysAhead = _shoppingDaysAhead.value,
-                stapleRiceRatio = computeStapleRiceRatio()
+                stapleRiceRatio = ratio
             )
+            _tomorrowRestockHints.value = runCatching {
+                container.procurementEngine.computeTomorrowRestockHints(
+                    startDay = tomorrow,
+                    daysAhead = _shoppingDaysAhead.value,
+                    stapleRiceRatio = ratio
+                )
+            }.getOrElse { emptyList() }
         }
     }
 

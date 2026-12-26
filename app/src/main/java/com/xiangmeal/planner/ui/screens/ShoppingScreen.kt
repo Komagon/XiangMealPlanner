@@ -66,6 +66,9 @@ fun ShoppingScreen(viewModel: MainViewModel) {
     val daysAhead by viewModel.shoppingDaysAhead.collectAsState()
     val aiLoading by viewModel.aiLoading.collectAsState()
     val aiInsight by viewModel.aiShoppingInsight.collectAsState()
+    val restockHints by viewModel.tomorrowRestockHints.collectAsState()
+    val allIngredients by viewModel.allIngredients.collectAsState()
+    val ingredientMap = remember(allIngredients) { allIngredients.associateBy { it.id } }
 
     val grouped = remember(items) { items.groupBy { it.ingredient.category } }
     val pendingCount = remember(items) { items.count { !it.shoppingItem.isPurchased } }
@@ -262,6 +265,43 @@ fun ShoppingScreen(viewModel: MainViewModel) {
                                     Text("· $sub", style = MaterialTheme.typography.bodySmall)
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 提示行：今天到期、今天仍算可用，但不够覆盖明天及以后菜单需求的食材
+        if (restockHints.isNotEmpty()) {
+            item {
+                SwissPanel(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    borderColor = MaterialTheme.colorScheme.error
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "明天需补买",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Text(
+                            text = "以下食材今天到期、今天仍可使用，但不够覆盖明天及以后的菜单需求：",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        restockHints.forEach { hint ->
+                            val ingredient = ingredientMap[hint.ingredientId]
+                            val name = ingredient?.name ?: "食材 ${hint.ingredientId}"
+                            val unit = ingredient?.unitLabel ?: "克"
+                            Text(
+                                text = "· $name 建议补买 ${hint.suggestedBuyGrams.toInt()}$unit" +
+                                    "（明天起需 ${hint.requiredFromTomorrowGrams.toInt()}$unit，明天起可用 ${hint.availableFromTomorrowGrams.toInt()}$unit）",
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
                 }
