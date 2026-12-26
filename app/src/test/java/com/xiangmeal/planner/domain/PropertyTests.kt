@@ -7,7 +7,7 @@ import com.xiangmeal.planner.testutil.FIXTURE_TODAY
 import com.xiangmeal.planner.testutil.FakeFamilyMemberDao
 import com.xiangmeal.planner.testutil.FakeIngredientDao
 import com.xiangmeal.planner.testutil.FakeMealPlanDao
-import com.xiangmeal.planner.testutil.FakePantryDao
+import com.xiangmeal.planner.testutil.FakePantryLotDao
 import com.xiangmeal.planner.testutil.FakeRecipeDao
 import com.xiangmeal.planner.testutil.FakeShoppingDao
 import com.xiangmeal.planner.testutil.member
@@ -57,7 +57,7 @@ class PropertyTests {
             val members = FakeFamilyMemberDao(listOf(member(maxSpice = maxSpice, limitCured = rng.nextBoolean())))
             val profile = profile(avoid = avoid.joinToString(","), maxSpice = maxSpice, lunch = lunch, dinner = dinner)
             val planDao = FakeMealPlanDao()
-            val generator = MealPlanGenerator(FakeRecipeDao(FIXTURE_RECIPES), planDao, members, FakePantryDao(), random = rng)
+            val generator = MealPlanGenerator(FakeRecipeDao(FIXTURE_RECIPES), planDao, members, FakePantryLotDao(), random = rng)
 
             assertTrue("#$iteration generate", generator.generateForDate(day, profile))
 
@@ -96,15 +96,16 @@ class PropertyTests {
         repeat(400) { iteration ->
             val planDao = FakeMealPlanDao()
             val shoppingDao = FakeShoppingDao()
-            val pantryDao = FakePantryDao()
+            val pantryDao = FakePantryLotDao()
             val daysAhead = rng.nextInt(1, 5)
             for (offset in 0 until daysAhead + 1) { // 多排一天，确认窗口外的菜不计入
                 for (recipe in FIXTURE_RECIPES.shuffled(rng).take(rng.nextInt(1, 5))) {
                     planDao.items += planItem(day + offset, "LUNCH_${rng.nextInt(5)}", recipe.recipe.id, servings = rng.nextDouble(0.8, 2.2))
                 }
             }
-            val pantryItems = FIXTURE_INGREDIENTS.filter { rng.nextInt(3) == 0 }.map {
-                pantry(it.id, grams = rng.nextDouble(0.0, 250.0), expireInDays = rng.nextInt(-1, 20), today = day)
+            // 每种食材 0~3 条批次，到期日各不相同（含已过期批次），验证多批次按食材汇总后抵扣
+            val pantryItems = FIXTURE_INGREDIENTS.filter { rng.nextInt(3) == 0 }.flatMap { ing ->
+                List(rng.nextInt(1, 4)) { pantry(ing.id, grams = rng.nextDouble(0.0, 250.0), expireInDays = rng.nextInt(-1, 20), today = day) }
             }
             pantryDao.items += pantryItems
 

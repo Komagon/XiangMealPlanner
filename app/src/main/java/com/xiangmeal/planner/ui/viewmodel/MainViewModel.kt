@@ -9,12 +9,14 @@ import com.xiangmeal.planner.ai.AiPantryCommand
 import com.xiangmeal.planner.ai.AiProviderPreset
 import com.xiangmeal.planner.ai.AiRecipeSuggestion
 import com.xiangmeal.planner.ai.AiShoppingInsight
-import com.xiangmeal.planner.data.local.dao.PantryItemWithIngredient
+import com.xiangmeal.planner.data.local.dao.PantryLotWithIngredient
 import com.xiangmeal.planner.data.local.dao.RecipeWithIngredients
 import com.xiangmeal.planner.data.local.dao.ShoppingItemWithIngredient
 import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
-import com.xiangmeal.planner.data.local.entity.PantryItemEntity
+import com.xiangmeal.planner.data.local.entity.PantryLotEntity
+import com.xiangmeal.planner.domain.PantryLotRules
+import com.xiangmeal.planner.domain.PantryStock
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
 import com.xiangmeal.planner.data.preferences.MealComboPreset
@@ -126,7 +128,7 @@ class MainViewModel(
     val allIngredients: StateFlow<List<IngredientEntity>> = container.database.ingredientDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val pantryItems: StateFlow<List<PantryItemWithIngredient>> = container.database.pantryDao().observeAllWithIngredient()
+    val pantryItems: StateFlow<List<PantryLotWithIngredient>> = container.database.pantryDao().observeAllWithIngredient()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val shoppingItems: StateFlow<List<ShoppingItemWithIngredient>> = container.database.shoppingDao().observeAllWithIngredient()
@@ -389,39 +391,53 @@ class MainViewModel(
         }
     }
 
-    fun upsertPantryItem(ingredientId: Long, grams: Double, shelfLifeDays: Int) {
+    /** 录入库存：每次录入都是一条新批次（到期日 = 今天 + 保质期），同一种食材已有的批次不被覆盖 */
+    fun addPantryLot(ingredientId: Long, grams: Double, shelfLifeDays: Int) {
+        if (grams <= 0.0) return
         viewModelScope.launch {
             val today = LocalDate.now().toEpochDay()
-            if (grams <= 0.0) {
-                container.database.pantryDao().delete(ingredientId)
-            } else {
-                container.database.pantryDao().upsert(
-                    PantryItemEntity(
-                        ingredientId = ingredientId,
-                        gramsAvailable = grams,
-                        updatedAtEpochDay = today,
-                        expireAtEpochDay = today + shelfLifeDays
-                    )
+            container.database.pantryDao().insert(
+                PantryLotEntity(
+                    ingredientId = ingredientId,
+                    gramsAvailable = grams,
+                    updatedAtEpochDay = today,
+                    expireAtEpochDay = today + shelfLifeDays
                 )
+            )
+            rebuildShoppingList()
+        }
+    }
+
+    /** 调整某一批次的数量（正数为补货、负数为消耗）；到期日保持不变，减到 0 及以下时删除该批次 */
+    fun addPantryLotGrams(lotId: Long, deltaGrams: Double) {
+        if (deltaGrams == 0.0) return
+        viewModelScope.launch {
+            val pantryDao = container.database.pantryDao()
+            val lot = pantryDao.getAll().firstOrNull { it.id == lotId } ?: return@launch
+            val newGrams = lot.gramsAvailable + deltaGrams
+            if (newGrams <= 0.0) {
+                pantryDao.delete(lotId)
+            } else {
+                pantryDao.updateGrams(lotId, newGrams, LocalDate.now().toEpochDay())
             }
             rebuildShoppingList()
         }
     }
 
-    fun deletePantryItem(ingredientId: Long) {
+    fun deletePantryLot(lotId: Long) {
         viewModelScope.launch {
-            container.database.pantryDao().delete(ingredientId)
+            container.database.pantryDao().delete(lotId)
             rebuildShoppingList()
-            _statusMessage.value = "已移除该项库存并重算采购清单"
+            _statusMessage.value = "已移除该批次库存并重算采购清单"
         }
     }
 
-    fun deletePantryItems(ingredientIds: Set<Long>) {
-        if (ingredientIds.isEmpty()) return
+    fun deletePantryLots(lotIds: Set<Long>) {
+        if (lotIds.isEmpty()) return
         viewModelScope.launch {
-            container.database.pantryDao().deleteByIds(ingredientIds.toList())
+            container.database.pantryDao().deleteByIds(lotIds.toList())
             rebuildShoppingList()
-            _statusMessage.value = "已批量移除 ${ingredientIds.size} 项库存并重算采购清单"
+            _statusMessage.value = "已批量移除 ${lotIds.size} 个批次并重算采购清单"
         }
     }
 
@@ -485,8 +501,8 @@ class MainViewModel(
                 )
                 nextId
             }
-            container.database.pantryDao().upsert(
-                PantryItemEntity(
+            container.database.pantryDao().insert(
+                PantryLotEntity(
                     ingredientId = targetId,
                     gramsAvailable = grams,
                     updatedAtEpochDay = today,
@@ -511,7 +527,7 @@ class MainViewModel(
             }
             val tab = _selectedDayTab.value
             val epochDay = LocalDate.now().plusDays(tab.offsetDays).toEpochDay()
-            val pantryIds = currentPantry.map { it.ingredientId }.toSet()
+            val pantryIds = currentPantry.map { it.ingredientId }.toSet() // 多批次按食材去重 // 多批次按食材去重
             val result = container.mealPlanGenerator.adjustPlanForPantry(
                 dateEpochDay = epochDay,
                 fallbackProfile = userProfile.first(),
@@ -937,7 +953,7 @@ class MainViewModel(
             val householdSummary = "${household.activeMemberCount}人就餐，辣度上限：$spiceLabel" +
                 if (household.specialNeedSummary.isNotEmpty()) "，特殊需求：${household.specialNeedSummary.joinToString("、")}" else ""
             val pantrySummary = pantryItems.value.joinToString("、") {
-                "${it.ingredient.name}${it.pantryItem.gramsAvailable.toInt()}${it.ingredient.unitLabel}"
+                "${it.ingredient.name}${it.lot.gramsAvailable.toInt()}${it.ingredient.unitLabel}"
             }
             val result = container.aiApiClient.recommendRecipes(
                 profile = profile,
@@ -991,7 +1007,7 @@ class MainViewModel(
             }
             _aiLoading.value = true
             val pantrySummary = pantryItems.value.joinToString("、") {
-                "${it.ingredient.name}${it.pantryItem.gramsAvailable.toInt()}${it.ingredient.unitLabel}"
+                "${it.ingredient.name}${it.lot.gramsAvailable.toInt()}${it.ingredient.unitLabel}"
             }
             val result = container.aiApiClient.parsePantryCommands(profile, cleaned, pantrySummary)
             _aiLoading.value = false
@@ -1014,7 +1030,8 @@ class MainViewModel(
 
             container.database.withTransaction {
                 val allIngs = ingredientDao.getAll().toMutableList()
-                val currentPantryMap = pantryDao.getAll().associateBy { it.ingredientId }.toMutableMap()
+                // 批次按食材汇总出可用总量（未过期批次），指令规则与单行模型时保持一致
+                val currentPantryMap = PantryLotRules.aggregate(pantryDao.getAll(), today).toMutableMap()
                 var nextIngId = maxOf((ingredientDao.getMaxId() ?: 0L) + 1L, 1000L)
 
                 commands.forEach { cmd ->
@@ -1022,7 +1039,7 @@ class MainViewModel(
                     when (cmd.action.uppercase()) {
                         "DELETE" -> {
                             if (existing != null) {
-                                pantryDao.delete(existing.id)
+                                pantryDao.deleteByIngredient(existing.id)
                                 currentPantryMap.remove(existing.id)
                                 appliedCount++
                             }
@@ -1051,24 +1068,31 @@ class MainViewModel(
                                 created.id
                             }
                             val currentGrams = currentPantryMap[targetId]?.gramsAvailable ?: 0.0
+                            val commandGrams = cmd.grams.coerceAtLeast(0.0)
                             val newGrams = if (cmd.action.equals("ADD", ignoreCase = true)) {
-                                currentGrams + cmd.grams.coerceAtLeast(0.0)
+                                currentGrams + commandGrams
                             } else {
-                                cmd.grams.coerceAtLeast(0.0)
+                                commandGrams
                             }
-                            if (newGrams <= 0.0) {
-                                pantryDao.delete(targetId)
-                                currentPantryMap.remove(targetId)
+                            val newLot = PantryLotEntity(
+                                ingredientId = targetId,
+                                gramsAvailable = commandGrams,
+                                updatedAtEpochDay = today,
+                                expireAtEpochDay = today + cmd.shelfLifeDays.coerceIn(1, 365)
+                            )
+                            if (cmd.action.equals("ADD", ignoreCase = true)) {
+                                // 增加：指令量追加为一条新批次，已有批次的数量和到期日不动（总量 = 原可用量 + 指令量）
+                                if (commandGrams > 0.0) pantryDao.insert(newLot)
+                            } else if (newGrams <= 0.0) {
+                                // 修改为 0：清空该食材的库存
+                                pantryDao.deleteByIngredient(targetId)
                             } else {
-                                val updatedItem = PantryItemEntity(
-                                    ingredientId = targetId,
-                                    gramsAvailable = newGrams,
-                                    updatedAtEpochDay = today,
-                                    expireAtEpochDay = today + cmd.shelfLifeDays.coerceIn(1, 365)
-                                )
-                                pantryDao.upsert(updatedItem)
-                                currentPantryMap[targetId] = updatedItem
+                                // 修改：把该食材的库存总量设为指令量（沿用单行模型时的规则：到期日 = 今天 + 保质期）
+                                pantryDao.deleteByIngredient(targetId)
+                                pantryDao.insert(newLot.copy(gramsAvailable = newGrams))
                             }
+                            currentPantryMap[targetId] = PantryLotRules.aggregate(pantryDao.getByIngredient(targetId), today)[targetId]
+                                ?: PantryStock(ingredientId = targetId, gramsAvailable = 0.0, expiredGrams = 0.0, expireAtEpochDay = Long.MAX_VALUE, updatedAtEpochDay = today)
                             appliedCount++
                         }
                     }
@@ -1096,7 +1120,7 @@ class MainViewModel(
                 "${it.ingredient.name} ${it.shoppingItem.toBuyGrams.toInt()}${it.ingredient.unitLabel}"
             }
             val pantrySummary = pantryItems.value.joinToString("、") {
-                "${it.ingredient.name}${it.pantryItem.gramsAvailable.toInt()}${it.ingredient.unitLabel}"
+                "${it.ingredient.name}${it.lot.gramsAvailable.toInt()}${it.ingredient.unitLabel}"
             }
             val result = container.aiApiClient.optimizeShoppingList(
                 profile = profile,

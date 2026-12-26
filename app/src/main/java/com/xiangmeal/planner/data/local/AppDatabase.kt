@@ -9,14 +9,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.xiangmeal.planner.data.local.dao.FamilyMemberDao
 import com.xiangmeal.planner.data.local.dao.IngredientDao
 import com.xiangmeal.planner.data.local.dao.MealPlanDao
-import com.xiangmeal.planner.data.local.dao.PantryDao
+import com.xiangmeal.planner.data.local.dao.PantryLotDao
 import com.xiangmeal.planner.data.local.dao.RecipeDao
 import com.xiangmeal.planner.data.local.dao.ShoppingDao
 import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.data.local.entity.MealPlanEntity
 import com.xiangmeal.planner.data.local.entity.MealPlanItemEntity
-import com.xiangmeal.planner.data.local.entity.PantryItemEntity
+import com.xiangmeal.planner.data.local.entity.PantryLotEntity
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
@@ -28,18 +28,18 @@ import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
         RecipeIngredientCrossRef::class,
         MealPlanEntity::class,
         MealPlanItemEntity::class,
-        PantryItemEntity::class,
+        PantryLotEntity::class,
         ShoppingItemEntity::class,
         FamilyMemberEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun ingredientDao(): IngredientDao
     abstract fun recipeDao(): RecipeDao
     abstract fun mealPlanDao(): MealPlanDao
-    abstract fun pantryDao(): PantryDao
+    abstract fun pantryDao(): PantryLotDao
     abstract fun shoppingDao(): ShoppingDao
     abstract fun familyMemberDao(): FamilyMemberDao
 
@@ -124,9 +124,35 @@ abstract class AppDatabase : RoomDatabase() {
          * 数据库迁移注册表。每次升级只追加，不改写已发布版本的迁移；
          * 迁移必须在事务内完成且不得清空、重建用户数据（自建食材、菜谱、库存、采购记录）。
          */
+        /**
+         * v7 -> v8：库存从「一种食材一行」改为批次表 pantry_lots。
+         * 旧行逐条迁为一条批次，数量、更新日、到期日原样保留（总量不变），然后删除旧表。
+         */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pantry_lots` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`ingredientId` INTEGER NOT NULL, " +
+                        "`gramsAvailable` REAL NOT NULL, " +
+                        "`updatedAtEpochDay` INTEGER NOT NULL, " +
+                        "`expireAtEpochDay` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`ingredientId`) REFERENCES `ingredients`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_pantry_lots_ingredientId` ON `pantry_lots` (`ingredientId`)")
+                db.execSQL(
+                    "INSERT INTO `pantry_lots` (`ingredientId`, `gramsAvailable`, `updatedAtEpochDay`, `expireAtEpochDay`) " +
+                        "SELECT `ingredientId`, `gramsAvailable`, `updatedAtEpochDay`, `expireAtEpochDay` FROM `pantry_items`"
+                )
+                db.execSQL("DROP TABLE IF EXISTS `pantry_items`")
+            }
+        }
+
         // 注意：必须声明在 MIGRATION_6_7 之后，否则伴生对象初始化顺序会报「must be initialized」
         private val ALL_MIGRATIONS: Array<Migration> = arrayOf(
-            MIGRATION_6_7
+            MIGRATION_6_7,
+            MIGRATION_7_8
         )
 
         fun getInstance(context: Context): AppDatabase {

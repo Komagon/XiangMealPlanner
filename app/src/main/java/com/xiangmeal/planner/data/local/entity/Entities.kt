@@ -118,8 +118,12 @@ data class MealPlanItemEntity(
     val servings: Double = 1.0
 )
 
+/**
+ * 库存批次（v8 起）：同一种食材可以有多条批次，各自记录数量、入库/更新日与到期日，互不覆盖。
+ * 数量统一用克保存（界面按食材的 unitLabel 展示），消耗与抵扣按先到期先使用。
+ */
 @Entity(
-    tableName = "pantry_items",
+    tableName = "pantry_lots",
     foreignKeys = [
         ForeignKey(
             entity = IngredientEntity::class,
@@ -127,10 +131,12 @@ data class MealPlanItemEntity(
             childColumns = ["ingredientId"],
             onDelete = ForeignKey.CASCADE
         )
-    ]
+    ],
+    indices = [Index("ingredientId")]
 )
-data class PantryItemEntity(
-    @PrimaryKey val ingredientId: Long,
+data class PantryLotEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val ingredientId: Long,
     val gramsAvailable: Double,
     val updatedAtEpochDay: Long,
     val expireAtEpochDay: Long

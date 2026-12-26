@@ -6,7 +6,7 @@ import com.xiangmeal.planner.testutil.FIXTURE_RECIPES
 import com.xiangmeal.planner.testutil.FIXTURE_TODAY
 import com.xiangmeal.planner.testutil.FakeIngredientDao
 import com.xiangmeal.planner.testutil.FakeMealPlanDao
-import com.xiangmeal.planner.testutil.FakePantryDao
+import com.xiangmeal.planner.testutil.FakePantryLotDao
 import com.xiangmeal.planner.testutil.FakeRecipeDao
 import com.xiangmeal.planner.testutil.FakeShoppingDao
 import com.xiangmeal.planner.testutil.RICE_BROWN
@@ -33,7 +33,7 @@ class ProcurementEngineTest {
 
     private val planDao = FakeMealPlanDao()
     private val recipeDao = FakeRecipeDao(FIXTURE_RECIPES)
-    private val pantryDao = FakePantryDao()
+    private val pantryDao = FakePantryLotDao()
     private val ingredientDao = FakeIngredientDao(FIXTURE_INGREDIENTS)
     private val shoppingDao = FakeShoppingDao()
     private var inTransaction = false
@@ -331,20 +331,45 @@ class ProcurementEngineTest {
     }
 
     @Test
-    fun `moving onto fresh stock adds grams and refreshes expiry`() = runTest {
+    fun `moving onto fresh stock adds a new lot and keeps the old lot untouched`() = runTest {
         shoppingDao.items += com.xiangmeal.planner.testutil.shoppingItem(OAT, 200.0, purchased = true)
-        pantryDao.items += pantry(OAT, grams = 100.0, expireInDays = 10, today = FIXTURE_TODAY)
+        pantryDao.items += pantry(OAT, grams = 100.0, expireInDays = 10, today = FIXTURE_TODAY, lotId = 7L)
         engine().movePurchasedToPantry()
-        assertEquals(300.0, pantryDao.items.single().gramsAvailable, 1e-9)
-        assertEquals(FIXTURE_TODAY + 180, pantryDao.items.single().expireAtEpochDay)
+        // 旧批次原样保留（100g，到期日不变），新入库的是另一条批次（200g，今天 + 180 天）
+        assertEquals(2, pantryDao.items.size)
+        val oldLot = pantryDao.items.first { it.id == 7L }
+        assertEquals(100.0, oldLot.gramsAvailable, 1e-9)
+        assertEquals(FIXTURE_TODAY + 10, oldLot.expireAtEpochDay)
+        val newLot = pantryDao.items.first { it.id != 7L }
+        assertEquals(200.0, newLot.gramsAvailable, 1e-9)
+        assertEquals(FIXTURE_TODAY + 180, newLot.expireAtEpochDay)
+        val stock = PantryLotRules.aggregate(pantryDao.items, FIXTURE_TODAY).getValue(OAT)
+        assertEquals(300.0, stock.gramsAvailable, 1e-9)
+        assertEquals(0.0, stock.expiredGrams, 1e-9)
     }
 
     @Test
-    fun `moving onto expired stock replaces instead of adding`() = runTest {
+    fun `moving onto expired stock keeps it expired and only the new lot is available`() = runTest {
         shoppingDao.items += com.xiangmeal.planner.testutil.shoppingItem(OAT, 200.0, purchased = true)
-        pantryDao.items += pantry(OAT, grams = 100.0, expireInDays = -1, today = FIXTURE_TODAY)
+        pantryDao.items += pantry(OAT, grams = 100.0, expireInDays = -1, today = FIXTURE_TODAY, lotId = 8L)
         engine().movePurchasedToPantry()
-        assertEquals(200.0, pantryDao.items.single().gramsAvailable, 1e-9)
+        assertEquals(2, pantryDao.items.size)
+        assertEquals(100.0, pantryDao.items.first { it.id == 8L }.gramsAvailable, 1e-9)
+        val stock = PantryLotRules.aggregate(pantryDao.items, FIXTURE_TODAY).getValue(OAT)
+        assertEquals(200.0, stock.gramsAvailable, 1e-9)
+        assertEquals(100.0, stock.expiredGrams, 1e-9)
+    }
+
+    @Test
+    fun `two lots of the same ingredient are summed for the deduction and an expired lot stays out`() = runTest {
+        planDao.items += planItem(FIXTURE_TODAY + 1, "LUNCH_VEG", 101) // 芹菜 200g
+        pantryDao.items += pantry(CELERY, grams = 50.0, expireInDays = 1, today = FIXTURE_TODAY)
+        pantryDao.items += pantry(CELERY, grams = 100.0, expireInDays = 5, today = FIXTURE_TODAY)
+        pantryDao.items += pantry(CELERY, grams = 500.0, expireInDays = -1, today = FIXTURE_TODAY)
+        engine().rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertEquals(150.0, item(CELERY).availableGrams, 1e-9)   // 50 + 100，过期批次不计
+        assertEquals(50.0, item(CELERY).toBuyGrams, 1e-9)
+        assertTrue(item(CELERY).priorityNote.contains("已过期未抵扣"))
     }
 
     @Test
