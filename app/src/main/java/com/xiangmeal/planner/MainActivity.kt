@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.xiangmeal.planner.reminder.NotificationHelper
 import com.xiangmeal.planner.ui.MainScreen
 import com.xiangmeal.planner.ui.theme.XiangMealTheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.xiangmeal.planner.ui.viewmodel.MainViewModel
 import com.xiangmeal.planner.ui.viewmodel.MainViewModelFactory
 
@@ -35,7 +36,8 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
 
         setContent {
-            XiangMealTheme {
+            // 跟随系统深色模式（P2-05：主题已定义 SwissDarkColors，此前硬编码 light）
+            XiangMealTheme(darkTheme = isSystemInDarkTheme()) {
                 MainScreen(viewModel = viewModel)
             }
         }

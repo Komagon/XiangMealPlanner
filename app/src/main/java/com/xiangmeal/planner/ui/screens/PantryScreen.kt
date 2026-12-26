@@ -47,8 +47,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.xiangmeal.planner.domain.LotExpiryStatus
-import com.xiangmeal.planner.domain.PantryLotRules
 import com.xiangmeal.planner.ui.ExpiryLabels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,7 +61,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
+import com.xiangmeal.planner.domain.HomeSummaryRules
+import com.xiangmeal.planner.domain.LotExpiryStatus
 import com.xiangmeal.planner.domain.OnlineRecipeSearchHelper
+import com.xiangmeal.planner.domain.PantryLotRules
 import com.xiangmeal.planner.domain.RecipeSearchPreset
 import com.xiangmeal.planner.ui.theme.SwissMetric
 import com.xiangmeal.planner.ui.theme.SwissMetricStrip
@@ -74,7 +75,11 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 @Composable
-fun PantryScreen(viewModel: MainViewModel) {
+fun PantryScreen(
+    viewModel: MainViewModel,
+    openAddOnStart: Boolean = false,
+    onOpenAddHandled: () -> Unit = {}
+) {
     val pantryItems by viewModel.pantryItems.collectAsState()
     val allIngredients by viewModel.allIngredients.collectAsState()
     val unmatchedPantryNames by viewModel.unmatchedPantryNames.collectAsState()
@@ -87,16 +92,20 @@ fun PantryScreen(viewModel: MainViewModel) {
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     val today = remember { LocalDate.now().toEpochDay() }
-    val expiredCount = remember(pantryItems, today) {
-        pantryItems.count { it.lot.expireAtEpochDay < today }
+    // 临期/今天到期/已过期的口径统一在 [HomeSummaryRules]，与首页「今日任务」共用同一套判定
+    val homeSummary = remember(pantryItems, today) {
+        HomeSummaryRules.summarize(pantryItems, emptyList(), today)
     }
-    val expiresTodayCount = remember(pantryItems, today) {
-        // 今天到期且还有剩余的批次，单独计数提醒
-        pantryItems.count { PantryLotRules.expiryStatus(it.lot, today) == LotExpiryStatus.EXPIRES_TODAY }
-    }
-    val expiringSoonCount = remember(pantryItems, today) {
-        // 临期只数未过期的批次（到期当天算可用，也算临期）
-        pantryItems.count { it.lot.expireAtEpochDay >= today && it.lot.expireAtEpochDay - today <= 2 }
+    val expiredCount = homeSummary.expiredCount
+    val expiresTodayCount = homeSummary.expiresTodayCount
+    val expiringSoonCount = homeSummary.expiringSoonCount
+
+    // 从首页「快速录入库存」跳转过来时，直接打开添加弹窗
+    LaunchedEffect(openAddOnStart) {
+        if (openAddOnStart) {
+            showAddDialog = true
+            onOpenAddHandled()
+        }
     }
 
     // 列表变化时剔除已不存在的勾选 ID
