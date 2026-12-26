@@ -78,16 +78,45 @@ class NutritionFillRulesTest {
     }
 
     @Test
-    fun `a chosen source tag is recorded and displayed`() {
-        val unknown = ingredient(21, name = "芹菜", unknownNutrition = true)
-        val tagged = input(sourceTag = "手动录入")
-        val values = NutritionFillRules.validate(tagged).getOrThrow()
-        val updated = NutritionFillRules.apply(unknown, values, tagged.source, tagged.reference, nowMillis = 1L, sourceTag = tagged.sourceTag)
-        assertEquals("手动录入", updated.nutritionSourceTag)
-        assertEquals("手动录入", NutritionFillRules.displayTag(updated))
-        // 另选标记不影响原有的拒绝规则：来源与出处仍然必填且不能是未核实/AI/猜测
-        assertTrue(NutritionFillRules.validate(input(sourceTag = "手动录入", source = "未核实")).isFailure)
-        assertTrue(NutritionFillRules.validate(input(sourceTag = "手动录入", reference = "")).isFailure)
+    fun `source tag options are a fixed list of three to five authoritative Chinese labels`() {
+        val options = NutritionSourceTags.OPTIONS
+        assertTrue(options.size in 3..5)
+        assertEquals(options.size, options.toSet().size)
+        assertTrue(options.all { it.isNotBlank() })
+        assertTrue(options.contains("中国食物成分表"))
+        assertTrue(options.contains("包装营养成分表"))
+        assertEquals("中国食物成分表", NutritionSourceTags.CHINA_FOOD_COMPOSITION)
+    }
+
+    @Test
+    fun `every fixed source tag option is accepted, recorded and displayed`() {
+        NutritionSourceTags.OPTIONS.forEach { option ->
+            val unknown = ingredient(21, name = "芹菜", unknownNutrition = true)
+            val tagged = input(sourceTag = option)
+            val values = NutritionFillRules.validate(tagged).getOrThrow()
+            val updated = NutritionFillRules.apply(unknown, values, tagged.source, tagged.reference, nowMillis = 1L, sourceTag = tagged.sourceTag)
+            assertEquals(option, updated.nutritionSourceTag)
+            assertEquals(option, NutritionFillRules.displayTag(updated))
+            assertEquals(IngredientEntity.NUTRITION_STATUS_VERIFIED, updated.nutritionVerificationStatus)
+        }
+    }
+
+    @Test
+    fun `free-form source tags outside the fixed options are rejected`() {
+        val error = NutritionFillRules.validate(input(sourceTag = "手动录入")).exceptionOrNull()!!.message!!
+        assertTrue(error.contains("固定选项"))
+        assertTrue(NutritionFillRules.validate(input(sourceTag = "包装标签")).isFailure)
+        assertTrue(NutritionFillRules.validate(input(sourceTag = "随便写的")).isFailure)
+        // 大小写/空白：首尾空白容忍，选项本身不可改写
+        assertTrue(NutritionFillRules.validate(input(sourceTag = " 中国食物成分表 ")).isSuccess)
+    }
+
+    @Test
+    fun `choosing a fixed tag does not relax the source and reference rules`() {
+        val option = NutritionSourceTags.OPTIONS.first()
+        assertTrue(NutritionFillRules.validate(input(sourceTag = option, source = "未核实")).isFailure)
+        assertTrue(NutritionFillRules.validate(input(sourceTag = option, reference = "")).isFailure)
+        assertTrue(NutritionFillRules.validate(input(sourceTag = option, source = "")).isFailure)
     }
 
     @Test
@@ -96,6 +125,17 @@ class NutritionFillRulesTest {
         assertTrue(NutritionFillRules.validate(input(sourceTag = "AI生成")).isFailure)
         assertTrue(NutritionFillRules.validate(input(sourceTag = "我猜的")).isFailure)
         assertTrue(NutritionFillRules.validate(input(sourceTag = "估计")).isFailure)
+        assertTrue(NutritionFillRules.validate(input(sourceTag = "第三方权威数据库（估计）")).isFailure)
+    }
+
+    @Test
+    fun `a legacy free-form tag already stored is still displayed as recorded`() {
+        val legacy = ingredient(21, name = "芹菜", unknownNutrition = true).copy(
+            nutritionVerificationStatus = IngredientEntity.NUTRITION_STATUS_VERIFIED,
+            nutritionSourceTag = "手动录入"
+        )
+        // 历史数据不静默改写，仍按原记录展示；新录入只能选固定枚举
+        assertEquals("手动录入", NutritionFillRules.displayTag(legacy))
     }
 
     @Test

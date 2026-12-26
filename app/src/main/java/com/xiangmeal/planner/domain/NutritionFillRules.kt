@@ -2,6 +2,26 @@ package com.xiangmeal.planner.domain
 
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 
+/**
+ * 营养来源标记的固定枚举（阶段 C 收尾）：只允许从下列 4 个权威来源中选，不接受自由填写。
+ * 不选时按默认的「已核实」记录（[IngredientEntity.NUTRITION_TAG_VERIFIED_DEFAULT]）。
+ */
+object NutritionSourceTags {
+    const val CHINA_FOOD_COMPOSITION = "中国食物成分表"
+    const val PACKAGE_LABEL = "包装营养成分表"
+    const val BRAND_OFFICIAL = "商家/品牌官方数据"
+    const val AUTHORITATIVE_DATABASE = "第三方权威数据库"
+
+    val OPTIONS: List<String> = listOf(
+        CHINA_FOOD_COMPOSITION,
+        PACKAGE_LABEL,
+        BRAND_OFFICIAL,
+        AUTHORITATIVE_DATABASE
+    )
+
+    fun isOption(tag: String): Boolean = tag.trim() in OPTIONS
+}
+
 /** 「补全营养」对话框里的原始输入（每 100 克的文本） */
 data class NutritionFillInput(
     val calories: String,
@@ -14,7 +34,7 @@ data class NutritionFillInput(
     val source: String,
     /** 具体出处：书名/版本/页码或链接 */
     val reference: String,
-    /** 来源标记：可留空（留空按默认的「已核实」记录），也可以另选/填写，如「手动录入」 */
+    /** 来源标记：可留空（留空按默认的「已核实」记录），或选 [NutritionSourceTags.OPTIONS] 中的固定选项 */
     val sourceTag: String = ""
 )
 
@@ -64,8 +84,12 @@ object NutritionFillRules {
         }
 
         val tag = input.sourceTag.trim()
-        if (tag.isNotEmpty() && forbiddenSourceTokens.any { tag.contains(it) }) {
-            errors += "来源标记不能是未核实、AI 生成、猜测或估计的内容"
+        if (tag.isNotEmpty()) {
+            if (forbiddenSourceTokens.any { tag.contains(it) }) {
+                errors += "来源标记不能是未核实、AI 生成、猜测或估计的内容"
+            } else if (!NutritionSourceTags.isOption(tag)) {
+                errors += "来源标记只能从固定选项中选择（${NutritionSourceTags.OPTIONS.joinToString("、")}），不选则按「${IngredientEntity.NUTRITION_TAG_VERIFIED_DEFAULT}」记录"
+            }
         }
 
         if (errors.isNotEmpty()) return Result.failure(IllegalArgumentException(errors.joinToString("；")))
