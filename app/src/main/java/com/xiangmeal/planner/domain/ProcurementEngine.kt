@@ -8,7 +8,6 @@ import com.xiangmeal.planner.data.local.dao.ShoppingDao
 import com.xiangmeal.planner.data.local.entity.PantryLotEntity
 import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
 import java.time.LocalDate
-import kotlin.math.ceil
 
 object StapleRiceSpec {
     const val WHITE_RICE_ID = 1L // 大米
@@ -30,28 +29,18 @@ class ProcurementEngine(
     private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
     private val todayProvider: () -> Long = { LocalDate.now().toEpochDay() }
 ) {
+
     /**
-     * 汇总 [startDay, startDay + daysAhead - 1] 的食谱需求 + 按人数与控糖主食系数统一计算的主食（大米/糙米），
-     * 同一食材在多道菜、多天的需求合并成一行，单位统一为克；需求量 = 菜谱克数 × 份数（份数随就餐人数变化）。
-     *
-     * 待采购量 = max(需求量 - 可用库存, 0)，再按保质期取整到 50/100 克。可用库存 = 该食材未过期批次之和（到期当天算可用，
-     * 以 [todayEpochDay] 判断），已过期批次不抵扣，只在备注里提示。
-     * 已勾选「已购买」但尚未入库的项目保持原样（标记保留、不计入待买数量），其抵扣规则待确认，本次不改。
-     * 清单在事务内原子更新。
+     * 汇总 [startDay, endDay] 的食谱需求 + 按人数与控糖主食系数统一计算的主食（大米/糙米）。
+     * 清单重算与「明天需补买」提示共用这一份需求口径。
      */
-    suspend fun rebuildShoppingList(
+    private suspend fun requiredGramsByIngredient(
         startDay: Long,
-        daysAhead: Int,
-        stapleRiceRatio: Double = 1.0,
-        todayEpochDay: Long = todayProvider()
-    ): Int {
-        val endDay = startDay + (daysAhead - 1).coerceAtLeast(0)
+        endDay: Long,
+        stapleRiceRatio: Double
+    ): MutableMap<Long, Double> {
         val planItems = mealPlanDao.getPlanItemsInRange(startDay, endDay)
         val recipeMap = recipeDao.getAllRecipesWithIngredients().associateBy { it.recipe.id }
-        val ingredientMap = ingredientDao.getAll().associateBy { it.id }
-        // 批次按食材汇总：未过期批次才计入可用量，过期批次单独记数用于提示
-        val pantryMap = PantryLotRules.aggregate(pantryDao.getAll(), todayEpochDay)
-
         val requiredByIngredient = mutableMapOf<Long, Double>()
         for (item in planItems) {
             val recipe = recipeMap[item.recipeId] ?: continue
@@ -91,6 +80,29 @@ class ProcurementEngine(
             }
         }
 
+        return requiredByIngredient
+    }
+
+    /**
+     * 汇总 [startDay, startDay + daysAhead - 1] 的食谱需求 + 按人数与控糖主食系数统一计算的主食（大米/糙米），
+     * 同一食材在多道菜、多天的需求合并成一行，单位统一为克；需求量 = 菜谱克数 × 份数（份数随就餐人数变化）。
+     *
+     * 待采购量 = max(需求量 - 可用库存, 0)，再按保质期取整到 50/100 克。可用库存 = 该食材未过期批次之和（到期当天算可用，
+     * 以 [todayEpochDay] 判断），已过期批次不抵扣，只在备注里提示。
+     * 已勾选「已购买」但尚未入库的项目保持原样（标记保留、不计入待买数量），其抵扣规则待确认，本次不改。
+     * 清单在事务内原子更新。
+     */
+    suspend fun rebuildShoppingList(
+        startDay: Long,
+        daysAhead: Int,
+        stapleRiceRatio: Double = 1.0,
+        todayEpochDay: Long = todayProvider()
+    ): Int {
+        val endDay = startDay + (daysAhead - 1).coerceAtLeast(0)
+        val ingredientMap = ingredientDao.getAll().associateBy { it.id }
+        // 批次按食材汇总：未过期批次才计入可用量，过期批次单独记数用于提示
+        val pantryMap = PantryLotRules.aggregate(pantryDao.getAll(), todayEpochDay)
+        val requiredByIngredient = requiredGramsByIngredient(startDay, endDay, stapleRiceRatio)
         val shoppingItems = mutableListOf<ShoppingItemEntity>()
         val previousPurchased = shoppingDao.getPurchasedItems().map { it.ingredientId }.toSet()
 
@@ -101,11 +113,7 @@ class ProcurementEngine(
             val diff = requiredGrams - available
             if (diff <= 0.5) continue
 
-            val suggestedBuy = if (ingredient.shelfLifeDays <= 7) {
-                ceil(diff / 50.0) * 50.0
-            } else {
-                ceil(diff / 100.0) * 100.0
-            }
+            val suggestedBuy = TomorrowRestockRules.suggestedBuy(diff, ingredient.shelfLifeDays)
 
             val baseNote = when {
                 ingredient.shelfLifeDays <= 3 -> "易腐鲜食·建议当天购买（保质约 ${ingredient.shelfLifeDays} 天）"
@@ -143,6 +151,26 @@ class ProcurementEngine(
             }
         }
         return shoppingItems.count { !it.isPurchased }
+    }
+
+    /**
+     * 「明天需补买」提示行：今天到期、当天仍算可用，但不足以覆盖明天及以后菜单需求的食材。
+     * 缺口 = 明天起的需求 - 明天起仍可用的库存（= 未过期库存 - 今天到期的部分）。
+     * 只读提示，不写入 shopping_items，不影响已购标记与入库逻辑。
+     */
+    suspend fun computeTomorrowRestockHints(
+        startDay: Long,
+        daysAhead: Int,
+        stapleRiceRatio: Double = 1.0,
+        todayEpochDay: Long = todayProvider()
+    ): List<TomorrowRestockHint> {
+        val endDay = startDay + (daysAhead - 1).coerceAtLeast(0)
+        val fromDay = maxOf(startDay, todayEpochDay + 1)
+        if (fromDay > endDay) return emptyList()
+        val requiredFromTomorrow = requiredGramsByIngredient(fromDay, endDay, stapleRiceRatio)
+        val pantryMap = PantryLotRules.aggregate(pantryDao.getAll(), todayEpochDay)
+        val ingredientMap = ingredientDao.getAll().associateBy { it.id }
+        return TomorrowRestockRules.compute(requiredFromTomorrow, pantryMap, ingredientMap)
     }
 
     /**

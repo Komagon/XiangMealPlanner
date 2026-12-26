@@ -59,6 +59,60 @@ class ProcurementEngineTest {
         planDao.items += planItem(date, "DINNER_SOUP", 107, servings)
     }
 
+    // ---------- 「明天需补买」提示行 ----------
+
+    @Test
+    fun `a lot expiring today that cannot cover tomorrow produces a restock hint`() = runTest {
+        oneFullDay()
+        pantryDao.items += pantry(CELERY, 10.0, expireInDays = 0, today = FIXTURE_TODAY)
+        val engine = engine()
+        engine.rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        val required = item(CELERY).requiredGrams
+        val hint = engine.computeTomorrowRestockHints(FIXTURE_TODAY + 1, 1).single { it.ingredientId == CELERY }
+        assertEquals(required, hint.requiredFromTomorrowGrams, 1e-9)
+        assertEquals(0.0, hint.availableFromTomorrowGrams, 1e-9)
+        assertEquals(required, hint.shortfallGrams, 1e-9)
+        assertEquals(TomorrowRestockRules.suggestedBuy(required, 5), hint.suggestedBuyGrams, 1e-9)
+    }
+
+    @Test
+    fun `no hint when tomorrow's own stock covers the demand`() = runTest {
+        oneFullDay()
+        pantryDao.items += pantry(CELERY, 10.0, expireInDays = 0, today = FIXTURE_TODAY)
+        pantryDao.items += pantry(CELERY, 100_000.0, expireInDays = 3, today = FIXTURE_TODAY)
+        val engine = engine()
+        engine.rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertTrue(engine.computeTomorrowRestockHints(FIXTURE_TODAY + 1, 1).none { it.ingredientId == CELERY })
+    }
+
+    @Test
+    fun `no hint when nothing is demanded from tomorrow on`() = runTest {
+        planDao.items += planItem(FIXTURE_TODAY, "LUNCH_VEG", 101)
+        pantryDao.items += pantry(CELERY, 10.0, expireInDays = 0, today = FIXTURE_TODAY)
+        val engine = engine()
+        assertTrue(engine.computeTomorrowRestockHints(FIXTURE_TODAY + 1, 1).isEmpty())
+    }
+
+    @Test
+    fun `no hint for an already expired lot`() = runTest {
+        oneFullDay()
+        pantryDao.items += pantry(CELERY, 10.0, expireInDays = -1, today = FIXTURE_TODAY)
+        val engine = engine()
+        engine.rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        assertTrue(engine.computeTomorrowRestockHints(FIXTURE_TODAY + 1, 1).none { it.ingredientId == CELERY })
+    }
+
+    @Test
+    fun `restock hints do not touch the shopping list or purchased marks`() = runTest {
+        oneFullDay()
+        pantryDao.items += pantry(CELERY, 10.0, expireInDays = 0, today = FIXTURE_TODAY)
+        val engine = engine()
+        engine.rebuildShoppingList(FIXTURE_TODAY + 1, 1)
+        val before = shoppingDao.items.map { it.ingredientId to it.toBuyGrams to it.isPurchased }
+        engine.computeTomorrowRestockHints(FIXTURE_TODAY + 1, 1)
+        assertEquals(before, shoppingDao.items.map { it.ingredientId to it.toBuyGrams to it.isPurchased })
+    }
+
     // ---------- 主食规格黄金值 ----------
 
     @Test
