@@ -2,7 +2,7 @@
 
 结合全国多地域饮食习惯（八大菜系 + 东北/西北/京津/云贵）、二十四节气与全人群均衡营养目标设计的原生 Android 应用（Kotlin + Jetpack Compose + Room + DataStore + WorkManager + AlarmManager）。离线优先、零服务器成本，支持按需接入自定义大模型 API 与第三方菜谱网页导入。
 
-当前迭代分支 `feat/phase-c-ui`，应用版本 v1.1.0（versionCode 2），数据库版本 v9。
+应用版本 v1.1.1-beta（versionCode 3），数据库版本 v9。
 
 ## 名称由来
 
