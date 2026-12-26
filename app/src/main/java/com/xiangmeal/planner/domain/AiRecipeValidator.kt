@@ -21,7 +21,9 @@ object AiRecipeValidator {
     /** 单个食材克重上限（5 公斤），超过视为 AI 数值异常 */
     const val MAX_INGREDIENT_GRAMS = 5000.0
 
-    private val SPICE_LABELS = listOf("清淡", "微辣", "中辣", "重辣")
+    val SPICE_LABELS = listOf("清淡", "微辣", "中辣", "重辣")
+
+    fun spiceLabel(level: Int): String = SPICE_LABELS[level.coerceIn(0, 3)]
 
     fun parseAvoidTokens(raw: String): List<String> =
         raw.split("、", ",", "，", " ", ";", "；").map { it.trim() }.filter { it.isNotEmpty() }
@@ -31,7 +33,28 @@ object AiRecipeValidator {
         avoidTokens: List<String>,
         householdMaxSpice: Int,
         existingIngredients: List<IngredientEntity>
+    ): AiRecipeCheck = check(
+        suggestion,
+        avoidTokens,
+        householdMaxSpice,
+        existingIngredientNames = existingIngredients.map { it.name },
+        exactFirst = true
+    )
+
+    /**
+     * 只凭食材名校验（界面编辑草稿时用）：先按原名精确匹配，再按标准化名匹配，与 [AiDataRules.findByName] 同口径。
+     */
+    fun check(
+        suggestion: AiRecipeSuggestion,
+        avoidTokens: List<String>,
+        householdMaxSpice: Int,
+        existingIngredientNames: List<String>,
+        exactFirst: Boolean
     ): AiRecipeCheck {
+        val known: (String) -> Boolean = { name ->
+            (exactFirst && name in existingIngredientNames) ||
+                existingIngredientNames.any { AiDataRules.normalizeName(it) == AiDataRules.normalizeName(name) }
+        }
         val issues = mutableListOf<String>()
         if (suggestion.name.isBlank()) issues += "菜名为空"
         if (suggestion.ingredients.isEmpty()) issues += "没有食材"
@@ -55,7 +78,7 @@ object AiRecipeValidator {
             if (hit.isNotEmpty()) issues += "含忌口食材：" + hit.joinToString("、")
         }
         val unmatched = suggestion.ingredients
-            .filter { AiDataRules.findByName(existingIngredients, it.name) { existing -> existing.name } == null }
+            .filter { !known(it.name) }
             .map { it.name }
             .distinct()
         return AiRecipeCheck(issues, unmatched)
