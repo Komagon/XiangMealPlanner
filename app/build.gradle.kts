@@ -131,14 +131,20 @@ dependencies {
     androidTestImplementation(libs.kotlinx.coroutines.test)
 }
 
-// TEMP-DIAG: 把构建失败原因打成 GitHub annotation（定位后删除）
+// TEMP-DIAG: 把构建失败原因写进 Step Summary（定位后删除）
 gradle.buildFinished {
-    var cause: Throwable? = it.failure
-    var depth = 0
-    while (cause != null && depth < 8) {
-        val msg = (cause.message ?: "").replace("\n", " | ").take(1200)
-        println("::error::DIAG[" + depth + "] " + cause.javaClass.name + ": " + msg)
-        cause = cause.cause
-        depth++
+    val summaryPath = System.getenv("GITHUB_STEP_SUMMARY")
+    if (summaryPath != null && it.failure != null) {
+        val sb = StringBuilder()
+        sb.append("\n## DIAG build failure\n")
+        var cause: Throwable? = it.failure
+        var depth = 0
+        while (cause != null && depth < 8) {
+            sb.append("- [").append(depth).append("] ").append(cause.javaClass.name)
+                .append(": ").append(cause.message ?: "").append("\n")
+            cause = cause.cause
+            depth++
+        }
+        java.io.File(summaryPath).appendText(sb.toString())
     }
 }
