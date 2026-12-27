@@ -141,6 +141,7 @@ class ProcurementRebuildTest {
             override fun observeAllWithIngredient(): Flow<List<ShoppingItemWithIngredient>> = real.observeAllWithIngredient()
             override suspend fun getPurchasedItems(): List<ShoppingItemEntity> = real.getPurchasedItems()
             override suspend fun deletePurchasedItems() = real.deletePurchasedItems()
+            override suspend fun getAll(): List<ShoppingItemEntity> = real.getAll()
         }
         val failed = runCatching { engine(throwing).rebuildShoppingList(useDay, 1) }
         assertTrue(failed.isFailure)
