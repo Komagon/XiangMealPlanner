@@ -105,7 +105,7 @@ class BackupFormatTest {
     @Test
     fun newerFormatVersionRejected() {
         val json = BackupFormat.encode(sampleData())
-            .replace("\"formatVersion\": 1", "\"formatVersion\": 99")
+            .replace(Regex("\"formatVersion\"\\s*:\\s*1\\b"), "\"formatVersion\": 99")
         val e = assertThrows(BackupFormat.BackupException::class.java) {
             BackupFormat.decode(json, setOf(10L), setOf(5L))
         }
@@ -115,7 +115,7 @@ class BackupFormatTest {
     @Test
     fun newerDbSchemaRejected() {
         val json = BackupFormat.encode(sampleData())
-            .replace("\"dbSchemaVersion\": 9", "\"dbSchemaVersion\": 10")
+            .replace(Regex("\"dbSchemaVersion\"\\s*:\\s*9\\b"), "\"dbSchemaVersion\": 10")
         assertThrows(BackupFormat.BackupException::class.java) {
             BackupFormat.decode(json, setOf(10L), setOf(5L))
         }
@@ -175,8 +175,8 @@ class BackupFormatTest {
     fun olderBackupMissingNewFieldsUsesDefaults() {
         // 模拟旧版备份：去掉 pregnancyStage / nutritionSourceTag 字段
         val json = BackupFormat.encode(sampleData())
-            .replace(Regex(",\\s*\"pregnancyStage\": \"[^\"]*\""), "")
-            .replace(Regex(",\\s*\"nutritionSourceTag\": \"[^\"]*\""), "")
+            .replace(Regex(",\\s*\"pregnancyStage\"\\s*:\\s*\"[^\"]*\""), "")
+            .replace(Regex(",\\s*\"nutritionSourceTag\"\\s*:\\s*\"[^\"]*\""), "")
         val decoded = BackupFormat.decode(json, setOf(10L), setOf(5L))
         assertEquals("", decoded.familyMembers[0].pregnancyStage)
         assertEquals("", decoded.customIngredients[1].nutritionSourceTag)

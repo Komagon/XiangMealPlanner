@@ -121,7 +121,7 @@ class BackupImportTest {
         seedBasics()
         val repo = repository()
         val json = repo.exportJson(appVersionName = "9.9.9", appVersionCode = 99)
-            .replace("\"dbSchemaVersion\": 9", "\"dbSchemaVersion\": 10")
+            .replace(Regex("\"dbSchemaVersion\"\\s*:\\s*9\\b"), "\"dbSchemaVersion\": 10")
         val result = runCatching { repo.parseAndValidate(json) }
         assertTrue(result.exceptionOrNull() is BackupFormat.BackupException)
     }
