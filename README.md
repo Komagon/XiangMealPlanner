@@ -140,20 +140,17 @@ app/
 
 ## 测试与 CI 现状
 
-**V1.2 营养引擎整改本地验证（当前工作区）：**
-
-- `./gradlew testDebugUnitTest --no-daemon`：本机 **311 通过 / 0 失败**（含 V1.2 新增 `domain/nutrition/` 4 个测试类及 `SeedDataTest`、`NutritionCalculatorTest`、`MealPlanGeneratorTest` 等回归测试）。
-- `./gradlew connectedDebugAndroidTest`：真机 Xiaomi `M2007J17C`（Android 12）`MigrationTest`（含 `9 → 10`）通过。
-- 尚未提交推送至 GitHub Actions 重跑云端 CI，以下为 `v1.1.3-beta` 基线记录：
-
-**基线验证结果（main `c94606a`，2026-12-27 GitHub Actions CI run 52062975796）：**
+**V1.2 营养引擎整改验证结果（PR #17，`1f08bdf`，2026-12-27 GitHub Actions CI run 52080761668）：**
 
 | 检查 | 结果 |
 | --- | --- |
-| JVM 单元测试 | 284 通过 / 0 失败 / 0 跳过（23 个测试类） |
-| 仪器测试 androidTest | 37 通过 / 0 失败 / 0 跳过 |
-| Lint 与 Debug/Release 构建 | `CI / test` 通过（含 `lintDebug`、`assembleDebug`） |
-| GitHub Actions | `CI / test`、`CI / androidTest` 均 success；`Release Android APK` 在 tag `v1.1.3-beta` 上成功构建并发布签名包 |
+| JVM 单元测试 | 311 通过 / 0 失败 / 0 跳过（27 个测试类，含 V1.2 新增 `domain/nutrition/` 4 个测试类） |
+| 仪器测试 androidTest | 38 通过 / 0 失败 / 0 跳过（含新增 `9 → 10` 迁移用例；本地 Medium_Phone_API_37.0 与 CI API 34 模拟器均通过） |
+| Lint | `lintDebug` 0 errors / 29 warnings |
+| 签名包覆盖升级（本地模拟器） | v1.1.3-beta（5）→ v1.1.4-beta（6）`install -r` 成功，冷启动正常，无崩溃（数据库自 v9 迁移至 v10） |
+| GitHub Actions | `CI / test`、`CI / androidTest` 均 success |
+
+**上一版基线（main `c94606a`，2026-12-27 GitHub Actions CI run 52062975796）：** 284 单测通过（23 个测试类）、37 androidTest 通过；`Release Android APK` 在 tag `v1.1.3-beta` 上成功构建并发布签名包。
 
 CI（`.github/workflows/ci.yml`）在推送到 `main` 及对 `main` 的 Pull Request 上运行：`CI / test` 跑单测、Lint、debug 与未签名 release 构建及覆盖率报告；`CI / androidTest` 在 API 34 x86_64 模拟器上执行 `connectedDebugAndroidTest`。覆盖率报告可用 `./gradlew createDebugUnitTestCoverageReport` 本地生成。
 
