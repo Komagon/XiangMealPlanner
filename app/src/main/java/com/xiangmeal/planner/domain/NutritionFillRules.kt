@@ -1,5 +1,6 @@
 package com.xiangmeal.planner.domain
 
+import com.xiangmeal.planner.data.local.entity.FoodState
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.data.local.entity.IngredientNutritionState
 
@@ -36,24 +37,32 @@ data class NutritionFillInput(
     /** 具体出处：书名/版本/页码或链接 */
     val reference: String,
     /** 来源标记：可留空（留空按默认的「已核实」记录），或选 [NutritionSourceTags.OPTIONS] 中的固定选项 */
-    val sourceTag: String = ""
+    val sourceTag: String = "",
+    // ---- V1.2 新增：可选的基准与溯源字段 ----
+    val sourceVersion: String = "",
+    val foodCode: String = "",
+    val foodState: FoodState = FoodState.UNKNOWN,
+    val ediblePortion: String = "",
+    val verifiedBy: String = ""
 )
 
-/** 校验通过后的营养数值（每 100 克），纤维和钠允许仍为未知 */
+/** 校验通过后的营养数值（每 100 克可食部），纤维和钠允许仍为未知 */
 data class NutritionFillValues(
     val caloriesPer100g: Double,
     val proteinPer100g: Double,
     val carbsPer100g: Double,
     val fatPer100g: Double,
     val fiberPer100g: Double?,
-    val sodiumMgPer100g: Double?
+    val sodiumMgPer100g: Double?,
+    val ediblePortion: Double? = null
 )
 
 /**
  * 手动补全营养的规则：
- * 1. 热量、蛋白质、碳水、脂肪四项必须填且在合理范围内；纤维、钠可以留空（保持未知）。
+ * 1. 热量、蛋白质、碳水、脂肪四项必须填且在合理范围内；纤维、钠与可食部比例可以留空（保持未知）。
  * 2. 来源和出处必须填，不能是「未核实」，也不能是 AI 生成、猜测或估计的内容。
  * 3. 任何一项不合法都整体拒绝，不会写入一半。
+ * 4. 修改已有营养数值/食物状态/可食部比例时，若未重新走核实流程，必须自动撤回旧的 VERIFIED 状态。
  */
 object NutritionFillRules {
     const val CALORIES_MAX = 900.0
@@ -70,6 +79,7 @@ object NutritionFillRules {
         val fat = parse(input.fat, "脂肪", 0.0, MACRO_MAX, "g", errors, required = true)
         val fiber = parse(input.fiber, "膳食纤维", 0.0, MACRO_MAX, "g", errors, required = false)
         val sodium = parse(input.sodiumMg, "钠", 0.0, SODIUM_MAX_MG, "mg", errors, required = false)
+        val ediblePortion = parseEdiblePortion(input.ediblePortion, errors)
 
         val source = input.source.trim()
         if (source.isEmpty()) {
@@ -94,7 +104,22 @@ object NutritionFillRules {
         }
 
         if (errors.isNotEmpty()) return Result.failure(IllegalArgumentException(errors.joinToString("；")))
-        return Result.success(NutritionFillValues(calories!!, protein!!, carbs!!, fat!!, fiber, sodium))
+        return Result.success(NutritionFillValues(calories!!, protein!!, carbs!!, fat!!, fiber, sodium, ediblePortion))
+    }
+
+    private fun parseEdiblePortion(text: String, errors: MutableList<String>): Double? {
+        val t = text.trim()
+        if (t.isEmpty()) return null
+        val v = t.toDoubleOrNull()
+        if (v == null || !v.isFinite()) {
+            errors += "可食部比例不是数字"
+            return null
+        }
+        if (v <= 0.0 || v > 1.0) {
+            errors += "可食部比例应在 0（不含）～1（含）之间"
+            return null
+        }
+        return v
     }
 
     private fun parse(text: String, label: String, min: Double, max: Double, unit: String, errors: MutableList<String>, required: Boolean): Double? {
@@ -127,6 +152,20 @@ object NutritionFillRules {
             null
         }
 
+    /**
+     * 修改食材营养数值/食物状态/可食部后自动撤回旧的 VERIFIED 状态，
+     * 防止出现「修改了数值但仍保留旧已核实标记」的假核实风险。
+     */
+    fun resetVerificationIfChanged(previous: IngredientEntity, updated: IngredientEntity): IngredientEntity {
+        if (previous.hasSameNutritionBasis(updated)) return updated
+        if (updated.nutritionVerificationStatus != IngredientEntity.NUTRITION_STATUS_VERIFIED) return updated
+        return updated.copy(
+            nutritionVerificationStatus = IngredientEntity.NUTRITION_STATUS_UNVERIFIED,
+            nutritionUpdatedAt = null,
+            verifiedBy = null
+        )
+    }
+
     /** 把校验通过的数值写回食材：来源与出处一并记录，状态标为已核实，更新时间取当前时间 */
     fun apply(
         entity: IngredientEntity,
@@ -134,7 +173,11 @@ object NutritionFillRules {
         source: String,
         reference: String,
         nowMillis: Long,
-        sourceTag: String = ""
+        sourceTag: String = "",
+        sourceVersion: String? = null,
+        foodCode: String? = null,
+        foodState: FoodState = entity.foodStateEnum,
+        verifiedBy: String? = null
     ): IngredientEntity =
         entity.copy(
             caloriesPer100g = values.caloriesPer100g,
@@ -147,6 +190,11 @@ object NutritionFillRules {
             nutritionReference = reference.trim(),
             nutritionVerificationStatus = IngredientEntity.NUTRITION_STATUS_VERIFIED,
             nutritionUpdatedAt = nowMillis,
-            nutritionSourceTag = normalizeSourceTag(sourceTag)
+            nutritionSourceTag = normalizeSourceTag(sourceTag),
+            sourceVersion = sourceVersion?.trim()?.ifEmpty { null } ?: entity.sourceVersion,
+            foodCode = foodCode?.trim()?.ifEmpty { null } ?: entity.foodCode,
+            foodState = foodState.name,
+            ediblePortion = values.ediblePortion ?: entity.ediblePortion,
+            verifiedBy = verifiedBy?.trim()?.ifEmpty { null } ?: entity.verifiedBy
         )
 }

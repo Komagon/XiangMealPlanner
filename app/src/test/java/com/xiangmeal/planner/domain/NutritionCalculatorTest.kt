@@ -5,57 +5,87 @@ import com.xiangmeal.planner.data.preferences.FitnessGoal
 import com.xiangmeal.planner.data.preferences.Gender
 import com.xiangmeal.planner.data.preferences.MealComboPreset
 import com.xiangmeal.planner.data.preferences.UserProfile
+import com.xiangmeal.planner.domain.nutrition.PhysiologicalStage
 import com.xiangmeal.planner.testutil.member
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.util.Random
 import kotlin.math.abs
 
 /**
- * 营养计算 L1 测试。
- * 黄金值全部按产品公式手算：BMR = 10×体重 + 6.25×身高 − 5×年龄 + 性别偏移（男 +5 / 女 −161），
- * 热量 = BMR×活动系数 + 目标增减；蛋白 = max(体重×1.1, 热量×蛋白比/4)；脂肪 = 热量×脂肪比/9；
- * 碳水 = max(110, 余量/4)；饮水 = clamp(体重×30, 1200, 3200)。
+ * 营养计算 L1/L2 测试（V1.2 第2阶段：接入 NutritionStandards 标准库、WS/T 578.1 AMDR、DG 2022 饮水基准与能量平衡校验）。
+ * 覆盖技术规范 §13.2 要求的全部 8 类人群场景。
  */
 class NutritionCalculatorTest {
 
     private val delta = 1e-6
 
     // 基准男性（默认档案）：BMR = 670 + 1068.75 − 140 + 5 = 1603.75；×1.25 = 2004.6875 → 2005
+    // AMDR 默认：蛋白 15%、脂肪 25%、碳水 60%；DG 2022 低活动男性饮水 1700 ml
     private fun assertDefaultMale(t: DailyNutritionTarget) {
+        assertEquals(PhysiologicalStage.GENERAL_ADULT, t.physiologicalStage)
         assertEquals(2005.0, t.caloriesKcal, delta)
-        assertEquals(100.25, t.proteinGrams, delta)      // max(67×1.1=73.7, 2005×0.20/4)
-        assertEquals(55.69444, t.fatGrams, 1e-4)          // 2005×0.25/9
-        assertEquals(275.6875, t.carbsGrams, delta)      // (2005 − 401 − 501.25)/4
+        assertEquals(75.1875, t.proteinGrams, delta)        // 2005×0.15/4
+        assertEquals(55.69444, t.fatGrams, 1e-4)            // 2005×0.25/9
+        assertEquals(300.75, t.carbsGrams, delta)           // (2005 − 300.75 − 501.25)/4
         assertEquals(25.0, t.fiberGrams, delta)
-        assertEquals(2000.0, t.maxSodiumMg, delta)        // 默认 limitCuredMeat=true
-        assertEquals(2010, t.waterMl)                     // 67×30
+        assertEquals(2000.0, t.maxSodiumMg, delta)          // 默认 limitCuredMeat=true
+        assertEquals(1700, t.waterMl)                       // DG 2022 成年男性低活动基准
+        assertEquals(1700, t.waterReferenceMl)
+        assertTrue(t.isEstimate)
+        assertTrue(t.isEnergyBalanced)
+        assertEquals(0.0, t.energyBalanceDiffKcal, 1e-4)
+        assertEquals(16, t.micronutrientTargets.size)
     }
 
-    // ---------- L1 营养计算 ----------
+    // ---------- §13.2 场景 1 & 2：普通成年男性 / 女性 ----------
 
     @Test
-    fun `default profile computes 2005 kcal with mifflin st jeor`() {
-        assertDefaultMale(NutritionCalculator.calculateTarget(UserProfile()))
+    fun `default profile computes 2005 kcal with mifflin st jeor and amdr defaults`() {
+        val t = NutritionCalculator.calculateTarget(UserProfile())
+        assertDefaultMale(t)
+        assertEquals(12.0, t.micronutrientTargets["ironMg"]!!.value, delta)
+        assertEquals(12.5, t.micronutrientTargets["zincMg"]!!.value, delta)
+        assertEquals(400.0, t.micronutrientTargets["folateUg"]!!.value, delta)
+        assertTrue(t.waterNote.contains("不含食物中水分"))
     }
 
     @Test
-    fun `female uses minus 161 gender offset`() {
+    fun `female uses minus 161 offset dg 2022 water and distinct micronutrients`() {
         // BMR = 670 + 1068.75 − 140 − 161 = 1437.75；×1.25 = 1797.1875 → 1797
+        val male = NutritionCalculator.calculateTarget(UserProfile(gender = Gender.MALE))
         val t = NutritionCalculator.calculateTarget(UserProfile(gender = Gender.FEMALE))
         assertEquals(1797.0, t.caloriesKcal, delta)
-        assertEquals(89.85, t.proteinGrams, delta)        // max(73.7, 1797×0.20/4)
+        assertEquals(67.3875, t.proteinGrams, delta)        // 1797×0.15/4
         assertEquals(49.91667, t.fatGrams, 1e-4)
-        assertEquals(247.0875, t.carbsGrams, delta)
+        assertEquals(269.55, t.carbsGrams, delta)           // (1797 − 269.55 − 449.25)/4
+        assertEquals(1500, t.waterMl)                       // DG 2022 成年女性低活动基准
+        assertTrue(t.isEnergyBalanced)
+        // 铁、锌等微量营养素不复制成年男性目标
+        assertEquals(20.0, t.micronutrientTargets["ironMg"]!!.value, delta)
+        assertEquals(7.5, t.micronutrientTargets["zincMg"]!!.value, delta)
+        assertNotEquals(
+            male.micronutrientTargets["ironMg"]!!.value,
+            t.micronutrientTargets["ironMg"]!!.value
+        )
     }
 
+    // ---------- §13.2 场景 3 & 4 & 8：低能量 / 高能量 / 不同活动水平 ----------
+
     @Test
-    fun `activity level multiplies bmr`() {
-        assertEquals(2325.0, NutritionCalculator.calculateTarget(UserProfile(activityLevel = ActivityLevel.MODERATE)).caloriesKcal, delta)
-        assertEquals(2646.0, NutritionCalculator.calculateTarget(UserProfile(activityLevel = ActivityLevel.HIGH)).caloriesKcal, delta)
+    fun `activity level multiplies bmr and adjusts drinking water reference`() {
+        val low = NutritionCalculator.calculateTarget(UserProfile(activityLevel = ActivityLevel.LOW))
+        val mod = NutritionCalculator.calculateTarget(UserProfile(activityLevel = ActivityLevel.MODERATE))
+        val high = NutritionCalculator.calculateTarget(UserProfile(activityLevel = ActivityLevel.HIGH))
+        assertEquals(2005.0, low.caloriesKcal, delta)
+        assertEquals(2325.0, mod.caloriesKcal, delta)
+        assertEquals(2646.0, high.caloriesKcal, delta)
+        assertEquals(1700, low.waterMl)
+        assertEquals(2000, mod.waterMl)
+        assertEquals(2300, high.waterMl)
     }
 
     @Test
@@ -70,27 +100,44 @@ class NutritionCalculatorTest {
     }
 
     @Test
-    fun `adult calories never go below 1100`() {
-        // 成人极端低需求：小个子老年女性减脂也会被 1100 kcal 下限托住
+    fun `adult low energy scenario respects 1100 floor and keeps macro energy balanced`() {
+        // 小个子老年女性减脂：被 1100 kcal 下限托住，且宏量总能量严格等于 1100 kcal
         val t = NutritionCalculator.calculateTarget(
             UserProfile(age = 90, heightCm = 150.0, weightKg = 45.0, gender = Gender.FEMALE, fitnessGoal = FitnessGoal.LOSE)
         )
-        // BMR = 450 + 937.5 − 450 − 161 = 776.5；×1.25 − 300 = 670.6 → 下限 1100
+        assertEquals(PhysiologicalStage.OLDER_ADULT, t.physiologicalStage)
         assertEquals(1100.0, t.caloriesKcal, delta)
+        assertTrue(t.isEnergyBalanced)
+        assertEquals(1100.0, t.macroEnergyKcal, 1e-4)
+        assertEquals(15.0, t.micronutrientTargets["vitaminDUg"]!!.value, delta)
+    }
+
+    @Test
+    fun `adult high energy scenario stays energy balanced`() {
+        val t = NutritionCalculator.calculateTarget(
+            UserProfile(age = 24, heightCm = 185.0, weightKg = 80.0, activityLevel = ActivityLevel.HIGH, fitnessGoal = FitnessGoal.GAIN)
+        )
+        assertTrue(t.caloriesKcal > 3000.0)
+        assertTrue(t.isEnergyBalanced)
+        assertEquals(t.caloriesKcal, t.macroEnergyKcal, 1e-4)
+        assertEquals(2300, t.waterMl)
     }
 
     @Test
     fun `absurd adult measurements are clamped before computing`() {
-        // 120 岁 / 30cm 已超出输入范围，按 105 岁 / 40cm 计算：BMR = 2000 + 250 − 525 + 5 = 1730；×1.25 − 300 = 1862.5 → 1863
+        // 120 岁 / 30cm → 按 105 岁（老年人，蛋白比 18%）/ 40cm 计算
+        // BMR = 2000 + 250 − 525 + 5 = 1730；×1.25 − 300 = 1862.5 → 1863
         val t = NutritionCalculator.calculateTarget(
             UserProfile(age = 120, heightCm = 30.0, weightKg = 200.0, fitnessGoal = FitnessGoal.LOSE)
         )
+        assertEquals(PhysiologicalStage.OLDER_ADULT, t.physiologicalStage)
         assertEquals(1863.0, t.caloriesKcal, delta)
-        assertEquals(220.0, t.proteinGrams, delta)          // 体重兜底 200×1.1
-        assertTrue(t.carbsGrams >= 110.0)
+        assertEquals(83.835, t.proteinGrams, delta)         // 1863×0.18/4（不再套用 200×1.1）
+        assertTrue(t.isEnergyBalanced)
+        assertTrue(t.missingProfileHints.isNotEmpty())
     }
 
-    // ---------- 阶段 B A-03：特殊人群单独公式 ----------
+    // ---------- §13.2 场景 5：儿童及青少年 ----------
 
     @Test
     fun `child under 3 uses schofield weight formula instead of adult floor`() {
@@ -98,30 +145,31 @@ class NutritionCalculatorTest {
         val t = NutritionCalculator.calculateTarget(
             UserProfile(age = 2, heightCm = 90.0, weightKg = 12.0)
         )
+        assertEquals(PhysiologicalStage.CHILD_ADOLESCENT, t.physiologicalStage)
         assertEquals(846.0, t.caloriesKcal, delta)
-        assertTrue(t.caloriesKcal < 1100.0)                 // 不再套用成人 1100 kcal 下限
+        assertTrue(t.caloriesKcal < 1100.0)
         assertTrue(t.basisNote.contains("Schofield"))
-        assertTrue(t.basisNote.contains("未对照儿童参考值核实"))
+        assertEquals(700, t.waterMl)
+        assertEquals(600.0, t.micronutrientTargets["calciumMg"]!!.value, delta)
+        assertTrue(t.isEnergyBalanced)
     }
 
     @Test
     fun `child calories never go below the schofield bmr when losing weight`() {
-        // 同一名 2 岁男童减脂：846 − 300 = 546 低于基础代谢，按基础代谢 676.8 托底
         val t = NutritionCalculator.calculateTarget(
             UserProfile(age = 2, heightCm = 90.0, weightKg = 12.0, fitnessGoal = FitnessGoal.LOSE)
         )
         assertEquals(676.8, t.caloriesKcal, delta)
-        assertEquals(33.84, t.proteinGrams, delta)          // max(12×1.1, 676.8×0.20/4)
+        assertEquals(25.38, t.proteinGrams, delta)          // 676.8×0.15/4
+        assertTrue(t.isEnergyBalanced)
     }
 
     @Test
     fun `child age bands follow schofield table`() {
-        // 3~ 段：男 22.7W + 495；10~ 段：女 12.2W + 746
         val boy6 = NutritionCalculator.calculateTargetForMember(member(age = 6, gender = Gender.MALE, weightKg = 20.0))
-        assertEquals(1186.0, boy6.caloriesKcal, delta)        // 949×1.25=1186.25，输出按产品规则取整
+        assertEquals(1186.0, boy6.caloriesKcal, delta)
         val girl14 = NutritionCalculator.calculateTargetForMember(member(age = 14, gender = Gender.FEMALE, weightKg = 45.0, activityLevel = ActivityLevel.MODERATE))
-        assertEquals(1878.0, girl14.caloriesKcal, delta)        // 1295×1.45=1877.75 → 取整
-        // 带「儿童补钙」标签的真实儿童同样以公式为准，不再被 1400 kcal 经验下限抬高
+        assertEquals(1878.0, girl14.caloriesKcal, delta)
         val tagged = NutritionCalculator.calculateTargetForMember(member(age = 6, gender = Gender.MALE, weightKg = 20.0, specialNeed = "儿童补钙"))
         assertEquals(1186.0, tagged.caloriesKcal, delta)
         assertEquals(1500.0, tagged.maxSodiumMg, delta)
@@ -130,63 +178,61 @@ class NutritionCalculatorTest {
     @Test
     fun `18th birthday switches from schofield to mifflin st jeor`() {
         val at17 = NutritionCalculator.calculateTargetForMember(member(age = 17, weightKg = 60.0))
-        assertEquals(2126.0, at17.caloriesKcal, delta)        // (17.5×60 + 651) × 1.25 = 2126.25 → 2126
+        assertEquals(PhysiologicalStage.CHILD_ADOLESCENT, at17.physiologicalStage)
+        assertEquals(2126.0, at17.caloriesKcal, delta)
         val at18 = NutritionCalculator.calculateTargetForMember(member(age = 18, weightKg = 60.0))
-        // BMR = 600 + 1068.75 − 90 + 5 = 1583.75；×1.25 = 1979.69 → 1980
+        assertEquals(PhysiologicalStage.GENERAL_ADULT, at18.physiologicalStage)
         assertEquals(1980.0, at18.caloriesKcal, delta)
-        assertTrue(at18.basisNote.startsWith("成人"))
     }
 
+    // ---------- §13.2 场景 6 & 7：老年人 / 孕期 ----------
+
     @Test
-    fun `pregnancy uses chinese guideline second trimester increments`() {
+    fun `pregnancy uses chinese guideline stage increments and warns when stage missing`() {
         val t = targetFor("孕妇高蛋白叶酸")
+        assertEquals(PhysiologicalStage.PREGNANT_T2, t.physiologicalStage)
         assertEquals(2305.0, t.caloriesKcal, delta)          // 2005 + 300（孕中期）
         assertEquals(1800.0, t.maxSodiumMg, delta)
         assertEquals(28.0, t.fiberGrams, delta)
-        // max(67×1.1=73.7, 2305×0.23/4=132.5375) + 15 = 147.5375
-        assertEquals(147.5375, t.proteinGrams, 1e-4)
+        assertEquals(101.4375, t.proteinGrams, 1e-4)         // 2305×0.15/4 + 15
+        assertEquals(600.0, t.micronutrientTargets["folateUg"]!!.value, delta)
         assertTrue(t.basisNote.contains("未填阶段，按孕中期估算"))
+        assertTrue(t.missingProfileHints.any { it.contains("孕期") })
     }
 
     @Test
     fun `pregnancy stage decides energy and protein increments`() {
-        // 《中国孕期妇女膳食指南（2022）》/ DRIs 2013：孕早期 +0/+0，孕中期 +300 kcal/+15 g，孕晚期 +450 kcal/+30 g
         fun target(stage: String) =
             NutritionCalculator.calculateTargetForMember(member(specialNeed = "孕妇营养", pregnancyStage = stage))
         val first = target("孕早期")
+        assertEquals(PhysiologicalStage.PREGNANT_T1, first.physiologicalStage)
         assertEquals(2005.0, first.caloriesKcal, delta)
-        assertEquals(115.2875, first.proteinGrams, 1e-4)      // 2005×0.23/4，无额外蛋白
+        assertEquals(75.1875, first.proteinGrams, 1e-4)
         val second = target("孕中期")
+        assertEquals(PhysiologicalStage.PREGNANT_T2, second.physiologicalStage)
         assertEquals(2305.0, second.caloriesKcal, delta)
-        assertEquals(147.5375, second.proteinGrams, 1e-4)
+        assertEquals(101.4375, second.proteinGrams, 1e-4)
         val third = target("孕晚期")
+        assertEquals(PhysiologicalStage.PREGNANT_T3, third.physiologicalStage)
         assertEquals(2455.0, third.caloriesKcal, delta)
-        assertEquals(171.1625, third.proteinGrams, 1e-4)     // 2455×0.23/4=141.1625 + 30
+        assertEquals(122.0625, third.proteinGrams, 1e-4)     // 2455×0.15/4 + 30
+        assertEquals(29.0, third.micronutrientTargets["ironMg"]!!.value, delta)
         assertTrue(third.basisNote.contains("孕晚期"))
-        assertTrue(third.basisNote.contains("+450"))
-        assertTrue(third.basisNote.contains("+30"))
     }
 
     @Test
-    fun `extreme and non finite inputs stay finite and positive`() {
+    fun `extreme and non finite inputs stay finite and positive with hints`() {
         val t = NutritionCalculator.calculateTarget(
             UserProfile(age = Int.MAX_VALUE, heightCm = Double.NaN, weightKg = Double.POSITIVE_INFINITY)
         )
-        // 年龄按 105、身高 170、体重 65 回退：BMR = 650 + 1062.5 − 525 + 5 = 1192.5；×1.25 = 1490.6 → 1491
         assertEquals(1491.0, t.caloriesKcal, delta)
         assertTrue(t.proteinGrams.isFinite() && t.proteinGrams > 0)
         assertTrue(t.carbsGrams.isFinite() && t.carbsGrams > 0)
-        assertTrue(t.waterMl in 1200..3200)
+        assertTrue(t.waterMl in 700..2700)
+        assertTrue(t.missingProfileHints.isNotEmpty())
         val neg = NutritionCalculator.calculateTarget(UserProfile(age = 0, heightCm = 10.0, weightKg = 0.5, gender = Gender.FEMALE))
         assertTrue(neg.caloriesKcal.isFinite() && neg.caloriesKcal > 0)
-        assertTrue(neg.basisNote.contains("边界"))
-    }
-
-    @Test
-    fun `water is clamped between 1200 and 3200`() {
-        assertEquals(1200, NutritionCalculator.calculateTarget(UserProfile(weightKg = 40.0)).waterMl)
-        assertEquals(2010, NutritionCalculator.calculateTarget(UserProfile(weightKg = 67.0)).waterMl)
-        assertEquals(3200, NutritionCalculator.calculateTarget(UserProfile(weightKg = 150.0)).waterMl)
+        assertTrue(neg.missingProfileHints.isNotEmpty())
     }
 
     // ---------- L1 特殊饮食需求 ----------
@@ -195,56 +241,57 @@ class NutritionCalculatorTest {
         NutritionCalculator.calculateTargetForMember(member(specialNeed = specialNeed))
 
     @Test
-    fun `sugar control cuts 100 kcal and raises protein`() {
+    fun `sugar control cuts 100 kcal and adjusts macro ratios`() {
         val t = targetFor("控糖减脂")
         assertEquals(1905.0, t.caloriesKcal, delta)
-        assertEquals(114.3, t.proteinGrams, delta)        // 1905×0.24/4
-        assertEquals(59.26667, t.fatGrams, 1e-4)          // 1905×0.28/9
+        assertEquals(95.25, t.proteinGrams, delta)           // 1905×0.20/4
+        assertEquals(59.26667, t.fatGrams, 1e-4)             // 1905×0.28/9
         assertEquals(30.0, t.fiberGrams, delta)
+        assertTrue(t.isEnergyBalanced)
     }
 
     @Test
     fun `muscle gain adds 150 kcal and uses high protein ratio`() {
         val t = targetFor("增肌高蛋白")
         assertEquals(2155.0, t.caloriesKcal, delta)
-        assertEquals(140.075, t.proteinGrams, delta)      // 2155×0.26/4
-        assertEquals(52.67778, t.fatGrams, 1e-4)          // 2155×0.22/9
+        assertEquals(118.525, t.proteinGrams, delta)         // 2155×0.22/4
+        assertEquals(52.67778, t.fatGrams, 1e-4)             // 2155×0.22/9
+        assertTrue(t.isEnergyBalanced)
     }
 
     @Test
-    fun `elderly lowers sodium to 1600`() {
+    fun `elderly lowers sodium to 1600 and uses 18 percent protein ratio`() {
         val t = targetFor("老人少盐软烂")
+        assertEquals(PhysiologicalStage.OLDER_ADULT, t.physiologicalStage)
         assertEquals(2005.0, t.caloriesKcal, delta)
         assertEquals(1600.0, t.maxSodiumMg, delta)
-        assertEquals(105.2625, t.proteinGrams, delta)      // 2005×0.21/4
+        assertEquals(90.225, t.proteinGrams, delta)          // 2005×0.18/4
+        assertEquals(1000.0, t.micronutrientTargets["calciumMg"]!!.value, delta)
     }
 
     @Test
     fun `adult tagged as child keeps at least 1400 kcal and sodium 1500`() {
-        // 成人身材被标成「儿童补钙」时保留原有 1400 kcal 经验下限（真实儿童见下方 Schofield 用例）
         val t = targetFor("儿童补钙")
-        assertEquals(2005.0, t.caloriesKcal, delta)        // 成人身材已高于 1400，不改动
+        assertEquals(2005.0, t.caloriesKcal, delta)
         assertEquals(1500.0, t.maxSodiumMg, delta)
-        assertEquals(110.275, t.proteinGrams, delta)      // 2005×0.22/4
+        assertEquals(75.1875, t.proteinGrams, delta)         // 2005×0.15/4
     }
 
     @Test
     fun `weak stomach lowers fat ratio and sodium`() {
         val t = targetFor("胃肠偏弱少辣")
-        assertEquals(49.01111, t.fatGrams, 1e-4)          // 2005×0.22/9
+        assertEquals(49.01111, t.fatGrams, 1e-4)             // 2005×0.22/9
         assertEquals(1800.0, t.maxSodiumMg, delta)
-        assertEquals(100.25, t.proteinGrams, delta)
+        assertEquals(75.1875, t.proteinGrams, delta)
     }
 
     @Test
     fun `special need branches are evaluated in priority order`() {
-        // 同时包含「控糖」与「增肌」时命中排在前面的控糖分支（−100 而非 +150）
         assertEquals(1905.0, targetFor("控糖增肌").caloriesKcal, delta)
     }
 
     @Test
     fun `calculateTarget ignores profile special need and uses balanced defaults`() {
-        // 档案对象没有 specialNeed 字段，只能走常规均衡分支
         assertDefaultMale(NutritionCalculator.calculateTarget(UserProfile()))
     }
 
@@ -258,13 +305,11 @@ class NutritionCalculatorTest {
 
     @Test
     fun `portion factor for default male is 1_05`() {
-        // 2005/1900 = 1.0553 → 四舍五入到 0.05 步长 = 1.05
         assertEquals(1.05, NutritionCalculator.estimateMemberPortionFactor(member()), 1e-9)
     }
 
     @Test
     fun `portion factor for default female is 0_95`() {
-        // 1797/1900 = 0.9458 → 0.95
         assertEquals(0.95, NutritionCalculator.estimateMemberPortionFactor(member(gender = Gender.FEMALE)), 1e-9)
     }
 
@@ -307,11 +352,12 @@ class NutritionCalculatorTest {
         )
         assertEquals(2, h.activeMemberCount)
         assertEquals(4010.0, h.totalTarget.caloriesKcal, delta)
-        assertEquals(200.5, h.totalTarget.proteinGrams, delta)
-        assertEquals(4020, h.totalTarget.waterMl)
+        assertEquals(150.375, h.totalTarget.proteinGrams, delta)
+        assertEquals(3400, h.totalTarget.waterMl)
         assertEquals(4000.0, h.totalTarget.maxSodiumMg, delta)
         assertEquals(2.10, h.servingMultiplier, 1e-9)
         assertEquals(2.10, h.stapleRiceFactor, 1e-9)
+        assertTrue(h.totalTarget.isEnergyBalanced)
     }
 
     @Test
@@ -344,7 +390,6 @@ class NutritionCalculatorTest {
 
     @Test
     fun `sugar control members reduce staple rice factor by 20 percent`() {
-        // 控糖成员热量 1905 → 份量系数 1905/1900 = 1.0；主食 1.0×0.80 = 0.80
         val h = NutritionCalculator.calculateHouseholdTarget(
             listOf(member("控糖", specialNeed = "控糖减脂")), UserProfile()
         )
@@ -473,10 +518,10 @@ class NutritionCalculatorTest {
         assertEquals("2.5", NutritionCalculator.formatFactor(2.5))
     }
 
-    // ---------- 属性测试（固定种子循环代替 Kotest） ----------
+    // ---------- 属性测试（固定种子循环） ----------
 
     @Test
-    fun `property - random members always produce a physically consistent target`() {
+    fun `property - random members always produce a physically consistent and energy balanced target`() {
         val rng = Random(20261225L)
         repeat(1000) {
             val m = member(
@@ -490,17 +535,17 @@ class NutritionCalculatorTest {
                 specialNeed = SPECIAL_NEED_OPTIONS[rng.nextInt(SPECIAL_NEED_OPTIONS.size)]
             )
             val t = NutritionCalculator.calculateTargetForMember(m)
-            // 成人 1100 kcal 下限；儿童（<18 岁）改用 Schofield 公式，下限为其基础代谢，不再套成人下限
             assertTrue("calories floor at $m", t.caloriesKcal >= (if (m.age < NutritionCalculator.CHILD_AGE_LIMIT) 1.0 else 1100.0) - delta)
             assertTrue("calories finite at $m", t.caloriesKcal.isFinite())
-            assertTrue(t.carbsGrams >= 110.0 - delta)
-            assertTrue("water clamp", t.waterMl in 1200..3200)
-            assertTrue("protein floor", t.proteinGrams >= m.weightKg * 1.1 - delta)
+            assertTrue("protein positive", t.proteinGrams > 0.0)
+            assertTrue("carbs non negative", t.carbsGrams >= 0.0)
+            assertTrue("water range", t.waterMl in 700..2700)
             assertTrue("sodium caps", t.maxSodiumMg in listOf(1500.0, 1600.0, 1800.0, 2000.0, 2300.0))
-            // 脂肪严格按比例换算；三大营养素热量之和不应超过目标热量（碳水触底时才会超出）
-            val macroKcal = t.proteinGrams * 4 + t.fatGrams * 9 + t.carbsGrams * 4
-            assertTrue(macroKcal <= t.caloriesKcal + 1e-3 || abs(t.carbsGrams - 110.0) < delta)
+            assertTrue("micronutrients count", t.micronutrientTargets.size == 16)
+            assertTrue("energy balanced at $m", t.isEnergyBalanced)
+            assertEquals(t.caloriesKcal, t.macroEnergyKcal, 1e-3)
             assertTrue("fat ratio", t.fatGrams > 0 && t.fatGrams < t.caloriesKcal / 9.0 * 0.30)
+            assertTrue(abs(t.energyBalanceDiffKcal) < 1e-3)
         }
     }
 

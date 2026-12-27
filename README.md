@@ -2,7 +2,7 @@
 
 结合全国多地域饮食习惯（八大菜系 + 东北/西北/京津/云贵）、二十四节气与全人群均衡营养目标设计的原生 Android 应用（Kotlin + Jetpack Compose + Room + DataStore + WorkManager + AlarmManager）。离线优先、零服务器成本，支持按需接入自定义大模型 API 与第三方菜谱网页导入。
 
-应用版本 v1.1.3-beta（versionCode 5，由 GitHub Actions 签名构建并发布，Pre-release），数据库版本 v9。
+应用版本 v1.1.3-beta（versionCode 5，由 GitHub Actions 签名构建并发布，Pre-release；当前 `main` 分支已完成 V1.2 营养引擎专项整改代码落地），数据库版本 v10。
 
 ## 名称由来
 
@@ -46,10 +46,23 @@
 - **AI 库存安全**：缺少或不支持的 action、数量或单位会明确报错，不再猜成 ADD、200 克或克单位；ADD / UPDATE 需要合法重量数量，DELETE 需要明确动作。无效批次不会写库，保留预览确认、单次提交闸门和事务回滚。
 - **数据库兼容**：本轮未修改数据库结构，版本保持 v9；既有未核实数值不删除、不覆盖。
 
+## V1.2 营养引擎专项整改（第 0–8 阶段）
+
+对照《XiangMealPlann 营养引擎专项整改技术规范（V1.0）》完成第 0–8 阶段代码整改，详情见 [前置审计](docs/V1.2_营养引擎整改前置审计.md) 与 [验收清单](docs/V1.2_营养引擎整改验收清单.md)：
+
+- **食材营养模型与溯源（阶段 1）**：`IngredientEntity` 扩展 26 项营养素列（2 项脂肪 + 8 项矿物质 + 10 项维生素等）及 5 项溯源/口径字段（`sourceVersion`、`foodCode`、`foodState`、`ediblePortion`、`verifiedBy`）；新增 `FoodState` 枚举、`INVALID` 校验状态与 `hasSameNutritionBasis()` 口径比对；Room 数据库升级至 **v10**（`MIGRATION_9_10`）。
+- **权威标准与目标计算（阶段 2）**：新增 `domain/nutrition/NutritionStandards.kt`（WS/T 578.1 成人 AMDR、膳食纤维 AI、DG 2022 饮水量基准及 16 项微量营养素目标，含 `verified` 字段区分已核实与待 2023 版 DRIs 全表复核项）；更新 `NutritionCalculator.kt`（默认成人蛋白占比 0.20 → 0.15，移除普通成人盲目 `weightKg * 1.1` 下限，增加能量平衡校验、`missingProfileHints` 与 `isEstimate = true`）。
+- **菜谱营养与出成率（阶段 3）**：新增 `domain/nutrition/RecipeNutritionCalculator.kt`（`RecipeYield`、`RecipeNutritionQuality`、`CookingRetentionFactor`、可食部折算、生熟口径不一致告警、额外调味料与家庭采购估算）；`Daos.kt` 中 `RecipeWithIngredients` 新增 `nutritionQuality` 与 `calculateNutrition(...)`。
+- **多标签食物结构（阶段 4）**：新增 `domain/nutrition/FoodGroupStructure.kt`（多标签 `FoodGroup`、`FoodGroupStandards`、覆盖 71 种内置种子食材的 `FoodGroupClassifier`，以及去重分层统计的日/周评价与 12/25 种食物多样性目标）。
+- **排菜硬/软约束加固（阶段 5）**：修复 `MealPlanGenerator.kt` 中 `selectSpecificMeal` 绕过硬约束的问题，新增 `SelectMealStatus`、`SelectMealResult` 与 `selectSpecificMealChecked(...)`（`MainViewModel.kt` 两处调用均返回明确拒绝原因）；加入食物组软约束加分（深色蔬菜、全谷物、大豆坚果、近 6 天吃鱼不足 2 天时鱼类加分）。
+- **家庭多人营养规划（阶段 6）**：新增 `domain/nutrition/FamilyNutritionPlanner.kt`（成员独立目标与份量系数、`SharedDishEntry` 单菜系数覆盖、采购合并、忌口并集，以及家庭总热量达标 `householdCaloriesOnTrack` 与全员达标 `allMembersOnTrack` 区分）。
+- **评估报告与录入安全（阶段 7）**：新增 `domain/nutrition/NutritionReportEngine.kt`（5 态 `NutrientEvaluationStatus`，日报告含宏/微量与食物结构，周报告分离日均与周累计）；`AiRecipeValidator` 新增 `checkNutritionDataSafety(ingredient)`；`NutritionFillDialog.kt` 增加 `foodState` 标签与 `ediblePortion` 输入，`MainViewModel.fillIngredientNutrition(...)` 同步落库溯源字段。
+- **种子食材营养核实（`SEED_DATA_VERSION = 3`）**：对照《中国食物成分表 标准版（第6版）》与国家疾控中心《食物营养成分查询平台》核实并写入 `seed_data.json`——71 种内置食材中 **67 种 `VERIFIED`**、**4 种如实保留 `UNVERIFIED`**（`30 剁辣椒`、`31 生姜大蒜`、`36 酸豆角`、`66 浏阳豆豉`）；未收录的 8 项营养素保持 `null`；`SeedDataLoader.kt` 支持老用户升级时仅原位回填未核实且未手动修改过的内置种子食材（`id < 1000`、`nutritionUpdatedAt == null`），详见 [种子食材营养核实表](docs/V1.2_种子食材营养核实表.md)。
+
 ## 技术栈与环境
 
 - **语言与界面**：Kotlin 2.0.21 + Jetpack Compose（Material 3，Compose BOM 2024.11.00）
-- **本地存储**：Room 2.6.1（KSP，`version = 9`，`exportSchema = true`）+ DataStore Preferences 1.1.1
+- **本地存储**：Room 2.6.1（KSP，`version = 10`，`exportSchema = true`）+ DataStore Preferences 1.1.1
 - **后台调度**：WorkManager 2.9.1 + AlarmManager（精确闹钟权限变更监听与自动降级）
 - **AI 与网络**：`HttpURLConnection` + `org.json` 零额外依赖，兼容 OpenAI 风格接口与 Ollama；网页导入自带 SSRF 防护
 - **构建环境**：Gradle 8.14.5 / Android Gradle Plugin 8.13.2 / JDK 17+
@@ -57,15 +70,16 @@
 
 ## 数据库版本与迁移
 
-当前 `AppDatabase` 版本 v9，迁移注册在 `AppDatabase.ALL_MIGRATIONS`，迁移实测见 `androidTest` 的 `MigrationTest`：
+当前 `AppDatabase` 版本 v10，迁移注册在 `AppDatabase.ALL_MIGRATIONS`，迁移实测见 `androidTest` 的 `MigrationTest`：
 
 | 迁移 | 说明 |
 | --- | --- |
 | 6 → 7 | `ingredients` 六项营养列改为可空（null = 未知）；新增 `nutritionSource`、`nutritionReference`、`nutritionVerificationStatus`、`nutritionUpdatedAt`；`family_members` 新增 `pregnancyStage`；旧数据统一标为「未核实 / UNVERIFIED」 |
 | 7 → 8 | 库存由「一种食材一行」改为批次表 `pantry_lots`，旧行逐条迁为一条批次，数量、更新日、到期日原样保留 |
 | 8 → 9 | `ingredients` 新增 `nutritionSourceTag`（补全营养时的来源标记），旧数据默认空串（即默认「已核实」） |
+| 9 → 10 | `ingredients` 一次性扩展 26 项营养素列（脂肪/矿物质/维生素）及 5 项溯源/口径字段（`sourceVersion`、`foodCode`、`foodState`、`ediblePortion`、`verifiedBy`） |
 
-已移除 `fallbackToDestructiveMigration()`；导出 schema 见 `app/schemas/`（6 / 7 / 8 / 9）。后续修改表结构时请升级版本号并补充显式 `Migration`。
+已移除 `fallbackToDestructiveMigration()`；导出 schema 见 `app/schemas/`（6 / 7 / 8 / 9 / 10）。后续修改表结构时请升级版本号并补充显式 `Migration`。
 
 ## 目录结构
 
@@ -73,12 +87,16 @@
 .github/workflows/
 ├── ci.yml                        # push/PR 到 main：单测 + Lint + 构建 + 覆盖率；API 34 模拟器跑 androidTest
 └── release.yml                   # 打 v* tag 或手动触发：校验签名 Secrets → 签名构建 → 发布 Release → 覆盖升级检查
-docs/audit/
-├── PROJECT_AUDIT.md              # 项目审查报告（阶段 A）
-├── OPTIMIZATION_REPORT.md        # 整改完成报告（阶段 E）
-└── D1_D2_REMEDIATION_REPORT.md   # 营养可信度与 AI 库存安全整改报告
+docs/
+├── V1.2_种子食材营养核实表.md      # 71 种内置种子食材核实对照表（67 VERIFIED / 4 UNVERIFIED）
+├── V1.2_营养引擎整改前置审计.md    # V1.2 整改前置审计（阶段 0）
+├── V1.2_营养引擎整改验收清单.md    # V1.2 整改验收清单（阶段 8）
+└── audit/
+    ├── PROJECT_AUDIT.md              # 项目审查报告（阶段 A）
+    ├── OPTIMIZATION_REPORT.md        # 整改完成报告（阶段 E）
+    └── D1_D2_REMEDIATION_REPORT.md   # 营养可信度与 AI 库存安全整改报告
 app/
-├── schemas/                      # Room 导出 schema（6/7/8/9.json）
+├── schemas/                      # Room 导出 schema（6/7/8/9/10.json）
 └── src/
     ├── main/java/com/xiangmeal/planner/
     │   ├── MainActivity.kt       # 入口：按外观设置解析深浅色，申请通知权限
@@ -86,13 +104,15 @@ app/
     │   ├── di/AppContainer.kt    # 轻量手动依赖注入
     │   ├── ai/                   # AiConfig / AiApiClient（OpenAI 兼容 / Ollama）
     │   ├── data/
-    │   │   ├── local/            # Entities、Daos、AppDatabase（v9）、SeedDataLoader
+    │   │   ├── local/            # Entities、Daos、AppDatabase（v10）、SeedDataLoader
     │   │   ├── preferences/      # UserPreferences（DataStore）、ApiKeyCrypto（AES-256-GCM）
     │   │   └── remote/           # RecipeWebImporter（JSON-LD / Meta 导入，SSRF 防护）
     │   ├── domain/               # 纯业务规则：NutritionCalculator、NutritionFillRules、MealPlanGenerator、
     │   │   │                     # MealSlotRules、ProcurementEngine、PantryLotRules、TomorrowRestockRules、
     │   │   │                     # HomeSummaryRules、ThemeMode、AiRecipeValidator、AiRecipeDraft、
     │   │   │                     # AiPantryApplier、AiDataRules、RecipeFilters、SolarTermHelper 等
+    │   │   └── nutrition/        # V1.2 营养引擎：NutritionStandards、RecipeNutritionCalculator、
+    │   │                         # FoodGroupStructure、FamilyNutritionPlanner、NutritionReportEngine
     │   ├── reminder/             # WorkManager Worker、AlarmManager 调度、开机/权限变更接收器、通知助手
     │   └── ui/
     │       ├── MainScreen.kt     # 底部 5 页签：食谱 / 名单 / 采购 / 库存 / 我的
@@ -100,7 +120,7 @@ app/
     │       ├── viewmodel/MainViewModel.kt
     │       └── screens/          # MealPlanScreen、RecipeCatalogScreen、ShoppingScreen、PantryScreen、
     │                             # ProfileSettingsScreen、NutritionFillDialog、AiUiSections
-    ├── test/                     # JVM 单元测试（23 个测试类）
+    ├── test/                     # JVM 单元测试（含 domain/nutrition/ 下 4 个 V1.2 新增测试类）
     └── androidTest/              # 仪器测试：迁移、事务回滚、批次库存、采购重建、补全营养、提醒 Worker、备份导入、首启闸门
 ```
 
@@ -120,7 +140,13 @@ app/
 
 ## 测试与 CI 现状
 
-最新验证结果（main `c94606a`，2026-12-27 GitHub Actions CI run 52062975796）：
+**V1.2 营养引擎整改本地验证（当前工作区）：**
+
+- `./gradlew testDebugUnitTest --no-daemon`：本机 **311 通过 / 0 失败**（含 V1.2 新增 `domain/nutrition/` 4 个测试类及 `SeedDataTest`、`NutritionCalculatorTest`、`MealPlanGeneratorTest` 等回归测试）。
+- `./gradlew connectedDebugAndroidTest`：真机 Xiaomi `M2007J17C`（Android 12）`MigrationTest`（含 `9 → 10`）通过。
+- 尚未提交推送至 GitHub Actions 重跑云端 CI，以下为 `v1.1.3-beta` 基线记录：
+
+**基线验证结果（main `c94606a`，2026-12-27 GitHub Actions CI run 52062975796）：**
 
 | 检查 | 结果 |
 | --- | --- |
@@ -133,6 +159,8 @@ CI（`.github/workflows/ci.yml`）在推送到 `main` 及对 `main` 的 Pull Req
 
 ## 已知限制与未完成事项
 
+- **V1.2 微量营养素标准待复核**：`NutritionStandards.kt` 中部分微量营养素目标当前标为 `verified = false`，待对照《中国居民膳食营养素参考摄入量（2023 版）》全表逐项复核。
+- **V1.2 报告页面 UI 待接入**：`NutritionReportEngine` 与 `FamilyNutritionPlanner` 已完成领域层逻辑与单测，周报告及成员独立营养报告的 Compose 界面尚未接入。
 - **冷启动提示时机**：冷启动后若未触发采购重算（如点击「重算差额」或修改食谱），「明天需补买」提示在首页与采购页均不显示，需待重算后才出现；两处口径一致，目前沿用原有重算时机，是否改为进入页面自动重算待确认。
 - **历史来源标记**：升级前自填的营养来源标记原样展示，尚未迁移到固定枚举。
 - **真机新功能验证**：新界面在模拟器实际操作验证过；真机仍为旧版本，新版本界面尚未在真机验证。
@@ -159,6 +187,9 @@ CI（`.github/workflows/ci.yml`）在推送到 `main` 及对 `main` 的 Pull Req
 
 ## 文档
 
+- [V1.2 种子食材营养核实表（67 VERIFIED / 4 UNVERIFIED）](docs/V1.2_种子食材营养核实表.md)
+- [V1.2 营养引擎整改前置审计（阶段 0）](docs/V1.2_营养引擎整改前置审计.md)
+- [V1.2 营养引擎整改验收清单（阶段 8）](docs/V1.2_营养引擎整改验收清单.md)
 - [项目审查报告（阶段 A）](docs/audit/PROJECT_AUDIT.md)
 - [整改完成报告（阶段 E）](docs/audit/OPTIMIZATION_REPORT.md)
 - [D1 + D2 营养可信度与 AI 库存安全整改报告](docs/audit/D1_D2_REMEDIATION_REPORT.md)

@@ -336,6 +336,37 @@ class MealPlanGeneratorTest {
         assertEquals(listOf(113L), planDao.items.filter { it.mealType == "LUNCH_1" }.map { it.recipeId })
     }
 
+    @Test
+    fun `selecting a dish with avoided ingredient is blocked`() = runTest {
+        // 102 = 芹菜炒猪肉（含忌口词「猪」）
+        val result = generator().selectSpecificMealChecked(day, "LUNCH_1", 102, profile(avoid = "猪"))
+        assertEquals(SelectMealStatus.VIOLATES_AVOID, result.status)
+        assertFalse(result.written)
+        assertTrue(result.reason.contains("忌口"))
+        assertEquals(0, planDao.writeCount)
+        assertTrue(planDao.items.isEmpty())
+    }
+
+    @Test
+    fun `selecting a dish exceeding household spice limit is blocked`() = runTest {
+        // 114 = 红烧肉（辣度 2）
+        val strictMembers = FakeFamilyMemberDao(listOf(member(maxSpice = 0)))
+        val gen = MealPlanGenerator(recipeDao, planDao, strictMembers, pantryDao, random = Random(42L))
+        val result = gen.selectSpecificMealChecked(day, "DINNER_1", 114, profile())
+        assertEquals(SelectMealStatus.EXCEEDS_SPICE_LIMIT, result.status)
+        assertFalse(result.written)
+        assertTrue(result.reason.contains("辣度"))
+        assertEquals(0, planDao.writeCount)
+    }
+
+    @Test
+    fun `selecting a non existent recipe returns RECIPE_NOT_FOUND`() = runTest {
+        val result = generator().selectSpecificMealChecked(day, "LUNCH_1", 999999L, profile())
+        assertEquals(SelectMealStatus.RECIPE_NOT_FOUND, result.status)
+        assertFalse(result.written)
+        assertEquals(0, planDao.writeCount)
+    }
+
     // ---------- generateForDateDetailed：无法满足条件时的留空报告 ----------
 
     @Test

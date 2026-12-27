@@ -1,23 +1,35 @@
 package com.xiangmeal.planner.data.local
 
-import com.xiangmeal.planner.data.preferences.UserPreferencesRepository
-import kotlinx.coroutines.flow.first
 import android.content.Context
 import androidx.room.withTransaction
 import com.xiangmeal.planner.data.local.entity.FamilyMemberEntity
+import com.xiangmeal.planner.data.local.entity.FoodState
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.data.local.entity.RecipeEntity
 import com.xiangmeal.planner.data.local.entity.RecipeIngredientCrossRef
+import com.xiangmeal.planner.data.preferences.UserPreferencesRepository
+import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 
 object SeedDataLoader {
     /**
      * 种子数据版本号：每次扩充 seed_data.json 后递增。
-     * 1 = 初始 64 种食材 / 74 道菜谱；2 = 新增八大菜系 80 道菜谱与 7 种食材。
-     * 已安装用户升级后按「缺失 id」增量补种一次（INSERT OR IGNORE），
-     * 不覆盖已有食材、菜谱，也不触碰用户自建数据（自建 id 从 1000 起）。
+     * 1 = 初始 64 种食材 / 74 道菜谱；2 = 新增八大菜系 80 道菜谱与 7 种食材；
+     * 3 = 对照《中国食物成分表 标准版（第6版）》与国家营养查询平台核实并回填 71 种种子食材营养参考值与溯源字段（67 VERIFIED / 4 UNVERIFIED）。
+     * 已安装用户升级后按「缺失 id」增量补种（INSERT OR IGNORE），并仅原位回填未核实且未被用户手动修改过的内置种子食材（id < 1000、nutritionUpdatedAt == null）。
      */
-    const val SEED_DATA_VERSION = 2
+    const val SEED_DATA_VERSION = 3
+
+    private fun optNullableDouble(obj: JSONObject, key: String): Double? {
+        if (!obj.has(key) || obj.isNull(key)) return null
+        val v = obj.optDouble(key, Double.NaN)
+        return if (v.isFinite()) v else null
+    }
+
+    private fun optNullableString(obj: JSONObject, key: String): String? {
+        if (!obj.has(key) || obj.isNull(key)) return null
+        return obj.optString(key, "").trim().ifEmpty { null }
+    }
 
     private fun hasVerifiableNutritionSource(obj: JSONObject): Boolean {
         if (obj.optString("nutritionVerificationStatus") != IngredientEntity.NUTRITION_STATUS_VERIFIED) return false
@@ -31,8 +43,8 @@ object SeedDataLoader {
         ) return false
         if (listOf("AI", "猜", "估").any { source.contains(it, ignoreCase = true) || reference.contains(it, ignoreCase = true) }) return false
         return listOf("caloriesPer100g", "proteinPer100g", "carbsPer100g", "fatPer100g").all { key ->
-            val value = obj.optDouble(key, Double.NaN)
-            obj.has(key) && !obj.isNull(key) && value.isFinite() && value >= 0.0
+            val value = optNullableDouble(obj, key)
+            value != null && value >= 0.0
         }
     }
 
@@ -49,31 +61,54 @@ object SeedDataLoader {
             val ingredients = buildList {
                 for (i in 0 until ingredientsArray.length()) {
                     val obj = ingredientsArray.getJSONObject(i)
+                    val verified = hasVerifiableNutritionSource(obj)
                     add(
                         IngredientEntity(
                             id = obj.getLong("id"),
                             name = obj.getString("name"),
                             category = obj.getString("category"),
                             unitLabel = obj.getString("unitLabel"),
-                            caloriesPer100g = obj.getDouble("caloriesPer100g"),
-                            proteinPer100g = obj.getDouble("proteinPer100g"),
-                            carbsPer100g = obj.getDouble("carbsPer100g"),
-                            fatPer100g = obj.getDouble("fatPer100g"),
-                            fiberPer100g = obj.getDouble("fiberPer100g"),
-                            sodiumMgPer100g = obj.getDouble("sodiumMgPer100g"),
+                            caloriesPer100g = optNullableDouble(obj, "caloriesPer100g"),
+                            proteinPer100g = optNullableDouble(obj, "proteinPer100g"),
+                            carbsPer100g = optNullableDouble(obj, "carbsPer100g"),
+                            fatPer100g = optNullableDouble(obj, "fatPer100g"),
+                            fiberPer100g = optNullableDouble(obj, "fiberPer100g"),
+                            sodiumMgPer100g = optNullableDouble(obj, "sodiumMgPer100g"),
+                            saturatedFatPer100g = optNullableDouble(obj, "saturatedFatPer100g"),
+                            transFatPer100g = optNullableDouble(obj, "transFatPer100g"),
+                            calciumMgPer100g = optNullableDouble(obj, "calciumMgPer100g"),
+                            ironMgPer100g = optNullableDouble(obj, "ironMgPer100g"),
+                            potassiumMgPer100g = optNullableDouble(obj, "potassiumMgPer100g"),
+                            magnesiumMgPer100g = optNullableDouble(obj, "magnesiumMgPer100g"),
+                            zincMgPer100g = optNullableDouble(obj, "zincMgPer100g"),
+                            phosphorusMgPer100g = optNullableDouble(obj, "phosphorusMgPer100g"),
+                            iodineUgPer100g = optNullableDouble(obj, "iodineUgPer100g"),
+                            seleniumUgPer100g = optNullableDouble(obj, "seleniumUgPer100g"),
+                            vitaminAUgRaePer100g = optNullableDouble(obj, "vitaminAUgRaePer100g"),
+                            vitaminB1MgPer100g = optNullableDouble(obj, "vitaminB1MgPer100g"),
+                            vitaminB2MgPer100g = optNullableDouble(obj, "vitaminB2MgPer100g"),
+                            vitaminB6MgPer100g = optNullableDouble(obj, "vitaminB6MgPer100g"),
+                            vitaminB12UgPer100g = optNullableDouble(obj, "vitaminB12UgPer100g"),
+                            vitaminCMgPer100g = optNullableDouble(obj, "vitaminCMgPer100g"),
+                            vitaminDUgPer100g = optNullableDouble(obj, "vitaminDUgPer100g"),
+                            vitaminEMgPer100g = optNullableDouble(obj, "vitaminEMgPer100g"),
+                            vitaminKUgPer100g = optNullableDouble(obj, "vitaminKUgPer100g"),
+                            folateUgPer100g = optNullableDouble(obj, "folateUgPer100g"),
                             shelfLifeDays = obj.getInt("shelfLifeDays"),
                             storageType = obj.getString("storageType"),
-                            // 种子食材的数值随项目内置，当前没有可追溯出处：如实标注「未核实」，
-                            // 不编造来源。seed_data.json 可选提供 nutritionSource / nutritionReference，
-                            // 只有确实能给出处时才写入并标记 VERIFIED。
                             nutritionSource = obj.optString("nutritionSource", IngredientEntity.NUTRITION_SOURCE_UNVERIFIED),
-                            nutritionReference = obj.optString("nutritionReference", "").ifBlank { null },
-                            nutritionVerificationStatus = if (hasVerifiableNutritionSource(obj)) {
+                            nutritionReference = optNullableString(obj, "nutritionReference"),
+                            nutritionVerificationStatus = if (verified) {
                                 IngredientEntity.NUTRITION_STATUS_VERIFIED
                             } else {
                                 IngredientEntity.NUTRITION_STATUS_UNVERIFIED
                             },
-                            nutritionUpdatedAt = null
+                            nutritionUpdatedAt = null,
+                            sourceVersion = optNullableString(obj, "sourceVersion"),
+                            foodCode = optNullableString(obj, "foodCode"),
+                            foodState = FoodState.fromStored(optNullableString(obj, "foodState")).name,
+                            ediblePortion = optNullableDouble(obj, "ediblePortion"),
+                            verifiedBy = optNullableString(obj, "verifiedBy")
                         )
                     )
                 }
@@ -115,10 +150,19 @@ object SeedDataLoader {
                 }
             }
 
-            // 只补种数据库里尚不存在的 id：首启时全部缺失即完整播种，老用户升级只补新增项
-            val existingIngredientIds = db.ingredientDao().getAllIds().toSet()
+            val existingIngredientsById = db.ingredientDao().getAll().associateBy { it.id }
+            val existingIngredientIds = existingIngredientsById.keys
             val existingRecipeIds = db.recipeDao().getAllIds().toSet()
             val newIngredients = ingredients.filter { it.id !in existingIngredientIds }
+            val backfillIngredients = ingredients.filter { candidate ->
+                val existing = existingIngredientsById[candidate.id] ?: return@filter false
+                existing.id < 1000L &&
+                    existing.nutritionUpdatedAt == null &&
+                    existing.nutritionVerificationStatus != IngredientEntity.NUTRITION_STATUS_VERIFIED &&
+                    (candidate.nutritionVerificationStatus == IngredientEntity.NUTRITION_STATUS_VERIFIED ||
+                        existing.foodState != candidate.foodState ||
+                        existing.ediblePortion != candidate.ediblePortion)
+            }
             val newRecipes = recipes.filter { it.id !in existingRecipeIds }
             val newRecipeIds = newRecipes.map { it.id }.toSet()
             val knownIngredientIds = existingIngredientIds + newIngredients.map { it.id }
@@ -126,13 +170,12 @@ object SeedDataLoader {
                 it.recipeId in newRecipeIds && it.ingredientId in knownIngredientIds
             }
 
-            // 事务保护播种过程，避免中途异常留下半套数据；不再预置假库存以免误导首次采购清单
             db.withTransaction {
                 db.ingredientDao().insertMissing(newIngredients)
+                backfillIngredients.forEach { db.ingredientDao().update(it) }
                 db.recipeDao().insertRecipesMissing(newRecipes)
                 db.recipeDao().insertCrossRefsMissing(newCrossRefs)
             }
-            // 全部成功后再记录版本，中途失败会在下次启动时重试
             preferences.setSeedVersion(SEED_DATA_VERSION)
         }
 

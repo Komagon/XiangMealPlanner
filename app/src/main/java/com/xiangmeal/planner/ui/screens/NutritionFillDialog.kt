@@ -7,11 +7,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,16 +22,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import com.xiangmeal.planner.data.local.entity.FoodState
 import com.xiangmeal.planner.data.local.entity.IngredientEntity
 import com.xiangmeal.planner.domain.NutritionFillInput
 import com.xiangmeal.planner.domain.NutritionFillRules
 import com.xiangmeal.planner.domain.NutritionSourceTags
 
 /**
- * 「补全营养」对话框：按每 100 克手动录入，来源和出处必填。
- * 数值由 NutritionFillRules 校验，不合法时整体拒绝，未填的保持未知。
+ * 「补全营养」对话框：按每 100 克可食部手动录入，来源和出处必填。
+ * V1.2 新增食物状态基准（生/熟/干制/复水/加工/未知）与可食部比例（0 < x <= 1）录入。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -45,9 +46,10 @@ fun NutritionFillDialog(
     var fat by remember(ingredient.id) { mutableStateOf(ingredient.fatPer100g?.toString().orEmpty()) }
     var fiber by remember(ingredient.id) { mutableStateOf(ingredient.fiberPer100g?.toString().orEmpty()) }
     var sodium by remember(ingredient.id) { mutableStateOf(ingredient.sodiumMgPer100g?.toString().orEmpty()) }
+    var ediblePortion by remember(ingredient.id) { mutableStateOf(ingredient.ediblePortion?.toString().orEmpty()) }
+    var foodState by remember(ingredient.id) { mutableStateOf(ingredient.foodStateEnum) }
     var source by remember(ingredient.id) { mutableStateOf(if (ingredient.nutritionSource == IngredientEntity.NUTRITION_SOURCE_UNVERIFIED) "" else ingredient.nutritionSource) }
     var reference by remember(ingredient.id) { mutableStateOf(ingredient.nutritionReference.orEmpty()) }
-    // 来源标记：留空 = 默认的「已核实」；只能从固定枚举里点选（历史自由填写值不回显为选中）
     var sourceTag by remember(ingredient.id) {
         mutableStateOf(ingredient.nutritionSourceTag.takeIf { NutritionSourceTags.isOption(it) }.orEmpty())
     }
@@ -61,7 +63,7 @@ fun NutritionFillDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "按每 100 克可食部填写。四项基础营养、来源和出处必填；膳食纤维和钠可以留空（保持未知）。不要填 AI 生成或估计的数字。",
+                    text = "按每 100 克可食部填写。四项基础营养、来源和出处必填；膳食纤维、钠和可食部比例可以留空（保持未知）。不要填 AI 生成或估计的数字。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -71,6 +73,25 @@ fun NutritionFillDialog(
                 NumberField("脂肪 (g)", fat) { fat = it }
                 NumberField("膳食纤维 (g，可留空)", fiber) { fiber = it }
                 NumberField("钠 (mg，可留空)", sodium) { sodium = it }
+                NumberField("可食部比例 (0~1，可留空)", ediblePortion) { ediblePortion = it }
+                Text(
+                    text = "食物状态基准（如生/熟）：",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FoodState.entries.forEach { state ->
+                        FilterChip(
+                            selected = foodState == state,
+                            onClick = { foodState = state },
+                            shape = RoundedCornerShape(4.dp),
+                            label = { Text(state.label) }
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = source,
                     onValueChange = { source = it },
@@ -110,7 +131,9 @@ fun NutritionFillDialog(
                     NutritionFillInput(
                         calories = calories, protein = protein, carbs = carbs, fat = fat,
                         fiber = fiber, sodiumMg = sodium, source = source, reference = reference,
-                        sourceTag = sourceTag
+                        sourceTag = sourceTag,
+                        foodState = foodState,
+                        ediblePortion = ediblePortion
                     )
                 )
             }) { Text("保存") }

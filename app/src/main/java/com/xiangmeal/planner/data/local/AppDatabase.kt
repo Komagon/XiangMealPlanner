@@ -32,7 +32,7 @@ import com.xiangmeal.planner.data.local.entity.ShoppingItemEntity
         ShoppingItemEntity::class,
         FamilyMemberEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -159,11 +159,59 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        // 注意：必须声明在 MIGRATION_6_7 之后，否则伴生对象初始化顺序会报「must be initialized」
+        /**
+         * v9 -> v10（V1.2 第 1 阶段）：扩展 ingredients 营养数据模型至 26 项营养素与来源/基准字段。
+         * - 全部新增营养素列均为可空 REAL，旧数据保持 NULL（严禁填 0 冒充未知）；
+         * - sourceVersion / foodCode / verifiedBy 为可空 TEXT；
+         * - ediblePortion 为可空 REAL；
+         * - foodState 为 TEXT NOT NULL DEFAULT 'UNKNOWN'。
+         */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val realNullableCols = listOf(
+                    "saturatedFatPer100g",
+                    "transFatPer100g",
+                    "calciumMgPer100g",
+                    "ironMgPer100g",
+                    "potassiumMgPer100g",
+                    "magnesiumMgPer100g",
+                    "zincMgPer100g",
+                    "phosphorusMgPer100g",
+                    "iodineUgPer100g",
+                    "seleniumUgPer100g",
+                    "vitaminAUgRaePer100g",
+                    "vitaminB1MgPer100g",
+                    "vitaminB2MgPer100g",
+                    "vitaminB6MgPer100g",
+                    "vitaminB12UgPer100g",
+                    "vitaminCMgPer100g",
+                    "vitaminDUgPer100g",
+                    "vitaminEMgPer100g",
+                    "vitaminKUgPer100g",
+                    "folateUgPer100g",
+                    "ediblePortion"
+                )
+                realNullableCols.forEach { col ->
+                    db.execSQL("ALTER TABLE `ingredients` ADD COLUMN `$col` REAL")
+                }
+                val textNullableCols = listOf(
+                    "sourceVersion",
+                    "foodCode",
+                    "verifiedBy"
+                )
+                textNullableCols.forEach { col ->
+                    db.execSQL("ALTER TABLE `ingredients` ADD COLUMN `$col` TEXT")
+                }
+                db.execSQL("ALTER TABLE `ingredients` ADD COLUMN `foodState` TEXT NOT NULL DEFAULT 'UNKNOWN'")
+            }
+        }
+
+        // 注意：必须声明在所有 MIGRATION_* 之后，否则伴生对象初始化顺序会报「must be initialized」
         private val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_6_7,
             MIGRATION_7_8,
-            MIGRATION_8_9
+            MIGRATION_8_9,
+            MIGRATION_9_10
         )
 
         fun getInstance(context: Context): AppDatabase {

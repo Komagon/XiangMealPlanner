@@ -54,6 +54,7 @@ class MigrationTest {
         helper.runMigrationsAndValidate("migration-empty.db", 7, true, AppDatabase.MIGRATION_6_7).close()
         helper.runMigrationsAndValidate("migration-empty.db", 8, true, AppDatabase.MIGRATION_7_8).close()
         helper.runMigrationsAndValidate("migration-empty.db", 9, true, AppDatabase.MIGRATION_8_9).close()
+        helper.runMigrationsAndValidate("migration-empty.db", 10, true, AppDatabase.MIGRATION_9_10).close()
     }
 
     /** 在 v6 库里写入「老用户数据」：种子食材 + 自建食材、菜谱与配方、库存、采购记录、家庭成员 */
@@ -191,6 +192,29 @@ class MigrationTest {
         }
         val db = helper.runMigrationsAndValidate("migration-7-8.db", 8, true, AppDatabase.MIGRATION_7_8)
         assertEquals(listOf("1|500|19990|20100", "2|150|20000|20005"), rows(db, "SELECT ingredientId, gramsAvailable, updatedAtEpochDay, expireAtEpochDay FROM pantry_lots ORDER BY id"))
+        db.close()
+    }
+
+    /** v9 -> v10：新增 20 项营养素列、可食部与溯源字段一律为 NULL，foodState 默认 UNKNOWN，原有行数据原样保留 */
+    @Test
+    fun migrate9To10AddsExtendedNutrientsAsNullAndKeepsExistingRows() {
+        helper.createDatabase("migration-9-10.db", 9).apply {
+            execSQL("INSERT INTO ingredients VALUES (1, '大米', '粮油干货', '克', 346.0, 7.4, 77.9, 0.8, 0.7, 4.0, 180, '常温', '中国食物成分表（第6版）', '第6版 第一册 表1-1', 'VERIFIED', 123, '中国食物成分表')")
+            execSQL("INSERT INTO ingredients VALUES (2, '芹菜', '蔬菜', '克', 20.0, 1.2, 3.0, 0.2, 1.0, 80.0, 5, '冷藏', '未核实', NULL, 'UNVERIFIED', NULL, '')")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migration-9-10.db", 10, true, AppDatabase.MIGRATION_9_10)
+        assertEquals(
+            listOf(
+                "1|大米|346|null|null|null|null|null|null|UNKNOWN|中国食物成分表",
+                "2|芹菜|20|null|null|null|null|null|null|UNKNOWN|"
+            ),
+            rows(
+                db,
+                "SELECT id, name, caloriesPer100g, saturatedFatPer100g, calciumMgPer100g, vitaminCMgPer100g, " +
+                    "ediblePortion, sourceVersion, verifiedBy, foodState, nutritionSourceTag FROM ingredients ORDER BY id"
+            )
+        )
         db.close()
     }
 }
