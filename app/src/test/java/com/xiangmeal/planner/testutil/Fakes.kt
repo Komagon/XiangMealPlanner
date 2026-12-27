@@ -87,6 +87,26 @@ class FakeMealPlanDao : MealPlanDao {
         items.removeAll { it.dateEpochDay == dateEpochDay && it.mealType == mealType }
     }
 
+    // P0 备份恢复新增
+    override suspend fun getAllPlans(): List<MealPlanEntity> = plans.sortedBy { it.dateEpochDay }
+    override suspend fun getAllItems(): List<MealPlanItemEntity> =
+        items.sortedWith(compareBy({ it.dateEpochDay }, { it.mealType }))
+
+    override suspend fun insertPlans(plans: List<MealPlanEntity>) {
+        writeCount += plans.size
+        this.plans.addAll(plans)
+    }
+
+    override suspend fun deleteAllItems() {
+        writeCount++
+        items.clear()
+    }
+
+    override suspend fun deleteAllPlans() {
+        writeCount++
+        plans.clear()
+    }
+
     override fun observePlan(dateEpochDay: Long) = emptyFlow<MealPlanEntity?>()
     override fun observePlanItems(dateEpochDay: Long) = emptyFlow<List<MealPlanItemEntity>>()
 }
@@ -139,6 +159,22 @@ class FakeRecipeDao(initial: List<RecipeWithIngredients> = emptyList()) : Recipe
         library.removeAll { it.recipe.id == id }
     }
 
+    // P0 备份恢复新增
+    override suspend fun getAllRecipes(): List<RecipeEntity> = library.map { it.recipe }.sortedBy { it.id }
+    override suspend fun getAllCrossRefs(): List<RecipeIngredientCrossRef> =
+        library.flatMap { r -> r.ingredients.map { it.ref } }
+            .sortedWith(compareBy({ it.recipeId }, { it.ingredientId }))
+
+    override suspend fun deleteCustomCrossRefs(threshold: Long) {
+        library.replaceAll { r ->
+            if (r.recipe.id >= threshold) r.copy(ingredients = emptyList()) else r
+        }
+    }
+
+    override suspend fun deleteCustomRecipes(threshold: Long) {
+        library.removeAll { it.recipe.id >= threshold }
+    }
+
     override fun observeAllRecipesWithIngredients() = emptyFlow<List<RecipeWithIngredients>>()
 }
 
@@ -154,6 +190,13 @@ class FakePantryLotDao : PantryLotDao {
         val id = nextId++
         items += lot.copy(id = id)
         return id
+    }
+
+    // P0 备份恢复新增：保留原 id 批量写入
+    override suspend fun insertAll(lots: List<PantryLotEntity>) {
+        writeCount += lots.size
+        items.addAll(lots)
+        nextId = maxOf(nextId, (lots.maxOfOrNull { it.id } ?: 0L) + 1)
     }
 
     override suspend fun updateGrams(lotId: Long, grams: Double, updatedAtEpochDay: Long) {
@@ -230,6 +273,9 @@ class FakeShoppingDao : ShoppingDao {
         items.removeAll { it.isPurchased }
     }
 
+    // P0 备份恢复新增
+    override suspend fun getAll(): List<ShoppingItemEntity> = items.sortedBy { it.ingredientId }
+
     override fun observeAllWithIngredient() = emptyFlow<List<ShoppingItemWithIngredient>>()
 }
 
@@ -255,6 +301,11 @@ class FakeIngredientDao(initial: List<IngredientEntity> = emptyList()) : Ingredi
     override suspend fun getById(id: Long): IngredientEntity? = items.firstOrNull { it.id == id }
     override suspend fun count(): Int = items.size
     override suspend fun getAllIds(): List<Long> = items.map { it.id }
+    // P0 备份恢复新增
+    override suspend fun deleteCustom(threshold: Long) {
+        items.removeAll { it.id >= threshold }
+    }
+
     override fun observeAll() = emptyFlow<List<IngredientEntity>>()
 }
 
@@ -279,5 +330,14 @@ class FakeFamilyMemberDao(initial: List<FamilyMemberEntity> = emptyList()) : Fam
     override suspend fun getAll(): List<FamilyMemberEntity> = members.sortedBy { it.id }
     override suspend fun getActive(): List<FamilyMemberEntity> = members.filter { it.isActive }.sortedBy { it.id }
     override suspend fun count(): Int = members.size
+    // P0 备份恢复新增：保留原 id 批量写入 / 全量清空
+    override suspend fun insertAll(members: List<FamilyMemberEntity>) {
+        this.members.addAll(members)
+    }
+
+    override suspend fun deleteAll() {
+        members.clear()
+    }
+
     override fun observeAll() = emptyFlow<List<FamilyMemberEntity>>()
 }
