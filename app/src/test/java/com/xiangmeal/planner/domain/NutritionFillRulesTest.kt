@@ -157,4 +157,36 @@ class NutritionFillRulesTest {
         assertEquals("芹菜", updated.name)
         assertEquals(unknown.shelfLifeDays, updated.shelfLifeDays)
     }
+
+    @Test
+    fun `edible portion must be within 0 exclusive to 1 inclusive`() {
+        assertEquals(0.85, NutritionFillRules.validate(input(sourceTag = "").copy(ediblePortion = "0.85")).getOrThrow().ediblePortion!!, 1e-9)
+        assertTrue(NutritionFillRules.validate(input().copy(ediblePortion = "0")).isFailure)
+        assertTrue(NutritionFillRules.validate(input().copy(ediblePortion = "1.2")).isFailure)
+        assertTrue(NutritionFillRules.validate(input().copy(ediblePortion = "-0.5")).isFailure)
+        assertTrue(NutritionFillRules.validate(input().copy(ediblePortion = "abc")).isFailure)
+    }
+
+    @Test
+    fun `modifying verified nutrition values or foodState resets verification status`() {
+        val verified = ingredient(10, name = "大米").copy(
+            nutritionVerificationStatus = IngredientEntity.NUTRITION_STATUS_VERIFIED,
+            nutritionUpdatedAt = 999L,
+            verifiedBy = "审核员"
+        )
+        // 未变更营养基础字段时保留核实状态
+        val renamedOnly = NutritionFillRules.resetVerificationIfChanged(verified, verified.copy(name = "东北大米"))
+        assertEquals(IngredientEntity.NUTRITION_STATUS_VERIFIED, renamedOnly.nutritionVerificationStatus)
+        assertEquals("审核员", renamedOnly.verifiedBy)
+
+        // 修改营养数值 -> 自动撤回核实状态
+        val modifiedMacro = NutritionFillRules.resetVerificationIfChanged(verified, verified.copy(caloriesPer100g = 350.0))
+        assertEquals(IngredientEntity.NUTRITION_STATUS_UNVERIFIED, modifiedMacro.nutritionVerificationStatus)
+        assertNull(modifiedMacro.nutritionUpdatedAt)
+        assertNull(modifiedMacro.verifiedBy)
+
+        // 修改食物状态 -> 自动撤回核实状态
+        val modifiedState = NutritionFillRules.resetVerificationIfChanged(verified, verified.copy(foodState = "COOKED"))
+        assertEquals(IngredientEntity.NUTRITION_STATUS_UNVERIFIED, modifiedState.nutritionVerificationStatus)
+    }
 }

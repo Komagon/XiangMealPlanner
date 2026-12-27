@@ -71,6 +71,25 @@ data class RecipeWithIngredients(
     val unknownNutritionIngredients: List<IngredientEntity> get() = nutritionSummary.unknownIngredients
     val unverifiedReferenceIngredients: List<IngredientEntity>
         get() = nutritionSummary.unverifiedReferenceIngredients
+
+    val nutritionQuality: com.xiangmeal.planner.domain.nutrition.RecipeNutritionQuality
+        get() = com.xiangmeal.planner.domain.nutrition.RecipeNutritionCalculator.classifyQuality(
+            summary = nutritionSummary,
+            hasPositiveIngredients = ingredients.any { it.ref.grams.isFinite() && it.ref.grams > 0.0 }
+        )
+
+    fun calculateNutrition(
+        yield: com.xiangmeal.planner.domain.nutrition.RecipeYield =
+            com.xiangmeal.planner.domain.nutrition.RecipeYield(),
+        extraSeasonings: List<IngredientAmount> = emptyList(),
+        retentionFactors: List<com.xiangmeal.planner.domain.nutrition.CookingRetentionFactor> = emptyList()
+    ): com.xiangmeal.planner.domain.nutrition.RecipeNutritionResult =
+        com.xiangmeal.planner.domain.nutrition.RecipeNutritionCalculator.calculate(
+            items = ingredients.map { IngredientAmount(it.ingredient, it.ref.grams) },
+            yield = yield,
+            extraSeasonings = extraSeasonings,
+            retentionFactors = retentionFactors
+        )
 }
 
 

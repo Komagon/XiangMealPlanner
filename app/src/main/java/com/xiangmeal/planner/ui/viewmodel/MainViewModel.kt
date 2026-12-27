@@ -437,9 +437,9 @@ class MainViewModel(
         viewModelScope.launch {
             val tab = _selectedDayTab.value
             val epochDay = LocalDate.now().plusDays(tab.offsetDays).toEpochDay()
-            val changed = container.mealPlanGenerator.selectSpecificMeal(epochDay, slotKey, recipeId, userProfile.first())
-            if (!changed) {
-                _statusMessage.value = "${tab.label}已锁定，请先解锁后再加入菜品"
+            val result = container.mealPlanGenerator.selectSpecificMealChecked(epochDay, slotKey, recipeId, userProfile.first())
+            if (!result.written) {
+                _statusMessage.value = result.reason.ifBlank { "未能加入菜品，请检查菜单锁定状态或饮食限制" }
                 return@launch
             }
             rebuildShoppingList()
@@ -1195,7 +1195,16 @@ class MainViewModel(
                 return@launch
             }
             val updated = NutritionFillRules.apply(
-                entity, values, input.source, input.reference, System.currentTimeMillis(), input.sourceTag
+                entity = entity,
+                values = values,
+                source = input.source,
+                reference = input.reference,
+                nowMillis = System.currentTimeMillis(),
+                sourceTag = input.sourceTag,
+                sourceVersion = input.sourceVersion,
+                foodCode = input.foodCode,
+                foodState = input.foodState,
+                verifiedBy = input.verifiedBy
             )
             dao.update(updated)
             _statusMessage.value = "已补全「${entity.name}」的营养信息（来源：${input.source.trim()}，标记：${updated.nutritionSourceTag}）"
@@ -1372,8 +1381,8 @@ class MainViewModel(
             existing.firstOrNull { it.mealType == slotKey }
                 ?.let { item -> container.database.recipeDao().getRecipeName(item.recipeId) }
         } else null
-        val written = container.mealPlanGenerator.selectSpecificMeal(epochDay, slotKey, recipeId, userProfile.first())
-        if (!written) return "已保存「$recipeName」，但${tab.label}已锁定，未能加入菜单，请解锁后再加入"
+        val result = container.mealPlanGenerator.selectSpecificMealChecked(epochDay, slotKey, recipeId, userProfile.first())
+        if (!result.written) return "已保存「$recipeName」，但未能加入菜单：${result.reason}"
         val where = MealSlotRules.slotLabel(slotKey)
         val movedNote = if (targetMeal != effectiveMeal) "（早餐位已有菜，未覆盖，改为加入午餐）" else ""
         return if (replacedName != null) {

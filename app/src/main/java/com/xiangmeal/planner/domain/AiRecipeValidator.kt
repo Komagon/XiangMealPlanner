@@ -83,4 +83,32 @@ object AiRecipeValidator {
             .distinct()
         return AiRecipeCheck(issues, unmatched)
     }
+
+    /**
+     * 统一营养数据安全检查入口（技术规范 §9.2 & §9.3）：
+     * 无论食材来自 AI 生成、手动录入、外部导入还是内置数据，都检查是否存在非法数值、
+     * AI 估算冒充已核实、或缺少来源/出处却标记为 VERIFIED 的情况。
+     */
+    fun checkNutritionDataSafety(ingredient: IngredientEntity): List<String> {
+        val issues = mutableListOf<String>()
+        val values = ingredient.allNutritionValues()
+        if (values.any { it != null && (!it.isFinite() || it < 0.0) }) {
+            issues += "「${ingredient.name}」存在负数或非有限营养数值"
+        }
+        val edible = ingredient.ediblePortion
+        if (edible != null && (!edible.isFinite() || edible <= 0.0 || edible > 1.0)) {
+            issues += "「${ingredient.name}」可食部比例应在 (0, 1] 范围内"
+        }
+        if (ingredient.nutritionVerificationStatus == IngredientEntity.NUTRITION_STATUS_VERIFIED) {
+            val source = ingredient.nutritionSource.trim()
+            val ref = ingredient.nutritionReference?.trim()
+            if (source.contains("AI", ignoreCase = true) || source.contains("估") || source.contains("猜")) {
+                issues += "「${ingredient.name}」为 AI 或估算来源，禁止标记为已核实"
+            }
+            if (source.isEmpty() || source == IngredientEntity.NUTRITION_SOURCE_UNVERIFIED || ref.isNullOrEmpty()) {
+                issues += "「${ingredient.name}」缺少权威来源或出处，不能标记为已核实"
+            }
+        }
+        return issues
+    }
 }

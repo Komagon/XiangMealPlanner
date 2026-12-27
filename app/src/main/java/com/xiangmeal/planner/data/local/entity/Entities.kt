@@ -9,11 +9,28 @@ import androidx.room.PrimaryKey
 enum class IngredientNutritionState(val label: String) {
     VERIFIED("已核实"),
     UNVERIFIED_REFERENCE("未核实参考值"),
-    UNKNOWN("完全未知")
+    ESTIMATED("算法估算值"),
+    UNKNOWN("完全未知"),
+    INVALID("数据异常")
+}
+
+/** 食材营养数据的物理/加工状态基准（每 100g 可食部） */
+enum class FoodState(val label: String) {
+    RAW("生"),
+    COOKED("熟"),
+    DRIED("干制"),
+    REHYDRATED("复水"),
+    PROCESSED("加工"),
+    UNKNOWN("未知");
+
+    companion object {
+        fun fromStored(raw: String?): FoodState =
+            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: UNKNOWN
+    }
 }
 
 /**
- * 营养成分（每 100g）允许为 null：null 表示「营养未知」，任何估算都不得把 null 当作 0。
+ * 营养成分（每 100g 可食部、指定食物状态）全部允许为 null：null 表示「营养未知」，任何估算都不得把 null 当作 0。
  * 网页导入、自创菜谱、AI 库存指令新建的食材一律写入 null；种子食材的现有数值查不到出处，
  * 统一标注为「未核实」。
  */
@@ -23,6 +40,7 @@ data class IngredientEntity(
     val name: String,
     val category: String,
     val unitLabel: String,
+    // ---- A. 基础营养指标（8 项）----
     val caloriesPer100g: Double? = null,
     val proteinPer100g: Double? = null,
     val carbsPer100g: Double? = null,
@@ -35,26 +53,80 @@ data class IngredientEntity(
     val nutritionSource: String = NUTRITION_SOURCE_UNVERIFIED,
     /** 来源的具体出处（书名/版本/页码或链接），未知时为 null */
     val nutritionReference: String? = null,
-    /** 核实状态：UNVERIFIED（未核实）/ VERIFIED（已核实） */
+    /** 核实状态：UNVERIFIED（未核实）/ VERIFIED（已核实）/ ESTIMATED（算法估算）/ INVALID（异常） */
     val nutritionVerificationStatus: String = NUTRITION_STATUS_UNVERIFIED,
     /** 营养数据最近一次更新时间（epoch 毫秒），未知时为 null */
     val nutritionUpdatedAt: Long? = null,
     /**
-     * 来源标记：手动补全营养时用户另选/填写的信息来源标记（如「手动录入」）。
+     * 来源标记：手动补全营养时用户另选/填写的信息来源标记（如「中国食物成分表」）。
      * 留空表示没有另选标记，按默认的「已核实」记录与展示。v9 新增，旧数据默认空串。
      */
-    @ColumnInfo(defaultValue = "''") val nutritionSourceTag: String = ""
+    @ColumnInfo(defaultValue = "''") val nutritionSourceTag: String = "",
+    // ---- v10 新增：脂肪酸细项（2 项）----
+    val saturatedFatPer100g: Double? = null,
+    val transFatPer100g: Double? = null,
+    // ---- v10 新增：矿物质指标（8 项）----
+    val calciumMgPer100g: Double? = null,
+    val ironMgPer100g: Double? = null,
+    val potassiumMgPer100g: Double? = null,
+    val magnesiumMgPer100g: Double? = null,
+    val zincMgPer100g: Double? = null,
+    val phosphorusMgPer100g: Double? = null,
+    val iodineUgPer100g: Double? = null,
+    val seleniumUgPer100g: Double? = null,
+    // ---- v10 新增：维生素指标（10 项）----
+    val vitaminAUgRaePer100g: Double? = null,
+    val vitaminB1MgPer100g: Double? = null,
+    val vitaminB2MgPer100g: Double? = null,
+    val vitaminB6MgPer100g: Double? = null,
+    val vitaminB12UgPer100g: Double? = null,
+    val vitaminCMgPer100g: Double? = null,
+    val vitaminDUgPer100g: Double? = null,
+    val vitaminEMgPer100g: Double? = null,
+    val vitaminKUgPer100g: Double? = null,
+    val folateUgPer100g: Double? = null,
+    // ---- v10 新增：来源追溯与基准字段（5 项）----
+    val sourceVersion: String? = null,
+    val foodCode: String? = null,
+    @ColumnInfo(defaultValue = "'UNKNOWN'") val foodState: String = FoodState.UNKNOWN.name,
+    /** 可食部比例（0 < x <= 1），未知时为 null */
+    val ediblePortion: Double? = null,
+    /** 人工核实人标识，未人工核实时为 null */
+    val verifiedBy: String? = null
 ) {
+    /** 全部 26 项营养素数值快照（用于空值/合法性/变更对比） */
+    fun allNutritionValues(): List<Double?> = listOf(
+        caloriesPer100g, proteinPer100g, carbsPer100g, fatPer100g,
+        saturatedFatPer100g, transFatPer100g, fiberPer100g, sodiumMgPer100g,
+        calciumMgPer100g, ironMgPer100g, potassiumMgPer100g, magnesiumMgPer100g,
+        zincMgPer100g, phosphorusMgPer100g, iodineUgPer100g, seleniumUgPer100g,
+        vitaminAUgRaePer100g, vitaminB1MgPer100g, vitaminB2MgPer100g, vitaminB6MgPer100g,
+        vitaminB12UgPer100g, vitaminCMgPer100g, vitaminDUgPer100g, vitaminEMgPer100g,
+        vitaminKUgPer100g, folateUgPer100g
+    )
+
+    val foodStateEnum: FoodState
+        get() = FoodState.fromStored(foodState)
+
     val nutritionState: IngredientNutritionState
         get() {
-            val values = listOf(
-                caloriesPer100g, proteinPer100g, carbsPer100g, fatPer100g,
-                fiberPer100g, sodiumMgPer100g
-            )
+            val values = allNutritionValues()
+            val hasInvalidNutrient = values.any { it != null && (!it.isFinite() || it < 0.0) }
+            val hasInvalidEdiblePortion = ediblePortion != null &&
+                (!ediblePortion.isFinite() || ediblePortion <= 0.0 || ediblePortion > 1.0)
+            if (
+                hasInvalidNutrient ||
+                hasInvalidEdiblePortion ||
+                nutritionVerificationStatus == NUTRITION_STATUS_INVALID
+            ) {
+                return IngredientNutritionState.INVALID
+            }
             if (values.all { it == null }) return IngredientNutritionState.UNKNOWN
+            if (nutritionVerificationStatus == NUTRITION_STATUS_ESTIMATED) {
+                return IngredientNutritionState.ESTIMATED
+            }
 
             val requiredValues = listOf(caloriesPer100g, proteinPer100g, carbsPer100g, fatPer100g)
-            val allValuesValid = values.all { it == null || (it.isFinite() && it >= 0.0) }
             val source = nutritionSource.trim()
             val reference = nutritionReference?.trim()
             val hasVerifiedProvenance =
@@ -70,7 +142,6 @@ data class IngredientEntity(
             return if (
                 nutritionVerificationStatus == NUTRITION_STATUS_VERIFIED &&
                 requiredValues.all { it != null } &&
-                allValuesValid &&
                 hasVerifiedProvenance
             ) {
                 IngredientNutritionState.VERIFIED
@@ -82,10 +153,20 @@ data class IngredientEntity(
     val isNutritionUnknown: Boolean
         get() = nutritionState == IngredientNutritionState.UNKNOWN
 
+    /**
+     * 若相对 [other] 修改了任一营养数值、食物状态或可食部比例，则自动撤回旧的 VERIFIED 核实状态。
+     */
+    fun hasSameNutritionBasis(other: IngredientEntity): Boolean =
+        allNutritionValues() == other.allNutritionValues() &&
+            foodState == other.foodState &&
+            ediblePortion == other.ediblePortion
+
     companion object {
         const val NUTRITION_SOURCE_UNVERIFIED = "未核实"
         const val NUTRITION_STATUS_UNVERIFIED = "UNVERIFIED"
         const val NUTRITION_STATUS_VERIFIED = "VERIFIED"
+        const val NUTRITION_STATUS_ESTIMATED = "ESTIMATED"
+        const val NUTRITION_STATUS_INVALID = "INVALID"
         /** 没有另选来源标记时的默认标记 */
         const val NUTRITION_TAG_VERIFIED_DEFAULT = "已核实"
     }

@@ -7,6 +7,11 @@ import com.xiangmeal.planner.data.preferences.FitnessGoal
 import com.xiangmeal.planner.data.preferences.Gender
 import com.xiangmeal.planner.data.preferences.MealComboPreset
 import com.xiangmeal.planner.data.preferences.UserProfile
+import com.xiangmeal.planner.domain.nutrition.MacroRange
+import com.xiangmeal.planner.domain.nutrition.NutrientReferenceTarget
+import com.xiangmeal.planner.domain.nutrition.NutritionStandards
+import com.xiangmeal.planner.domain.nutrition.PhysiologicalStage
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -29,7 +34,27 @@ data class DailyNutritionTarget(
     val maxSodiumMg: Double = 2000.0,
     val waterMl: Int,
     /** 这组目标值的计算依据与未核实之处，界面与分享文案需要原样展示 */
-    val basisNote: String = ""
+    val basisNote: String = "",
+    /** V1.2 新增：匹配的生理阶段 */
+    val physiologicalStage: PhysiologicalStage = PhysiologicalStage.GENERAL_ADULT,
+    /** V1.2 新增：宏量营养素 AMDR 供能比例范围 */
+    val macroRanges: Map<String, MacroRange> = emptyMap(),
+    /** V1.2 新增：16 项微量营养素参考目标（来源于 NutritionStandards） */
+    val micronutrientTargets: Map<String, NutrientReferenceTarget> = emptyMap(),
+    /** V1.2 新增：三大营养素换算总能量（protein*4 + fat*9 + carbs*4） */
+    val macroEnergyKcal: Double = caloriesKcal,
+    /** V1.2 新增：宏量总能量与目标总能量差值（kcal） */
+    val energyBalanceDiffKcal: Double = 0.0,
+    /** V1.2 新增：能量平衡校验是否通过 */
+    val isEnergyBalanced: Boolean = true,
+    /** V1.2 新增：每日饮用水参考目标（不含食物中水分） */
+    val waterReferenceMl: Int = waterMl,
+    /** V1.2 新增：饮水目标依据与活动/高温提示 */
+    val waterNote: String = "",
+    /** V1.2 新增：所有公式计算结果均为估算值，而非精确测量值 */
+    val isEstimate: Boolean = true,
+    /** V1.2 新增：缺失或超出范围需要补全的档案提示 */
+    val missingProfileHints: List<String> = emptyList()
 )
 
 data class HouseholdNutritionTarget(
@@ -50,7 +75,7 @@ object NutritionCalculator {
     private const val PORTION_FACTOR_MIN = 0.55
     private const val PORTION_FACTOR_MAX = 1.45
     /** 18 岁以下按儿童公式计算（《中国居民膳食营养素参考摄入量 2013》Schofield 年龄段的分界） */
-    const val CHILD_AGE_LIMIT = 18
+    const val CHILD_AGE_LIMIT = NutritionStandards.CHILD_AGE_LIMIT
 
     // ---- 儿童基础代谢：Schofield 公式（kJ/d 换算为 kcal/d，1 kcal = 4.184 kJ）----
     // 出处：《中国居民膳食营养素参考摄入量（2013 版）》表 1-2-4「按体重计算基础代谢的公式」（Schofield，
@@ -67,9 +92,6 @@ object NutritionCalculator {
             else -> if (male) 17.5 * weightKg + 651 else 12.2 * weightKg + 746
         }
     }
-
-    // ---- 孕期增量：《中国孕期妇女膳食指南（2022）》与 DRIs 2013：孕早期 +0，孕中期 +300 kcal/d、蛋白 +15 g/d，
-    //      孕晚期 +450 kcal/d、蛋白 +30 g/d。按成员的 pregnancyStage 取值；旧成员未填阶段时按孕中期取值并在 basisNote 中提示补全。
 
     fun calculateTarget(profile: UserProfile): DailyNutritionTarget {
         return calculateCore(
@@ -143,6 +165,9 @@ object NutritionCalculator {
         val totalFiber = perMemberTargets.sumOf { it.fiberGrams }
         val totalSodium = perMemberTargets.sumOf { it.maxSodiumMg }
         val totalWater = perMemberTargets.sumOf { it.waterMl }
+        val totalMacroEnergy = totalProtein * 4.0 + totalFat * 9.0 + totalCarbs * 4.0
+        val energyDiff = totalMacroEnergy - totalCalories
+        val balanced = abs(energyDiff) <= max(20.0, totalCalories * 0.02)
 
         // 综合辣度上限取全员最低可接受值，若含胃弱/老人/儿童需求进一步保护
         val minDeclaredSpice = active.minOf { it.maxSpiceLevel }
@@ -247,7 +272,14 @@ object NutritionCalculator {
                 fiberGrams = totalFiber,
                 maxSodiumMg = totalSodium,
                 waterMl = totalWater,
-                basisNote = perMemberTargets.map { it.basisNote }.filter { it.isNotBlank() }.distinct().joinToString("；")
+                basisNote = perMemberTargets.map { it.basisNote }.filter { it.isNotBlank() }.distinct().joinToString("；"),
+                macroEnergyKcal = totalMacroEnergy,
+                energyBalanceDiffKcal = energyDiff,
+                isEnergyBalanced = balanced,
+                waterReferenceMl = totalWater,
+                waterNote = "家庭总饮水参考为各就餐成员饮用水目标之和（不含食物中水分）",
+                isEstimate = true,
+                missingProfileHints = perMemberTargets.flatMap { it.missingProfileHints }.distinct()
             ),
             effectiveSpiceLevel = effectiveSpice,
             anyLimitCuredMeat = active.any { it.limitCuredMeat || it.specialNeed.contains("老人") || it.specialNeed.contains("孕妇") },
@@ -284,13 +316,34 @@ object NutritionCalculator {
         specialNeed: String,
         pregnancyStage: String = ""
     ): DailyNutritionTarget {
+        val missingHints = mutableListOf<String>()
+        if (age < 1 || age > 105) {
+            missingHints.add("年龄超出有效范围（1～105），已按边界处理")
+        }
+        if (!heightCm.isFinite() || heightCm < 40.0 || heightCm > 250.0) {
+            missingHints.add("身高缺失或超出有效范围，已按边界或默认值估算")
+        }
+        if (!weightKg.isFinite() || weightKg < 2.0 || weightKg > 300.0) {
+            missingHints.add("体重缺失或超出有效范围，已按边界或默认值估算")
+        }
+        if (specialNeed.contains("孕妇") && pregnancyStage.isBlank()) {
+            missingHints.add("孕期成员未填具体阶段，已暂按孕中期估算，请补全")
+        }
+
         // 极端输入保护：非有限数或明显离谱的年龄/身高/体重按边界处理，避免出现 NaN / 负数 / 天文数字
         val safeAge = age.coerceIn(1, 105)
         val safeHeight = if (heightCm.isFinite()) heightCm.coerceIn(40.0, 250.0) else 170.0
         val safeWeight = if (weightKg.isFinite()) weightKg.coerceIn(2.0, 300.0) else 65.0
-        val isChild = safeAge < CHILD_AGE_LIMIT
+        val stage = NutritionStandards.resolveStage(safeAge, specialNeed, pregnancyStage)
+        val isChild = stage == PhysiologicalStage.CHILD_ADOLESCENT
+        val isOlder = stage == PhysiologicalStage.OLDER_ADULT
+        val isPregnant = stage in setOf(
+            PhysiologicalStage.PREGNANT_T1,
+            PhysiologicalStage.PREGNANT_T2,
+            PhysiologicalStage.PREGNANT_T3
+        )
 
-        // 成人（含老人）：Mifflin-St Jeor；儿童（<18 岁）：Schofield 年龄段公式，见 schofieldChildBmrKcal 注释
+        // 成人（含老人）：Mifflin-St Jeor；儿童（<18 岁）：Schofield 年龄段公式
         val bmr = if (isChild) {
             schofieldChildBmrKcal(safeAge, gender, safeWeight)
         } else {
@@ -298,40 +351,45 @@ object NutritionCalculator {
             10.0 * safeWeight + 6.25 * safeHeight - 5.0 * safeAge + genderOffset
         }
         var calories = bmr * activityLevel.multiplier + fitnessGoal.calorieDelta
-        var proteinRatio = 0.20
+
+        // 依据 WS/T 578.1 AMDR 重新设置宏量营养素默认比例：
+        // - 普通成人：蛋白 15%（AMDR 10%～15%），脂肪 25%（AMDR 20%～30%），余量碳水（AMDR 50%～65%）
+        // - 老年人（>=65 岁或标「老人」）：蛋白 18%（WS/T 578.1：65岁及以上为 15%～20%）
+        // - 不再对普通成人套用固定的 体重 × 1.1g 兜底
+        var proteinRatio = if (isOlder) 0.18 else 0.15
         var fatRatio = 0.25
         var maxSodium = if (limitCuredMeat) 2000.0 else 2300.0
-        var fiber = 25.0
+        val fiberTarget = NutritionStandards.fiberTarget(stage, specialNeed)
+        var fiber = fiberTarget.value
         var pregnancyExtraProtein = 0.0
 
         when {
             specialNeed.contains("控糖") -> {
                 calories -= 100.0
-                proteinRatio = 0.24
+                proteinRatio = 0.20
                 fatRatio = 0.28
                 fiber = 30.0
             }
             specialNeed.contains("增肌") -> {
                 calories += 150.0
-                proteinRatio = 0.26
+                proteinRatio = 0.22
                 fatRatio = 0.22
             }
             specialNeed.contains("老人") -> {
                 maxSodium = 1600.0
-                proteinRatio = 0.21
+                proteinRatio = 0.18
                 fatRatio = 0.24
             }
             specialNeed.contains("儿童") -> {
-                // 成人档案误标「儿童」时保留原有 1400 kcal 下限；真正的儿童（<18 岁）以公式值为准，不套成人下限
                 if (!isChild) calories = max(calories, 1400.0)
-                proteinRatio = 0.22
+                proteinRatio = 0.15
                 maxSodium = 1500.0
             }
             specialNeed.contains("孕妇") -> {
                 // 孕期增量按阶段：孕早期 +0/+0，孕中期 +300 kcal/+15 g，孕晚期 +450 kcal/+30 g
                 calories += PregnancyStage.extraKcal(pregnancyStage)
                 pregnancyExtraProtein = PregnancyStage.extraProteinG(pregnancyStage)
-                proteinRatio = 0.23
+                proteinRatio = 0.15
                 maxSodium = 1800.0
                 fiber = 28.0
             }
@@ -341,35 +399,43 @@ object NutritionCalculator {
             }
         }
 
-        // 下限：成人 1100 kcal（产品规则）；儿童不低于基础代谢（公式值本身即为参考量级）
+        // 下限：成人 1100 kcal（产品规则）；儿童不低于基础代谢
         val finalCalories = if (isChild) {
             max(bmr, calories.roundToInt().toDouble())
         } else {
             max(1100.0, calories.roundToInt().toDouble())
         }
-        val proteinGrams = max(safeWeight * 1.1, finalCalories * proteinRatio / 4.0) + pregnancyExtraProtein
+
+        val proteinGrams = (finalCalories * proteinRatio / 4.0) + pregnancyExtraProtein
         val fatGrams = finalCalories * fatRatio / 9.0
-        val carbsGrams = max(110.0, (finalCalories - proteinGrams * 4.0 - fatGrams * 9.0) / 4.0)
-        val waterMl = (safeWeight * 30.0).roundToInt().coerceIn(1200, 3200)
+        // 碳水化合物与总能量严格联动，确保蛋白*4 + 脂肪*9 + 碳水*4 ≈ 目标总能量
+        val carbsGrams = max(0.0, (finalCalories - proteinGrams * 4.0 - fatGrams * 9.0) / 4.0)
+        val macroEnergyKcal = proteinGrams * 4.0 + fatGrams * 9.0 + carbsGrams * 4.0
+        val energyDiff = macroEnergyKcal - finalCalories
+        val isBalanced = abs(energyDiff) <= max(20.0, finalCalories * 0.02)
+
+        val macroRanges = NutritionStandards.macroRanges(stage)
+        val micronutrientTargets = NutritionStandards.micronutrientTargets(safeAge, gender, stage)
+        val waterTarget = NutritionStandards.waterTarget(gender, safeAge, activityLevel, stage)
 
         val basisNote = buildString {
             if (isChild) {
                 append("儿童：按 Schofield 公式（中国居民膳食营养素参考摄入量 2013 版 表1-2-4，按年龄段与体重）估算基础代谢 × 活动系数")
-                if (age < 1 || age > 105 || !weightKg.isFinite()) append("（年龄或体重超出范围，已按边界处理）")
-                append("；蛋白质/脂肪比例与饮水量沿用产品规则，未对照儿童参考值核实")
+                if (missingHints.isNotEmpty()) append("（存在超出范围输入，已按边界处理）")
+                append("；宏量营养素比例采用 AMDR 基准，细分微量营养素待对照 2023 版原文表复核")
             } else {
-                append("成人：Mifflin-St Jeor 公式 × 活动系数")
+                append("${stage.label}：Mifflin-St Jeor 公式 × 活动系数（估算值）")
                 if (fitnessGoal != FitnessGoal.MAINTAIN) append(" ± 健身目标调整")
-                if (specialNeed.contains("孕妇")) {
+                if (isOlder) append("；蛋白质供能比按 65 岁及以上标准（15%～20%）取 18%")
+                else if (specialNeed.contains("常规") || specialNeed.isBlank()) append("；宏量供能比遵循 WS/T 578.1（蛋白 10%～15%、脂肪 20%～30%、碳水 50%～65%）")
+                if (isPregnant) {
                     append(
                         "；孕期 ${PregnancyStage.label(pregnancyStage)}：+${PregnancyStage.extraKcal(pregnancyStage).roundToInt()} kcal、" +
                             "蛋白 +${PregnancyStage.extraProteinG(pregnancyStage).roundToInt()} g（《中国孕期妇女膳食指南 2022》）"
                     )
-                    if (pregnancyStage.isBlank()) append("，请编辑成员补全孕期阶段")
                 }
-                if (specialNeed.contains("老人") || specialNeed.contains("控糖") || specialNeed.contains("增肌") || specialNeed.contains("胃肠") ||
-                    (specialNeed.contains("儿童"))) {
-                    append("；特殊需求的蛋白/脂肪/钠调整为产品经验规则，未对照参考值核实")
+                if (specialNeed.contains("控糖") || specialNeed.contains("增肌") || specialNeed.contains("胃肠") || specialNeed.contains("儿童")) {
+                    append("；特殊需求的蛋白/脂肪/钠调整为产品经验规则，可按需人工调整")
                 }
             }
         }
@@ -381,8 +447,18 @@ object NutritionCalculator {
             fatGrams = fatGrams,
             fiberGrams = fiber,
             maxSodiumMg = maxSodium,
-            waterMl = waterMl,
-            basisNote = basisNote
+            waterMl = waterTarget.drinkingWaterMl,
+            basisNote = basisNote,
+            physiologicalStage = stage,
+            macroRanges = macroRanges,
+            micronutrientTargets = micronutrientTargets,
+            macroEnergyKcal = macroEnergyKcal,
+            energyBalanceDiffKcal = energyDiff,
+            isEnergyBalanced = isBalanced,
+            waterReferenceMl = waterTarget.drinkingWaterMl,
+            waterNote = "${waterTarget.activityAdjustmentNote}；${waterTarget.foodWaterNote}（${waterTarget.source}）",
+            isEstimate = true,
+            missingProfileHints = missingHints
         )
     }
 }

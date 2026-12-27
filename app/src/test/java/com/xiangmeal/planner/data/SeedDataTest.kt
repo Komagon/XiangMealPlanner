@@ -33,8 +33,8 @@ class SeedDataTest {
 
     @Test
     fun `seed version comment matches the file size`() {
-        // 注释：1 = 64 种食材 / 74 道菜谱；2 = 新增 80 道菜谱与 7 种食材
-        assertEquals(SeedDataLoader.SEED_DATA_VERSION, 2)
+        // 注释：1 = 64 种食材 / 74 道菜谱；2 = 新增 80 道菜谱与 7 种食材；3 = 核实并回填种子食材营养参考值
+        assertEquals(3, SeedDataLoader.SEED_DATA_VERSION)
         assertEquals(71, ingredients.size)
         assertEquals(154, recipes.size)
     }
@@ -107,22 +107,46 @@ class SeedDataTest {
 
     @Test
     fun `seed nutrition values are present and never carry a fabricated source`() {
-        // 种子食材的六项营养值必须齐全（播种时按非空数值写入）；
-        // 来源字段只有在同时给出可追溯引用时才允许标 VERIFIED，否则一律按「未核实」处理，不得编造出处。
+        // 核心 4 项宏量（热量/蛋白/碳水/脂肪）必须齐全且非负；
+        // 膳食纤维与钠在权威来源标注「—（未检测）」时允许为 null，不得用猜测值填充。
+        // 标为 VERIFIED 的条目必须同时带有权威来源与可追溯出处，不得含 AI/猜/估。
         val unknown = IngredientEntity.NUTRITION_STATUS_UNVERIFIED
+        val verified = IngredientEntity.NUTRITION_STATUS_VERIFIED
+        val requiredKeys = listOf("caloriesPer100g", "proteinPer100g", "carbsPer100g", "fatPer100g")
+        val optionalKeys = listOf("fiberPer100g", "sodiumMgPer100g")
+        val forbiddenWords = listOf("AI", "猜", "估")
+
+        var verifiedCount = 0
+        var unverifiedCount = 0
         ingredients.forEach { ing ->
-            val keys = listOf("caloriesPer100g", "proteinPer100g", "carbsPer100g", "fatPer100g", "fiberPer100g", "sodiumMgPer100g")
-            keys.forEach { k -> assertTrue("ingredient ${ing.getString("name")} missing $k", ing.has(k) && !ing.isNull(k)) }
-            val source = ing.optString("nutritionSource", "")
-            val reference = ing.optString("nutritionReference", "")
+            val name = ing.getString("name")
+            requiredKeys.forEach { k ->
+                assertTrue("ingredient $name missing $k", ing.has(k) && !ing.isNull(k))
+                assertTrue("ingredient $name negative $k", ing.getDouble(k) >= 0.0)
+            }
+            optionalKeys.forEach { k ->
+                if (ing.has(k) && !ing.isNull(k)) {
+                    assertTrue("ingredient $name negative $k", ing.getDouble(k) >= 0.0)
+                }
+            }
+            val source = ing.optString("nutritionSource", "").trim()
+            val reference = if (ing.isNull("nutritionReference")) "" else ing.optString("nutritionReference", "").trim()
             val status = ing.optString("nutritionVerificationStatus", unknown)
-            if (status != unknown) {
-                assertTrue("verified ingredient ${ing.getString("name")} needs a reference", reference.isNotBlank() && source.isNotBlank())
+            when (status) {
+                verified -> {
+                    verifiedCount++
+                    assertTrue("verified ingredient $name needs a source", source.isNotBlank() && source != IngredientEntity.NUTRITION_SOURCE_UNVERIFIED)
+                    assertTrue("verified ingredient $name needs a reference", reference.isNotBlank())
+                    forbiddenWords.forEach { w ->
+                        assertTrue("verified ingredient $name source must not contain $w", !source.contains(w, ignoreCase = true))
+                        assertTrue("verified ingredient $name reference must not contain $w", !reference.contains(w, ignoreCase = true))
+                    }
+                }
+                unknown -> unverifiedCount++
+                else -> error("unexpected nutritionVerificationStatus '$status' on ingredient $name")
             }
         }
-        val loaderStatuses = ingredients.map {
-            if (it.optString("nutritionVerificationStatus", "") == IngredientEntity.NUTRITION_STATUS_VERIFIED) "VERIFIED" else "UNVERIFIED"
-        }
-        assertTrue("default must be UNVERIFIED when the seed carries no source", loaderStatuses.all { it == unknown })
+        assertEquals(67, verifiedCount)
+        assertEquals(4, unverifiedCount)
     }
 }
