@@ -42,8 +42,8 @@ android {
         applicationId = "com.xiangmeal.planner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.1.2-beta"
+        versionCode = 5
+        versionName = "1.1.3-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
