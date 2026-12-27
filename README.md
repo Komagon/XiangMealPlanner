@@ -2,7 +2,7 @@
 
 结合全国多地域饮食习惯（八大菜系 + 东北/西北/京津/云贵）、二十四节气与全人群均衡营养目标设计的原生 Android 应用（Kotlin + Jetpack Compose + Room + DataStore + WorkManager + AlarmManager）。离线优先、零服务器成本，支持按需接入自定义大模型 API 与第三方菜谱网页导入。
 
-应用版本 v1.1.3-beta（versionCode 5，由 GitHub Actions 签名构建并发布，Pre-release；当前 `main` 分支已完成 V1.2 营养引擎专项整改代码落地），数据库版本 v10。
+应用版本 v1.1.4-beta（versionCode 6，由 GitHub Actions 签名构建并发布，Pre-release；自本版起包含 V1.2 营养引擎专项整改），数据库版本 v10。
 
 ## 名称由来
 
@@ -44,7 +44,7 @@
 
 - **营养可信度**：营养数值分为已核实、未核实参考值和完全未知；未核实历史数值保留并标明状态，不进入正式食谱与每日营养统计。部分已知数据可作为参考展示，缺失数据会明确提示；补全营养会更新核实状态、来源、出处和更新时间。
 - **AI 库存安全**：缺少或不支持的 action、数量或单位会明确报错，不再猜成 ADD、200 克或克单位；ADD / UPDATE 需要合法重量数量，DELETE 需要明确动作。无效批次不会写库，保留预览确认、单次提交闸门和事务回滚。
-- **数据库兼容**：本轮未修改数据库结构，版本保持 v9；既有未核实数值不删除、不覆盖。
+- **数据库兼容**：该轮未修改数据库结构（版本保持 v9）；后续 V1.2 营养引擎整改已将数据库升级至 v10（`MIGRATION_9_10` 仅新增可空列，既有未核实数值不删除、不覆盖）。
 
 ## V1.2 营养引擎专项整改（第 0–8 阶段）
 
@@ -196,6 +196,7 @@ CI（`.github/workflows/ci.yml`）在推送到 `main` 及对 `main` 的 Pull Req
 
 ## 下载
 
-- **最新测试版**：[v1.1.3-beta](https://github.com/Komagon/XiangMealPlanner/releases/tag/v1.1.3-beta)（Pre-release）— 附件 `XiangMealPlanner-v1.1.3-beta-release.apk`，GitHub Actions 签名构建，可覆盖安装 v1.1.2-beta；若曾装旧签名版本（v1.1.1-beta 及更早）需先卸载旧版。
+- **最新测试版**：[v1.1.4-beta](https://github.com/Komagon/XiangMealPlanner/releases/tag/v1.1.4-beta)（Pre-release）— 附件 `XiangMealPlanner-v1.1.4-beta-release.apk`，GitHub Actions 签名构建，可覆盖安装 v1.1.2-beta / v1.1.3-beta（同证书）；若曾装旧签名版本（v1.1.1-beta 及更早）需先卸载旧版。数据库自 v9 迁移至 v10，保留原数据。
+- **历史版本**：[v1.1.3-beta](https://github.com/Komagon/XiangMealPlanner/releases/tag/v1.1.3-beta)、[v1.1.2-beta](https://github.com/Komagon/XiangMealPlanner/releases/tag/v1.1.2-beta) — 同为新证书签名。
 - **历史版本**：[v1.1.2-beta](https://github.com/Komagon/XiangMealPlanner/releases/tag/v1.1.2-beta) — 同为新证书签名。
 - 后续正式版发布后会在此处更新稳定版下载链接。
