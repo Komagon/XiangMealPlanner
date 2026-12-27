@@ -164,7 +164,7 @@ CI（`.github/workflows/ci.yml`）在推送到 `main` 及对 `main` 的 Pull Req
 - **D1 / D2 验证范围**：未对真实用户数据库文件执行现场升级；未连接真实模型服务做端到端网络测试。迁移、解析、校验与事务行为已由本地测试覆盖。
 - **系统云备份范围**：应用内已有导出/导入备份；`backup_rules.xml` / `data_extraction_rules.xml` 仅保留 Room 数据库，排除 DataStore 与 SharedPreferences（设置项不在系统云备份内）。
 - **MainViewModel 待拆分**：仍为单一 ViewModel，集中了菜单、库存、采购、菜谱、AI 与家庭档案状态。
-- **Release 升级验证**：签名 Release 已由 CI 产出（v1.1.3-beta，证书 SHA-256 `5ebe791c…`）；v1.1.2-beta → v1.1.3-beta 同证书覆盖安装已在模拟器实测，数据保留（待真机复测）。
+- **Release 升级验证**：签名 Release 已由 CI 产出（当前为 v1.1.4-beta，证书 SHA-256 `5ebe791c…`）；v1.1.3-beta → v1.1.4-beta 由 Release 工作流 `upgrade-check` 在模拟器自动验证（`install -r` 后标记数据与数据库文件保留，通过）；此前 v1.1.2-beta → v1.1.3-beta 也已在模拟器实测。**真机上的覆盖升级与新功能验收仍待补。**
 - **AI 与排菜**：AI 推荐尚未整体改版（输入/输出流程）；排菜暂未考虑烹饪时间与关键食材。
 - **其他未做项**：传统节日食俗推荐、菜谱图片、收藏、库存批量增减与分类筛选、局域网 Ollama 明文 HTTP 放行（目前仅回环地址可用 HTTP）。
 
