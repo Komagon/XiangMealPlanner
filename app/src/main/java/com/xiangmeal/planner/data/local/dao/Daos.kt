@@ -116,9 +116,6 @@ interface IngredientDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMissing(items: List<IngredientEntity>)
 
-    /** 备份恢复：删除自建食材（id >= threshold），种子食材不动 */
-    @Query("DELETE FROM ingredients WHERE id >= :threshold")
-    suspend fun deleteCustom(threshold: Long)
 }
 
 
@@ -159,21 +156,9 @@ interface RecipeDao {
     @Query("SELECT * FROM recipes")
     fun observeAllRecipesWithIngredients(): Flow<List<RecipeWithIngredients>>
 
-    /** 备份导出：全部菜谱实体（调用方按 id 段筛自建） */
-    @Query("SELECT * FROM recipes ORDER BY id ASC")
-    suspend fun getAllRecipes(): List<RecipeEntity>
 
-    /** 备份导出：全部菜谱-食材交叉引用（调用方按自建菜谱筛） */
-    @Query("SELECT * FROM recipe_ingredients ORDER BY recipeId ASC, ingredientId ASC")
-    suspend fun getAllCrossRefs(): List<RecipeIngredientCrossRef>
 
-    /** 备份恢复：删除自建菜谱的交叉引用（种子菜谱引用不动） */
-    @Query("DELETE FROM recipe_ingredients WHERE recipeId >= :threshold")
-    suspend fun deleteCustomCrossRefs(threshold: Long)
 
-    /** 备份恢复：删除自建菜谱（种子菜谱不动） */
-    @Query("DELETE FROM recipes WHERE id >= :threshold")
-    suspend fun deleteCustomRecipes(threshold: Long)
 }
 
 @Dao
