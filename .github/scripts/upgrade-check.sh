@@ -13,6 +13,9 @@
 #   顶层实例，am start 只投递 intent 而不拉起新进程；旧进程退出后 pidof 为空，被误判为
 #   「新版启动后进程不存在」。因此 install -r 后先 force-stop，再冷启动并轮询等待进程，
 #   启动后继续观察几秒排除闪退，失败时打印 logcat 便于定位。
+# - 本地复现（2026-12-27）：旧版首次启动会弹出通知权限对话框（GrantPermissionsActivity），
+#   它会一直占据顶层；即使 force-stop 应用，弹窗仍在，am start 仍只投递 intent。
+#   因此安装后先 pm grant POST_NOTIFICATIONS 预授权，启动前再按 HOME 清掉可能的系统弹窗。
 set -euo pipefail
 
 OLD_APK="$1"
@@ -38,11 +41,17 @@ wait_pid() {
   return 1
 }
 
+grant_notifications() {
+  # 预授权开通知权限，避免首次启动弹出 GrantPermissionsActivity 占据顶层挡住后续 am start
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+}
+
 cold_start() {
   local label="$1"
   echo "== 启动${label}"
   adb shell am force-stop "$PKG" || true
-  sleep 1
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+  sleep 2
   adb shell am start -W -n "$ACTIVITY" || true
   if ! wait_pid; then
     echo "::error::${label}启动后 40 秒内进程未出现"
@@ -62,6 +71,7 @@ adb wait-for-device
 
 echo "== 安装旧版: $OLD_APK"
 adb install "$OLD_APK"
+grant_notifications
 
 echo "== 首次启动旧版（触发建库/种子数据）"
 cold_start "旧版"
@@ -79,6 +89,7 @@ echo "$DB_BEFORE" | grep -q '\.db' || { echo "::error::旧版首次启动后未�
 echo "== 覆盖安装新版: $NEW_APK"
 adb shell am force-stop "$PKG" || true
 adb install -r "$NEW_APK"
+grant_notifications
 
 echo "== 启动新版（触发可能的数据库迁移）"
 cold_start "新版"
