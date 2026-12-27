@@ -62,10 +62,6 @@ android {
     testOptions { unitTests.isReturnDefaultValues = true }
     // MigrationTestHelper 需要把导出的 schema JSON 作为 androidTest 资产打包
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
-    // TEMP-DIAG: 二分定位 CI 失败，临时排除备份测试（定位后删除）
-    sourceSets.getByName("test").java.exclude("**/BackupFormatTest.kt")
-    sourceSets.getByName("androidTest").java.exclude("**/BackupImportTest.kt")
-    sourceSets.getByName("main").java.exclude("**/data/backup/*.kt")
 
     buildTypes {
         debug { enableUnitTestCoverage = true }
@@ -133,4 +129,16 @@ dependencies {
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+}
+
+// TEMP-DIAG: 把构建失败原因打成 GitHub annotation（定位后删除）
+gradle.buildFinished {
+    var cause: Throwable? = it.failure
+    var depth = 0
+    while (cause != null && depth < 8) {
+        val msg = (cause.message ?: "").replace("\n", " | ").take(1200)
+        println("::error::DIAG[" + depth + "] " + cause.javaClass.name + ": " + msg)
+        cause = cause.cause
+        depth++
+    }
 }
