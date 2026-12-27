@@ -116,6 +116,9 @@ interface IngredientDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMissing(items: List<IngredientEntity>)
 
+    /** 备份恢复：删除自建食材（id >= threshold），种子食材不动 */
+    @Query("DELETE FROM ingredients WHERE id >= :threshold")
+    suspend fun deleteCustom(threshold: Long)
 }
 
 
@@ -156,9 +159,21 @@ interface RecipeDao {
     @Query("SELECT * FROM recipes")
     fun observeAllRecipesWithIngredients(): Flow<List<RecipeWithIngredients>>
 
+    /** 备份导出：全部菜谱实体（调用方按 id 段筛自建） */
+    @Query("SELECT * FROM recipes ORDER BY id ASC")
+    suspend fun getAllRecipes(): List<RecipeEntity>
 
+    /** 备份导出：全部菜谱-食材交叉引用（调用方按自建菜谱筛） */
+    @Query("SELECT * FROM recipe_ingredients ORDER BY recipeId ASC, ingredientId ASC")
+    suspend fun getAllCrossRefs(): List<RecipeIngredientCrossRef>
 
+    /** 备份恢复：删除自建菜谱的交叉引用（种子菜谱引用不动） */
+    @Query("DELETE FROM recipe_ingredients WHERE recipeId >= :threshold")
+    suspend fun deleteCustomCrossRefs(threshold: Long)
 
+    /** 备份恢复：删除自建菜谱（种子菜谱不动） */
+    @Query("DELETE FROM recipes WHERE id >= :threshold")
+    suspend fun deleteCustomRecipes(threshold: Long)
 }
 
 @Dao
@@ -240,6 +255,9 @@ interface PantryLotDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(lot: PantryLotEntity): Long
 
+    /** 备份恢复：批量写入库存批次（保留原 id，冲突即报错回滚） */
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(lots: List<PantryLotEntity>)
 
     /** 修改某一批次的数量，到期日保持不变 */
     @Query("UPDATE pantry_lots SET gramsAvailable = :grams, updatedAtEpochDay = :updatedAtEpochDay WHERE id = :lotId")
@@ -307,6 +325,9 @@ interface ShoppingDao {
     @Query("DELETE FROM shopping_items WHERE isPurchased = 1")
     suspend fun deletePurchasedItems()
 
+    /** 备份导出：全部采购项 */
+    @Query("SELECT * FROM shopping_items ORDER BY ingredientId ASC")
+    suspend fun getAll(): List<ShoppingItemEntity>
 }
 
 @Dao
@@ -332,4 +353,10 @@ interface FamilyMemberDao {
     @Query("SELECT COUNT(*) FROM family_members")
     suspend fun count(): Int
 
+    /** 备份恢复：批量写入成员（保留原 id，冲突即报错回滚） */
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(members: List<FamilyMemberEntity>)
+
+    @Query("DELETE FROM family_members")
+    suspend fun deleteAll()
 }
