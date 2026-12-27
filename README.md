@@ -2,7 +2,7 @@
 
 结合全国多地域饮食习惯（八大菜系 + 东北/西北/京津/云贵）、二十四节气与全人群均衡营养目标设计的原生 Android 应用（Kotlin + Jetpack Compose + Room + DataStore + WorkManager + AlarmManager）。离线优先、零服务器成本，支持按需接入自定义大模型 API 与第三方菜谱网页导入。
 
-应用版本 v1.1.2-beta（versionCode 4，待签名发布），数据库版本 v9。
+应用版本 v1.1.3-beta（versionCode 5，由 GitHub Actions 签名构建并发布，Pre-release），数据库版本 v9。
 
 ## 名称由来
 
@@ -33,6 +33,12 @@
 - **首页今日任务面板**：集中展示临期/今天到期/已过期批次、采购清单待买项数与「明天需补买 N 样」，可直达采购页或快速录入库存；口径与采购页、底部角标统一由 `HomeSummaryRules` 计算。
 - **外观三态**：「我的 → 外观」可选「跟随系统 / 浅色 / 深色」，默认跟随系统，选择立即生效并持久化；旧数据缺省回落跟随系统。
 - **修复**：补全营养后菜谱用量与采购项被级联删除的问题；`MealPlanDao` 改用非级联安全写入。
+
+## P0 发布前落地（v1.1.3-beta）
+
+- **备份与恢复**：设置页「备份与恢复」支持导出/导入单文件 JSON（系统文件选择器，不申请存储权限）；导入前先全量校验（版本、引用完整性、数值域），确认后 Room 事务整包覆盖、失败回滚；导入前可选先导出当前数据留底。备份不含 API Key。
+- **首次使用引导**：新安装首次启动进入三步引导——建家庭成员 → 录库存（可跳过）→ 生成第一餐；老用户升级不展示，跳过或完成后不再打扰。
+- **签名发布流水线**：`.github/workflows/release.yml` 在签名 Secrets 未配齐时拒绝构建（不再产出未签名包）；`build` → `publish` 通过 artifact 传递签名 APK 并校验签名；另含 `upgrade-check` 覆盖升级检查作业（模拟器内 debug 包 `install -r` 后验证数据/数据库保留）。
 
 ## D1 + D2 整改
 
@@ -66,7 +72,7 @@
 ```text
 .github/workflows/
 ├── ci.yml                        # push/PR 到 main：单测 + Lint + 构建 + 覆盖率；API 34 模拟器跑 androidTest
-└── release.yml                   # 手动或打 tag 触发：构建并发布 Release APK（需配置签名 Secrets，否则输出未签名包）
+└── release.yml                   # 打 v* tag 或手动触发：校验签名 Secrets → 签名构建 → 发布 Release → 覆盖升级检查
 docs/audit/
 ├── PROJECT_AUDIT.md              # 项目审查报告（阶段 A）
 ├── OPTIMIZATION_REPORT.md        # 整改完成报告（阶段 E）
@@ -94,8 +100,8 @@ app/
     │       ├── viewmodel/MainViewModel.kt
     │       └── screens/          # MealPlanScreen、RecipeCatalogScreen、ShoppingScreen、PantryScreen、
     │                             # ProfileSettingsScreen、NutritionFillDialog、AiUiSections
-    ├── test/                     # JVM 单元测试（21 个测试类）
-    └── androidTest/              # 仪器测试：迁移、事务回滚、批次库存、采购重建、补全营养、提醒 Worker
+    ├── test/                     # JVM 单元测试（23 个测试类）
+    └── androidTest/              # 仪器测试：迁移、事务回滚、批次库存、采购重建、补全营养、提醒 Worker、备份导入、首启闸门
 ```
 
 ## 构建与运行
@@ -114,15 +120,14 @@ app/
 
 ## 测试与 CI 现状
 
-本轮本地验证结果（2026-12-26）：
+最新验证结果（main `c94606a`，2026-12-27 GitHub Actions CI run 52062975796）：
 
 | 检查 | 结果 |
 | --- | --- |
-| JVM 单元测试 | 267 通过 / 0 失败 / 0 跳过 |
-| 仪器测试 androidTest | 30 通过 / 0 失败 |
-| Lint 与 Debug 构建 | `lintDebug`、`assembleDebug` 通过 |
-| Git diff 格式检查 | `git diff --check` 通过 |
-| GitHub Actions | 本轮版本未合入 `main`，CI 尚未对其运行 |
+| JVM 单元测试 | 284 通过 / 0 失败 / 0 跳过（23 个测试类） |
+| 仪器测试 androidTest | 37 通过 / 0 失败 / 0 跳过 |
+| Lint 与 Debug/Release 构建 | `CI / test` 通过（含 `lintDebug`、`assembleDebug`） |
+| GitHub Actions | `CI / test`、`CI / androidTest` 均 success；`Release Android APK` 在 tag `v1.1.3-beta` 上成功构建并发布签名包 |
 
 CI（`.github/workflows/ci.yml`）在推送到 `main` 及对 `main` 的 Pull Request 上运行：`CI / test` 跑单测、Lint、debug 与未签名 release 构建及覆盖率报告；`CI / androidTest` 在 API 34 x86_64 模拟器上执行 `connectedDebugAndroidTest`。覆盖率报告可用 `./gradlew createDebugUnitTestCoverageReport` 本地生成。
 
@@ -132,11 +137,11 @@ CI（`.github/workflows/ci.yml`）在推送到 `main` 及对 `main` 的 Pull Req
 - **历史来源标记**：升级前自填的营养来源标记原样展示，尚未迁移到固定枚举。
 - **真机新功能验证**：新界面在模拟器实际操作验证过；真机仍为旧版本，新版本界面尚未在真机验证。
 - **D1 / D2 验证范围**：未对真实用户数据库文件执行现场升级；未连接真实模型服务做端到端网络测试。迁移、解析、校验与事务行为已由本地测试覆盖。
-- **备份与恢复**：未实现应用内备份/恢复；`backup_rules.xml` 仅保留 Room 数据库，排除 DataStore 与 SharedPreferences。
+- **系统云备份范围**：应用内已有导出/导入备份；`backup_rules.xml` / `data_extraction_rules.xml` 仅保留 Room 数据库，排除 DataStore 与 SharedPreferences（设置项不在系统云备份内）。
 - **MainViewModel 待拆分**：仍为单一 ViewModel，集中了菜单、库存、采购、菜谱、AI 与家庭档案状态。
-- **Release 升级验证**：未做签名 Release 的覆盖升级测试；本轮未修改签名配置、未发布 Release。
+- **Release 升级验证**：签名 Release 已由 CI 产出（v1.1.3-beta，证书 SHA-256 `5ebe791c…`）；v1.1.2-beta → v1.1.3-beta 同证书覆盖安装已在模拟器实测，数据保留（待真机复测）。
 - **AI 与排菜**：AI 推荐尚未整体改版（输入/输出流程）；排菜暂未考虑烹饪时间与关键食材。
-- **其他未做项**：传统节日食俗推荐、菜谱图片、收藏、首次使用引导、库存批量增减与分类筛选、局域网 Ollama 明文 HTTP 放行（目前仅回环地址可用 HTTP）。
+- **其他未做项**：传统节日食俗推荐、菜谱图片、收藏、库存批量增减与分类筛选、局域网 Ollama 明文 HTTP 放行（目前仅回环地址可用 HTTP）。
 
 ## 安全与数据保护
 
@@ -160,5 +165,6 @@ CI（`.github/workflows/ci.yml`）在推送到 `main` 及对 `main` 的 Pull Req
 
 ## 下载
 
-- **预览版（Preview）**：[v1.0.0-preview](https://github.com/Komagon/XiangMealPlanner/releases/tag/v1.0.0-preview) — Debug 签名的 APK，用于内部测试，功能可能不稳定，请勿用于生产环境。
+- **最新测试版**：[v1.1.3-beta](https://github.com/Komagon/XiangMealPlanner/releases/tag/v1.1.3-beta)（Pre-release）— 附件 `XiangMealPlanner-v1.1.3-beta-release.apk`，GitHub Actions 签名构建，可覆盖安装 v1.1.2-beta；若曾装旧签名版本（v1.1.1-beta 及更早）需先卸载旧版。
+- **历史版本**：[v1.1.2-beta](https://github.com/Komagon/XiangMealPlanner/releases/tag/v1.1.2-beta) — 同为新证书签名。
 - 后续正式版发布后会在此处更新稳定版下载链接。
