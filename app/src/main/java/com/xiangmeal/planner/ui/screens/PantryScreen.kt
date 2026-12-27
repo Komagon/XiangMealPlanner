@@ -578,7 +578,7 @@ fun PantryScreen(
 }
 
 @Composable
-private fun AddPantryDialog(
+internal fun AddPantryDialog(
     ingredients: List<IngredientEntity>,
     onDismiss: () -> Unit,
     onConfirmExisting: (IngredientEntity, Double) -> Unit,
