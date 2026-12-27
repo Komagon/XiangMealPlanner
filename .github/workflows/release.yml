@@ -2,6 +2,9 @@ name: Release Android APK
 
 # 发布流水线（P0 发布落地：签名 Release 包 + 产物传递 + 覆盖升级检查）。
 # 触发：推送 v* tag，或手动 workflow_dispatch（填发布 tag）。
+# workflow_dispatch 可勾选 upgrade_only：只跑 upgrade-check（不构建、不发布 Release），
+# 用于在不覆盖已发布产物的前提下验证覆盖升级检查脚本。
+# 发布时若 tag 名含 -beta，自动标为 Pre-release（与历史 beta 发布口径一致）。
 # 签名：Secrets 映射到 app/build.gradle.kts 已有的 RELEASE_* 环境变量，不新造变量名：
 #   KEYSTORE_BASE64   -> 解码为 release.jks，路径经 RELEASE_STORE_FILE 传入
 #   KEYSTORE_PASSWORD -> RELEASE_STORE_PASSWORD
@@ -21,6 +24,11 @@ on:
         description: "Release tag (e.g. v1.0.0)"
         required: true
         default: "v1.0.0"
+      upgrade_only:
+        description: "只跑覆盖升级检查（不构建、不发布 Release）"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,6 +36,7 @@ permissions:
 jobs:
   build:
     name: Release / build
+    if: github.event_name != 'workflow_dispatch' || inputs.upgrade_only != true
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.apk.outputs.tag }}
@@ -135,6 +144,7 @@ jobs:
   release:
     name: Release / publish
     needs: build
+    if: github.event_name != 'workflow_dispatch' || inputs.upgrade_only != true
     runs-on: ubuntu-latest
 
     steps:
@@ -161,6 +171,8 @@ jobs:
           tag_name: ${{ needs.build.outputs.tag }}
           name: "膳时记 ${{ needs.build.outputs.tag }}"
           generate_release_notes: true
+          # 与历史发布口径一致：-beta 包均为 Pre-release
+          prerelease: ${{ contains(needs.build.outputs.tag, '-beta') }}
           files: dist/XiangMealPlanner-${{ needs.build.outputs.tag }}-release.apk
 
   # 覆盖升级检查：从上个 tag 现构建旧版 APK，模拟器装旧版 -> 写标记数据 ->
