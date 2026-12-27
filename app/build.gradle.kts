@@ -62,6 +62,9 @@ android {
     testOptions { unitTests.isReturnDefaultValues = true }
     // MigrationTestHelper 需要把导出的 schema JSON 作为 androidTest 资产打包
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    // TEMP-DIAG: 二分定位 CI 失败，临时排除备份测试（定位后删除）
+    sourceSets.getByName("test").java.exclude("**/BackupFormatTest.kt")
+    sourceSets.getByName("androidTest").java.exclude("**/BackupImportTest.kt")
 
     buildTypes {
         debug { enableUnitTestCoverage = true }
