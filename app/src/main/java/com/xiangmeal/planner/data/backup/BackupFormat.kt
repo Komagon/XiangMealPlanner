@@ -400,28 +400,28 @@ object BackupFormat {
 
     private fun decodePreferences(o: JSONObject): UserProfile {
         val defaults = UserProfile()
-        fun <T : Enum<T>> enumOr(name: String, values: Array<T>, fallback: T): T =
+        fun <T : Enum<T>> enumOr(name: String, values: List<T>, fallback: T): T =
             values.firstOrNull { it.name == o.optString(name, "") } ?: fallback
         return UserProfile(
-            gender = enumOr("gender", Gender.entries.toTypedArray(), defaults.gender),
+            gender = enumOr("gender", Gender.entries, defaults.gender),
             age = o.optInt("age", defaults.age),
             heightCm = o.optDouble("heightCm", defaults.heightCm),
             weightKg = o.optDouble("weightKg", defaults.weightKg),
-            activityLevel = enumOr("activityLevel", ActivityLevel.entries.toTypedArray(), defaults.activityLevel),
-            fitnessGoal = enumOr("fitnessGoal", FitnessGoal.entries.toTypedArray(), defaults.fitnessGoal),
+            activityLevel = enumOr("activityLevel", ActivityLevel.entries, defaults.activityLevel),
+            fitnessGoal = enumOr("fitnessGoal", FitnessGoal.entries, defaults.fitnessGoal),
             maxSpiceLevel = o.optInt("maxSpiceLevel", defaults.maxSpiceLevel).coerceIn(0, 3),
             limitCuredMeat = o.optBoolean("limitCuredMeat", defaults.limitCuredMeat),
             reminderEnabled = o.optBoolean("reminderEnabled", defaults.reminderEnabled),
             reminderHour = o.optInt("reminderHour", defaults.reminderHour).coerceIn(0, 23),
             reminderMinute = o.optInt("reminderMinute", defaults.reminderMinute).coerceIn(0, 59),
             shoppingDaysAhead = o.optInt("shoppingDaysAhead", defaults.shoppingDaysAhead).coerceIn(1, 3),
-            lunchCombo = enumOr("lunchCombo", MealComboPreset.entries.toTypedArray(), defaults.lunchCombo),
-            dinnerCombo = enumOr("dinnerCombo", MealComboPreset.entries.toTypedArray(), defaults.dinnerCombo),
+            lunchCombo = enumOr("lunchCombo", MealComboPreset.entries, defaults.lunchCombo),
+            dinnerCombo = enumOr("dinnerCombo", MealComboPreset.entries, defaults.dinnerCombo),
             avoidIngredients = o.optString("avoidIngredients", ""),
             flavorPreferences = o.optString("flavorPreferences", ""),
             preferredCuisines = o.optString("preferredCuisines", ""),
             aiEnabled = o.optBoolean("aiEnabled", false),
-            aiProvider = enumOr("aiProvider", AiProviderPreset.entries.toTypedArray(), defaults.aiProvider),
+            aiProvider = enumOr("aiProvider", AiProviderPreset.entries, defaults.aiProvider),
             aiBaseUrl = o.optString("aiBaseUrl", defaults.aiBaseUrl),
             aiApiKey = "",
             aiModel = o.optString("aiModel", defaults.aiModel),

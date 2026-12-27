@@ -145,7 +145,7 @@ fun ProfileSettingsScreen(viewModel: MainViewModel) {
     val backupBusy by viewModel.backupBusy.collectAsState()
     val pendingBackupImport by viewModel.pendingBackupImport.collectAsState()
     val exportBackupLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument()
     ) { uri -> if (uri != null) viewModel.exportBackup(uri) }
     val importBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -684,15 +684,14 @@ fun ProfileSettingsScreen(viewModel: MainViewModel) {
     }
 
 
-    pendingBackupImport?.let { pending ->
-        val summary = pending.summary
-        val exportedAtText = remember(summary.exportedAtEpochMillis) {
-            if (summary.exportedAtEpochMillis > 0) {
-                SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-                    .format(Date(summary.exportedAtEpochMillis))
-            } else {
-                "未知时间"
-            }
+    val pendingImport = pendingBackupImport
+    if (pendingImport != null) {
+        val summary = pendingImport.summary
+        val exportedAtText = if (summary.exportedAtEpochMillis > 0) {
+            SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                .format(Date(summary.exportedAtEpochMillis))
+        } else {
+            "未知时间"
         }
         AlertDialog(
             onDismissRequest = { viewModel.cancelBackupImport() },
