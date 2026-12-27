@@ -32,6 +32,8 @@ import com.xiangmeal.planner.domain.HardConstraintReport
 import com.xiangmeal.planner.domain.HouseholdNutritionTarget
 import com.xiangmeal.planner.domain.MealGenerationOutcome
 import com.xiangmeal.planner.domain.MealSlotRules
+import com.xiangmeal.planner.domain.OnboardingRules
+import com.xiangmeal.planner.domain.OnboardingVisibility
 
 import com.xiangmeal.planner.domain.NutritionCalculator
 import com.xiangmeal.planner.domain.NutritionFillInput
@@ -115,6 +117,15 @@ class MainViewModel(
             val initialDays = container.userPreferences.userProfileFlow.first().shoppingDaysAhead.coerceIn(1, 3)
             _shoppingDaysAhead.value = initialDays
         }
+        viewModelScope.launch {
+            // 老用户升级（无标记位但已有成员）：一次性封存为已完成，永不打扰，
+            // 也避免日后成员被删空时引导突然冒出来。全新安装无成员，不封存。
+            val completed = container.userPreferences.onboardingCompletedFlow.first()
+            val memberCount = container.database.familyMemberDao().getAll().size
+            if (OnboardingRules.shouldSealAsCompleted(completed, memberCount)) {
+                container.userPreferences.setOnboardingCompleted(true)
+            }
+        }
     }
     private val _statusMessage = MutableStateFlow<String?>(null)
     private val _unmatchedPantryNames = MutableStateFlow<List<String>>(emptyList())
@@ -143,6 +154,17 @@ class MainViewModel(
 
     val familyMembers: StateFlow<List<FamilyMemberEntity>> = container.database.familyMemberDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /**
+     * 首启引导是否展示：标记位与成员数都读出后才判定，读出前为 LOADING（不闪现引导）。
+     * 直接 combine DAO 而非 familyMembers，避免其初始空列表把老用户误判成全新安装。
+     */
+    val onboardingVisibility: StateFlow<OnboardingVisibility> = combine(
+        container.userPreferences.onboardingCompletedFlow,
+        container.database.familyMemberDao().observeAll()
+    ) { completed, members ->
+        OnboardingRules.visibility(completed, members.size)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), OnboardingVisibility.LOADING)
 
     val allRecipes: StateFlow<List<RecipeWithIngredients>> =
         container.database.recipeDao().observeAllRecipesWithIngredients()
@@ -351,6 +373,39 @@ class MainViewModel(
             }
             rebuildShoppingList()
             _statusMessage.value = "已按当前节气、搭配与人数重新生成${tab.label}" + emptySlotNotice(outcome)
+        }
+    }
+
+    /** 引导首次展示时把标记位从 null 写为 false：中途杀进程后下次启动继续引导，而不是被当老用户封存 */
+    fun markOnboardingStarted() {
+        viewModelScope.launch {
+            if (container.userPreferences.onboardingCompletedFlow.first() == null) {
+                container.userPreferences.setOnboardingCompleted(false)
+            }
+        }
+    }
+
+    /** 跳过或完成引导：写标记位为 true，之后不再出现 */
+    fun finishOnboarding() {
+        viewModelScope.launch {
+            container.userPreferences.setOnboardingCompleted(true)
+        }
+    }
+
+    /** 引导第三步：切到今日并按当前成员/库存重新生成第一餐，同步采购清单 */
+    fun generateFirstMeal() {
+        _selectedDayTab.value = PlanDayTab.TODAY
+        viewModelScope.launch {
+            val epochDay = LocalDate.now().toEpochDay()
+            val outcome = container.mealPlanGenerator.generateForDateDetailed(
+                epochDay, userProfile.first(), forceRegenerate = true
+            )
+            if (!outcome.written) {
+                _statusMessage.value = generationFailureMessage(outcome, PlanDayTab.TODAY.label, "生成")
+                return@launch
+            }
+            rebuildShoppingList()
+            _statusMessage.value = "第一餐已生成，采购清单已同步" + emptySlotNotice(outcome)
         }
     }
 

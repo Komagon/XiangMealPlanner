@@ -760,7 +760,7 @@ private fun SettingsActionRow(
 }
 
 @Composable
-private fun FamilyMemberEditorDialog(
+internal fun FamilyMemberEditorDialog(
     initial: FamilyMemberEntity?,
     onDismiss: () -> Unit,
     onSave: (FamilyMemberEntity) -> Unit
