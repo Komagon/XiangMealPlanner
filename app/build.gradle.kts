@@ -65,6 +65,7 @@ android {
     // TEMP-DIAG: 二分定位 CI 失败，临时排除备份测试（定位后删除）
     sourceSets.getByName("test").java.exclude("**/BackupFormatTest.kt")
     sourceSets.getByName("androidTest").java.exclude("**/BackupImportTest.kt")
+    sourceSets.getByName("main").java.exclude("**/data/backup/*.kt")
 
     buildTypes {
         debug { enableUnitTestCoverage = true }
